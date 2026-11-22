@@ -331,6 +331,8 @@ export const commerceApi = {
     apiFetch<{ success: boolean; data: any[] }>('/api/commerce/orders/admin', { token, params }),
   adminValidateOrder: (token: string, ref: string, data: { approve: boolean; note?: string }) =>
     apiFetch(`/api/commerce/orders/admin/${ref}/validate`, { token, method: 'POST', body: JSON.stringify(data) }),
+  adminRefundOrder: (token: string, ref: string, data: { reason: string }) =>
+    apiFetch(`/api/commerce/orders/admin/${ref}/refund`, { token, method: 'POST', body: JSON.stringify(data) }),
   adminOffers: (token: string) =>
     apiFetch<{ success: boolean; data: any[] }>('/api/commerce/offers/admin', { token }),
   adminCreateOffer: (token: string, data: any) =>

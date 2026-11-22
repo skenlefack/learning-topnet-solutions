@@ -30,6 +30,8 @@ export async function fulfillOrder(params: FulfillParams): Promise<boolean> {
 
     // 2. Idempotent: already paid
     if (order.status === 'paid') return true;
+    // Never re-grant a refunded or canceled order (late webhook, stale admin action)
+    if (order.status === 'refunded' || order.status === 'canceled') return false;
 
     // 3. Update order status
     await client.query(

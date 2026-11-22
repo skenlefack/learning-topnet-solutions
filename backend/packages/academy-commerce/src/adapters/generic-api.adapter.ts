@@ -19,6 +19,8 @@ import type {
   PaymentVerifyResult,
   ParseWebhookParams,
   WebhookParseResult,
+  RefundPaymentParams,
+  RefundResult,
 } from './types';
 
 // ---------------------------------------------------------------------------
@@ -62,8 +64,8 @@ function mapStatus(
 }
 
 /** Build secrets vars from decrypted config */
-function secretVars(config: Record<string, unknown>): Record<string, string> {
-  const secrets = (config.secrets as Record<string, string>) ?? {};
+function secretVars(config: { secrets?: Record<string, string> }): Record<string, string> {
+  const secrets = config.secrets ?? {};
   const result: Record<string, string> = {};
   for (const [k, v] of Object.entries(secrets)) {
     result[k] = typeof v === 'string' ? v : '';
@@ -108,6 +110,18 @@ interface GenericApiConfig {
     statusPath?: string;
     statusMap?: Record<string, string>;
     amountPath?: string;
+  };
+  refund?: {
+    method: 'POST' | 'GET' | 'MANUAL';
+    url?: string;
+    headers?: Record<string, string>;
+    contentType?: 'json' | 'form-urlencoded';
+    bodyTemplate?: Record<string, unknown>;
+    responseMapping?: {
+      status?: string;
+      statusMap?: Record<string, string>;
+      refundRef?: string;
+    };
   };
   secrets?: Record<string, string>;
 }
@@ -262,6 +276,70 @@ export class GenericApiAdapter implements PaymentAdapter {
     };
   }
 
+  async refundPayment(params: RefundPaymentParams): Promise<RefundResult> {
+    const config = this.getConfig(params.provider.config);
+    const refundCfg = config.refund;
+
+    // No refund endpoint configured: the admin refunds from the merchant dashboard
+    if (!refundCfg || refundCfg.method === 'MANUAL' || !refundCfg.url) {
+      return { status: 'manual' };
+    }
+
+    const vars: Record<string, string> = {
+      ...secretVars(config),
+      providerRef: params.providerRef,
+      orderRef: params.orderRef,
+      amount: String(params.amount),
+      currency: params.currency,
+      reason: params.reason,
+    };
+
+    const url = interpolate(refundCfg.url, vars);
+    const headers: Record<string, string> = {};
+    if (refundCfg.headers) {
+      for (const [k, v] of Object.entries(refundCfg.headers)) {
+        headers[k] = interpolate(v, vars);
+      }
+    }
+    headers['Accept'] = headers['Accept'] || 'application/json';
+
+    let body: string | undefined;
+    if (refundCfg.bodyTemplate && refundCfg.method !== 'GET') {
+      const interpolated = interpolateDeep(refundCfg.bodyTemplate, vars);
+      if (refundCfg.contentType === 'form-urlencoded') {
+        headers['Content-Type'] = 'application/x-www-form-urlencoded';
+        body = new URLSearchParams(
+          Object.entries(interpolated as Record<string, string>),
+        ).toString();
+      } else {
+        headers['Content-Type'] = headers['Content-Type'] || 'application/json';
+        body = JSON.stringify(interpolated);
+      }
+    }
+
+    const response = await fetch(url, { method: refundCfg.method, headers, body });
+    const responseBody = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      return { status: 'failed', rawResponse: responseBody };
+    }
+
+    const mapping = refundCfg.responseMapping || {};
+    // Without a status mapping, a 2xx answer means the provider accepted the refund
+    const status = mapping.status
+      ? mapStatus(String(getByPath(responseBody, mapping.status) ?? 'pending'), mapping.statusMap)
+      : 'pending';
+    const refundRef = mapping.refundRef
+      ? String(getByPath(responseBody, mapping.refundRef) ?? '') || undefined
+      : undefined;
+
+    return {
+      status: status === 'expired' ? 'failed' : status,
+      refundRef,
+      rawResponse: responseBody,
+    };
+  }
+
   async parseWebhook(params: ParseWebhookParams): Promise<WebhookParseResult> {
     const config = this.getConfig(params.provider.config);
     const whCfg = config.webhook;
@@ -340,7 +418,7 @@ export class GenericApiAdapter implements PaymentAdapter {
       isValid: true,
       orderRef: orderRef || undefined,
       providerRef: providerRef || undefined,
-      status,
+      status: status === 'expired' ? 'failed' : status,
       amount,
       rawEvent: payload,
     };

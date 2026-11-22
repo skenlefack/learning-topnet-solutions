@@ -71,6 +71,26 @@ export interface WebhookParseResult {
   rawEvent?: unknown;
 }
 
+export interface RefundPaymentParams {
+  providerRef: string;
+  orderRef: string;
+  amount: number;
+  currency: string;
+  reason: string;
+  provider: {
+    id: string;
+    adapterName: string;
+    config: Record<string, unknown>;
+  };
+}
+
+export interface RefundResult {
+  /** completed: money returned; pending: provider accepted, settles later; manual: admin must refund outside the platform */
+  status: 'completed' | 'pending' | 'failed' | 'manual';
+  refundRef?: string;
+  rawResponse?: unknown;
+}
+
 export interface PaymentAdapter {
   readonly adapterName: string;
   readonly integrationType: 'api' | 'redirect' | 'manual' | 'wallet';
@@ -78,4 +98,6 @@ export interface PaymentAdapter {
   initPayment(params: InitPaymentParams): Promise<PaymentInitResult>;
   verifyPayment(params: VerifyPaymentParams): Promise<PaymentVerifyResult>;
   parseWebhook(params: ParseWebhookParams): Promise<WebhookParseResult>;
+  /** Optional: adapters without it are refunded manually by an admin */
+  refundPayment?(params: RefundPaymentParams): Promise<RefundResult>;
 }

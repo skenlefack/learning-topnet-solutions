@@ -126,6 +126,15 @@ create_topic "academy.live.recorded.v1" 3 \
   "cleanup.policy=delete"
 
 # ============================================================================
+# academy.order.* — 3 partitions, 365 days retention (financial trail)
+# ============================================================================
+for t in created paid fulfilled canceled refunded; do
+  create_topic "academy.order.$t.v1" 3 \
+    "retention.ms=31536000000" \
+    "cleanup.policy=delete"
+done
+
+# ============================================================================
 # academy.audit.events — 6 partitions, 365 days, compact+delete
 # ============================================================================
 create_topic "academy.audit.events" 6 \
@@ -133,7 +142,7 @@ create_topic "academy.audit.events" 6 \
   "cleanup.policy=compact,delete"
 
 echo ""
-echo "=== All 11 topics created successfully ==="
+echo "=== All 16 topics created successfully ==="
 $KAFKA_TOPICS_CMD --bootstrap-server "$BOOTSTRAP_SERVER" --list | grep "^academy\."
 echo ""
 echo "Done."

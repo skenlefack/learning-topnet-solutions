@@ -9,7 +9,7 @@ import {
   Users, BookOpen, Award, Video, TrendingUp,
   Search, Plus, Edit3, Trash2, ChevronLeft, ChevronRight,
   ToggleLeft, ToggleRight, Upload, Download,
-  Calendar, ArrowUpDown, X, Check, Palette, Route, ListChecks, BarChart3,
+  Calendar, ArrowUpDown, X, Check, Palette, Route, ListChecks, BarChart3, ShoppingCart,
 } from 'lucide-react';
 import clsx from 'clsx';
 import {
@@ -32,6 +32,7 @@ import {
   AnalyticsDashboard,
   TenantComparison,
   CertificateManager,
+  OrderManager,
 } from './_components/lazy';
 import { ConfirmProvider, useConfirm } from './_components/ConfirmDialog';
 
@@ -49,7 +50,7 @@ const fadeUp = {
 // Types
 // ---------------------------------------------------------------------------
 
-type AdminTab = 'dashboard' | 'categories' | 'courses' | 'paths' | 'quiz' | 'users' | 'sessions' | 'certificates' | 'analytics' | 'tenants';
+type AdminTab = 'dashboard' | 'categories' | 'courses' | 'paths' | 'quiz' | 'users' | 'sessions' | 'certificates' | 'orders' | 'analytics' | 'tenants';
 
 const CHART_COLORS = ['#2E7D32', '#00B341', '#A09060', '#a855f7', '#ef4444', '#3b82f6'];
 
@@ -82,6 +83,7 @@ export default function AdminDashboardContent() {
     { key: 'users', label: t('tabUsers'), icon: Users },
     { key: 'sessions', label: t('tabSessions'), icon: Video },
     { key: 'certificates', label: t('tabCertificates'), icon: Award },
+    { key: 'orders', label: t('tabOrders'), icon: ShoppingCart },
     { key: 'analytics', label: t('tabAnalyticsFull'), icon: BarChart3 },
     { key: 'tenants', label: t('tabTenants'), icon: Users },
   ];
@@ -132,6 +134,7 @@ export default function AdminDashboardContent() {
         {tab === 'users' && <UsersTab />}
         {tab === 'sessions' && <SessionsTab />}
         {tab === 'certificates' && <CertificateManager />}
+        {tab === 'orders' && <OrderManager />}
         {tab === 'analytics' && <AnalyticsDashboard />}
         {tab === 'tenants' && <TenantComparison />}
       </motion.div>

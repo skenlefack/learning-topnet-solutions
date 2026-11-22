@@ -1,7 +1,7 @@
 // ============================================================================
 // Topnet Solutions Academy — Learning Service Consumers
 // Kafka topics  : COURSE_PUBLISHED, COURSE_UPDATED, CERTIFICATION_ISSUED,
-//                 LIVE_RECORDED, PROGRESS_UPDATED
+//                 LIVE_RECORDED, PROGRESS_UPDATED, ORDER_FULFILLED, ORDER_REFUNDED
 // Background job: video heartbeat flush (every 5 min)
 // ============================================================================
 import {
@@ -224,6 +224,72 @@ async function handleEnrollmentCreated(event: AcademyEvent): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// ORDER_FULFILLED handler → enroll buyer in purchased course
+// ---------------------------------------------------------------------------
+
+async function handleOrderFulfilled(event: AcademyEvent): Promise<void> {
+  const { type, userId, courseId, orderRef } = event.payload as any;
+  if (type !== 'course_access' || !userId || !courseId) return;
+
+  const course = await queryOne<any>(
+    'SELECT level FROM academy_core.courses WHERE id = $1',
+    [courseId],
+  );
+  if (!course) {
+    console.warn(`[Learning] Order ${orderRef}: course ${courseId} not found — no enrollment`);
+    return;
+  }
+
+  // Reactivates an enrollment paused or expired by an earlier refund; keeps completed ones as-is
+  const enrollment = await queryOne(`
+    INSERT INTO academy_core.enrollments (user_id, course_id, current_level)
+    VALUES ($1, $2, $3)
+    ON CONFLICT (user_id, course_id) DO UPDATE
+      SET status = 'active', updated_at = NOW()
+      WHERE enrollments.status IN ('paused', 'expired')
+    RETURNING *
+  `, [userId, courseId, course.level]);
+
+  if (enrollment) {
+    await publishEvent(TOPICS.ENROLLMENT_CREATED, enrollment, event.tenantId, userId);
+    console.log(`[Learning] Order ${orderRef}: enrolled user ${userId} in course ${courseId}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ORDER_REFUNDED handler → revoke access to refunded courses
+// ---------------------------------------------------------------------------
+
+async function handleOrderRefunded(event: AcademyEvent): Promise<void> {
+  const { orderRef, courseIds = [] } = event.payload as any;
+  const userId = event.userId;
+  if (!userId || !event.tenantId) return;
+
+  if (courseIds.length > 0) {
+    // Completed enrollments are kept: the learner finished the course before the refund
+    const expired = await query(`
+      UPDATE academy_core.enrollments SET status = 'expired', updated_at = NOW()
+      WHERE user_id = $1 AND course_id = ANY($2) AND status IN ('active', 'paused')
+      RETURNING id
+    `, [userId, courseIds]);
+    await cacheDel('enrollments:*');
+    console.log(`[Learning] Order ${orderRef} refunded: ${expired.length} enrollment(s) expired for user ${userId}`);
+  }
+
+  await createNotification(
+    userId,
+    event.tenantId,
+    'order',
+    { fr: 'Remboursement effectue', en: 'Refund processed' },
+    {
+      fr: `Votre commande ${orderRef} a ete remboursee.`,
+      en: `Your order ${orderRef} has been refunded.`,
+    },
+    { orderRef },
+  );
+}
+
+// ---------------------------------------------------------------------------
 // CERTIFICATION_ISSUED handler → notify + progression
 // ---------------------------------------------------------------------------
 
@@ -429,6 +495,16 @@ export async function initConsumers(): Promise<void> {
     [TOPICS.LIVE_RECORDED],
     async (_topic, event) => {
       await handleLiveRecorded(event);
+    },
+  );
+
+  // Commerce: purchased course access + refunds
+  await createConsumer(
+    'learning-commerce-access',
+    [TOPICS.ORDER_FULFILLED, TOPICS.ORDER_REFUNDED],
+    async (topic, event) => {
+      if (topic === TOPICS.ORDER_FULFILLED) await handleOrderFulfilled(event);
+      else if (topic === TOPICS.ORDER_REFUNDED) await handleOrderRefunded(event);
     },
   );
 

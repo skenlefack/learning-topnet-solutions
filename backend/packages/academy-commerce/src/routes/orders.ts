@@ -11,6 +11,11 @@ import {
 } from '../services/order-service';
 import { splitAmount } from '../services/installments';
 import { fulfillOrder } from '../services/fulfillment';
+import { refundOrder, RefundError } from '../services/refund';
+
+const refundSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
+});
 
 const createOrderSchema = z.object({
   offerCode: z.string().min(1).max(30),
@@ -235,12 +240,38 @@ export async function orderRoutes(app: FastifyInstance) {
       await query(
         `UPDATE academy_core.orders
          SET status = 'rejected', admin_note = $1, validated_by = $2
-         WHERE ref = $3 AND status <> 'paid'`,
+         WHERE ref = $3 AND status NOT IN ('paid', 'refunded')`,
         [note || 'Payment not received', req.user.sub, orderRef],
       );
     }
 
     const updated = await queryOne(`SELECT * FROM academy_core.orders WHERE ref = $1`, [orderRef]);
     return reply.send({ success: true, data: updated });
+  });
+
+  // POST /orders/admin/:ref/refund — refund a paid order and revoke what it granted
+  app.post('/admin/:ref/refund', {
+    schema: { summary: 'Admin: refund paid order', tags: ['Orders'], security: BearerSecurity },
+    preHandler: [app.authenticate, app.requireRole('admin_country', 'admin_rec', 'admin_continental')],
+  }, async (req: any, reply: FastifyReply) => {
+    const { reason } = validateBody(refundSchema, req.body);
+
+    // The order must belong to the admin's tenant scope
+    const { clause, params } = req.tenantFilter(2);
+    const inScope = await queryOne<any>(
+      `SELECT id FROM academy_core.orders WHERE ref = $1 AND ${clause}`,
+      [req.params.ref, ...params],
+    );
+    if (!inScope) return reply.code(404).send({ success: false, error: 'Order not found' });
+
+    try {
+      const summary = await refundOrder({ orderRef: req.params.ref, adminId: req.user.sub, reason });
+      return reply.send({ success: true, data: summary });
+    } catch (err) {
+      if (err instanceof RefundError) {
+        return reply.code(err.httpStatus).send({ success: false, error: err.message });
+      }
+      throw err;
+    }
   });
 }

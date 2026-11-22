@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { commerceApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
-import { ArrowLeft, CheckCircle, ExternalLink, Copy, Clock, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle, ExternalLink, Copy, Clock, XCircle, RotateCcw } from 'lucide-react';
 
 export default function OrderDetailPage() {
   const { ref } = useParams<{ ref: string }>();
@@ -120,6 +120,11 @@ export default function OrderDetailPage() {
           {order.status === 'rejected' && (
             <span className="flex items-center gap-1 px-3 py-1.5 bg-red-50 text-red-600 rounded-full text-sm font-medium">
               <XCircle className="w-4 h-4" /> Rejete
+            </span>
+          )}
+          {order.status === 'refunded' && (
+            <span className="flex items-center gap-1 px-3 py-1.5 bg-purple-50 text-purple-600 rounded-full text-sm font-medium">
+              <RotateCcw className="w-4 h-4" /> Rembourse
             </span>
           )}
         </div>

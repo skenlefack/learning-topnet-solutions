@@ -34,8 +34,8 @@ export async function paymentRoutes(app: FastifyInstance) {
     );
     if (!order) return reply.code(404).send({ success: false, error: 'Order not found' });
     if (order.status === 'paid') return reply.send({ success: true, data: { status: 'paid' } });
-    if (order.status === 'canceled') {
-      return reply.code(400).send({ success: false, error: 'Order has been canceled' });
+    if (['canceled', 'refunded'].includes(order.status)) {
+      return reply.code(400).send({ success: false, error: `Order has been ${order.status}` });
     }
 
     // Load provider

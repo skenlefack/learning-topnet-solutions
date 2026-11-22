@@ -61,3 +61,8 @@ export const CertificateManager = dynamic(
   () => import('./CertificateManager'),
   { ssr: false }
 );
+
+export const OrderManager = dynamic(
+  () => import('./OrderManager'),
+  { ssr: false }
+);

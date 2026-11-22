@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { commerceApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
-import { Package, Clock, CheckCircle, XCircle, AlertCircle } from 'lucide-react';
+import { Package, Clock, CheckCircle, XCircle, AlertCircle, RotateCcw } from 'lucide-react';
 
 const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
   pending: { label: 'En attente', color: 'text-yellow-600 bg-yellow-50', icon: Clock },
@@ -13,6 +13,7 @@ const statusConfig: Record<string, { label: string; color: string; icon: any }> 
   paid: { label: 'Paye', color: 'text-green-600 bg-green-50', icon: CheckCircle },
   rejected: { label: 'Rejete', color: 'text-red-600 bg-red-50', icon: XCircle },
   canceled: { label: 'Annule', color: 'text-gray-500 bg-gray-50', icon: XCircle },
+  refunded: { label: 'Rembourse', color: 'text-purple-600 bg-purple-50', icon: RotateCcw },
 };
 
 export default function OrdersPage() {
