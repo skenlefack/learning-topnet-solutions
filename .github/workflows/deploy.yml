@@ -79,6 +79,10 @@ jobs:
             context: ./backend
             dockerfile: ./infra/docker/Dockerfile.service
             build-args: SERVICE_NAME=academy-live
+          - service: academy-commerce
+            context: ./backend
+            dockerfile: ./infra/docker/Dockerfile.service
+            build-args: SERVICE_NAME=academy-commerce
 
     steps:
       - uses: actions/checkout@v4
@@ -162,6 +166,7 @@ jobs:
             check_health "Learning"   "http://localhost:4002/health" || FAILED=1
             check_health "Assessment" "http://localhost:4003/health" || FAILED=1
             check_health "Live"       "http://localhost:4004/health" || FAILED=1
+            check_health "Commerce"   "http://localhost:4005/health" || FAILED=1
 
             if [ $FAILED -ne 0 ]; then
               echo "DEPLOYMENT HEALTH CHECK FAILED — rolling back"

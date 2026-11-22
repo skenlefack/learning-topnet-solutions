@@ -15,6 +15,7 @@ import {
   requestLoggerPlugin,
   swaggerPlugin,
   getCorsConfig,
+  getJwtSecret,
 } from '@topnet-academy/shared';
 import { initBuckets } from './services/minio';
 import { initConsumers } from './consumers';
@@ -42,7 +43,7 @@ async function bootstrap() {
   await app.register(cors, getCorsConfig());
   await app.register(rateLimitPlugin);
   await app.register(requestLoggerPlugin);
-  await app.register(jwt, { secret: process.env.JWT_SECRET || 'dev-secret' });
+  await app.register(jwt, { secret: getJwtSecret() });
   await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
   await app.register(authPlugin);
   await app.register(tenantScopePlugin);

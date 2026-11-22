@@ -68,3 +68,16 @@ export function decryptProviderConfig(config: Record<string, unknown>): Record<s
   }
   return result;
 }
+
+/**
+ * JWT signing secret. Refuses to start in production without a real secret,
+ * so tokens can never be signed with a guessable development fallback.
+ */
+export function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (secret && secret.length >= 16) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be set in production (min 16 chars)');
+  }
+  return secret || 'dev-secret';
+}

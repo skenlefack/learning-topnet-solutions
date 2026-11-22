@@ -138,10 +138,10 @@ export const courseApi = {
     apiFetch<{ data: any[] }>(`/api/courses/modules/course/${courseId}`, { token }),
 };
 
-// === Lesson helpers (via Learning Service) ===
+// === Lesson helpers (content via Course Service, context via Learning Service) ===
 export const lessonApi = {
   get: (token: string, lessonId: string) =>
-    apiFetch<{ data: any }>(`/api/learning/lessons/${lessonId}`, { token }),
+    apiFetch<{ data: any }>(`/api/courses/lessons/${lessonId}`, { token }),
   context: (token: string, lessonId: string) =>
     apiFetch<{ data: { lesson: any; module: any; course: any; enrollment: any; progress: any; prev: string | null; next: string | null } }>(
       `/api/learning/lessons/${lessonId}/context`, { token },

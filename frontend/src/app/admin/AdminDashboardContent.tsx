@@ -146,37 +146,27 @@ export default function AdminDashboardContent() {
 function DashboardTab() {
   const { token } = useAuth();
   const t = useTranslations('admin');
+  const tCommon = useTranslations('common');
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     if (!token) return;
+    setLoadError(false);
     adminApi.stats(token)
       .then((res: any) => setStats(res.data || res))
-      .catch(() => {
-        // Fallback mock data for when API isn't ready
-        setStats({
-          totalLearners: 1247,
-          totalCourses: 24,
-          totalCertifications: 312,
-          totalSessions: 56,
-          enrollmentsByMonth: [
-            { month: 'Jan', count: 45 }, { month: 'Fev', count: 62 }, { month: 'Mar', count: 78 },
-            { month: 'Avr', count: 95 }, { month: 'Mai', count: 110 }, { month: 'Jun', count: 134 },
-          ],
-          completionByCourse: [
-            { name: 'ARIS Debutant', rate: 82 }, { name: 'ARIS Intermediaire', rate: 64 },
-            { name: 'ARIS Avance', rate: 45 }, { name: 'ARIS Expert', rate: 28 },
-          ],
-          byCountry: [
-            { name: 'Nigeria', value: 234 }, { name: 'Kenya', value: 189 },
-            { name: 'Senegal', value: 156 }, { name: 'Ethiopie', value: 134 },
-            { name: 'Afrique du Sud', value: 112 }, { name: 'Autres', value: 422 },
-          ],
-        });
-      })
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
   }, [token]);
+
+  if (loadError) {
+    return (
+      <div className="rounded-xl p-6 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/40 text-sm text-red-600 dark:text-red-400">
+        {tCommon('error')}
+      </div>
+    );
+  }
 
   if (loading || !stats) {
     return (

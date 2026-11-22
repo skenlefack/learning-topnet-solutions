@@ -149,55 +149,8 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
 
       return reply.send({ success: true, data: result.data, meta: result.meta });
     } catch (err: any) {
-      console.warn(`[academy-course] DB unavailable, returning mock courses: ${err.message}`);
-      return reply.send({
-        success: true,
-        data: [
-          {
-            id: 'mock-course-1',
-            title: { fr: 'Introduction to the Academy', en: 'Introduction to the Academy' },
-            description: { fr: 'Découvrez les fondamentaux de la plateforme', en: 'Discover the fundamentals of the platform' },
-            slug: 'intro-academy',
-            level: 'beginner',
-            status: 'published',
-            estimated_hours: 12,
-            passing_score: 70,
-            tags: ['academy', 'introduction'],
-            thumbnail_url: null,
-            enrollment_count: 45,
-            module_count: 4,
-          },
-          {
-            id: 'mock-course-2',
-            title: { fr: 'Surveillance épidémiologique', en: 'Epidemiological Surveillance' },
-            description: { fr: 'Méthodes de surveillance et alerte précoce', en: 'Surveillance methods and early warning' },
-            slug: 'epidemiological-surveillance',
-            level: 'beginner',
-            status: 'published',
-            estimated_hours: 8,
-            passing_score: 70,
-            tags: ['epidemiology', 'surveillance'],
-            thumbnail_url: null,
-            enrollment_count: 32,
-            module_count: 3,
-          },
-          {
-            id: 'mock-course-3',
-            title: { fr: 'Santé animale de base', en: 'Basic Animal Health' },
-            description: { fr: 'Principes fondamentaux de la santé animale', en: 'Fundamental principles of animal health' },
-            slug: 'basic-animal-health',
-            level: 'beginner',
-            status: 'published',
-            estimated_hours: 6,
-            passing_score: 70,
-            tags: ['animal-health', 'basics'],
-            thumbnail_url: null,
-            enrollment_count: 58,
-            module_count: 3,
-          },
-        ],
-        meta: { total: 3, page: 1, limit: 20, totalPages: 1 },
-      });
+      request.log.error({ err }, '[academy-course] Failed to load courses');
+      return reply.code(503).send({ success: false, error: 'Service temporarily unavailable' });
     }
   });
 

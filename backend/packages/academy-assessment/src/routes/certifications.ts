@@ -101,22 +101,8 @@ export async function certificationRoutes(app: FastifyInstance) {
 
       return reply.send({ success: true, data: certs });
     } catch (err: any) {
-      console.warn(`[academy-assessment] DB unavailable, returning mock certifications: ${err.message}`);
-      return reply.send({
-        success: true,
-        data: [{
-          id: 'mock-cert-1',
-          user_id: req.user.sub,
-          course_id: 'mock-course-3',
-          level: 'beginner',
-          status: 'issued',
-          certificate_number: 'TOPNET-CERT-2026-MOCK01',
-          issued_at: '2026-01-15T00:00:00Z',
-          expires_at: '2029-01-15T00:00:00Z',
-          course_title: { fr: 'Santé animale de base', en: 'Basic Animal Health' },
-          course_slug: 'basic-animal-health',
-        }],
-      });
+      req.log.error({ err }, '[academy-assessment] Failed to load certifications');
+      return reply.code(503).send({ success: false, error: 'Service temporarily unavailable' });
     }
   });
 
@@ -282,20 +268,8 @@ export async function certificationRoutes(app: FastifyInstance) {
         },
       });
     } catch (err: any) {
-      console.warn(`[academy-assessment] DB unavailable, returning mock certification summary: ${err.message}`);
-      return reply.send({
-        success: true,
-        data: {
-          levels: {
-            foundation: { status: 'issued', certNumber: 'TOPNET-CERT-2026-MOCK01', issuedAt: '2026-01-15T00:00:00Z', courseTitle: { fr: 'Santé animale de base' } },
-            intermediate: { status: 'available', certNumber: null, issuedAt: null, courseTitle: null },
-            advanced: { status: 'locked', certNumber: null, issuedAt: null, courseTitle: null },
-            expert: { status: 'locked', certNumber: null, issuedAt: null, courseTitle: null },
-          },
-          totalIssued: 1,
-          totalLevels: 4,
-        },
-      });
+      req.log.error({ err }, '[academy-assessment] Failed to load certification summary');
+      return reply.code(503).send({ success: false, error: 'Service temporarily unavailable' });
     }
   });
 

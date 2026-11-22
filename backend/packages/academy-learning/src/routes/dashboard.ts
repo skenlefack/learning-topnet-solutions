@@ -25,80 +25,6 @@ const leaderboardQuerySchema = z.object({
 const statsQuerySchema = z.object({
   tenantId: uuidSchema,
 });
-
-// ---------------------------------------------------------------------------
-// Mock data (returned when DB is unavailable)
-// ---------------------------------------------------------------------------
-
-const MOCK_DASHBOARD = {
-  enrollments: [
-    {
-      id: 'mock-enroll-1',
-      status: 'active',
-      progress_percent: 45,
-      current_level: 'beginner',
-      started_at: '2026-01-15T00:00:00Z',
-      title: { fr: 'Introduction à ARIS 3.0', en: 'Introduction to ARIS 3.0' },
-      slug: 'intro-aris-3',
-      level: 'beginner',
-      thumbnail_url: null,
-      estimated_hours: 12,
-      course_id: 'mock-course-1',
-    },
-    {
-      id: 'mock-enroll-2',
-      status: 'active',
-      progress_percent: 20,
-      current_level: 'beginner',
-      started_at: '2026-02-01T00:00:00Z',
-      title: { fr: 'Surveillance épidémiologique', en: 'Epidemiological Surveillance' },
-      slug: 'epidemiological-surveillance',
-      level: 'beginner',
-      thumbnail_url: null,
-      estimated_hours: 8,
-      course_id: 'mock-course-2',
-    },
-    {
-      id: 'mock-enroll-3',
-      status: 'completed',
-      progress_percent: 100,
-      current_level: 'beginner',
-      started_at: '2025-11-01T00:00:00Z',
-      title: { fr: 'Santé animale de base', en: 'Basic Animal Health' },
-      slug: 'basic-animal-health',
-      level: 'beginner',
-      thumbnail_url: null,
-      estimated_hours: 6,
-      course_id: 'mock-course-3',
-    },
-  ],
-  stats: {
-    coursesEnrolled: 3,
-    coursesAvailable: 6,
-    certificationsEarned: 1,
-    countriesConnected: 12,
-    totalHoursLearned: 42,
-    currentStreak: 5,
-  },
-  recentActivity: [
-    {
-      lesson_id: 'mock-lesson-1',
-      is_completed: true,
-      score: 85,
-      updated_at: new Date().toISOString(),
-      lesson_title: { fr: 'Module 1: Concepts fondamentaux' },
-      lesson_type: 'video',
-      course_title: { fr: 'Introduction à ARIS 3.0' },
-      course_slug: 'intro-aris-3',
-    },
-  ],
-  currentEnrollment: {
-    courseTitle: { fr: 'Introduction à ARIS 3.0', en: 'Introduction to ARIS 3.0' },
-    progress: 45,
-    level: 'beginner',
-  },
-};
-
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -245,11 +171,8 @@ export default async function dashboardRoutes(app: FastifyInstance) {
           },
         });
       } catch (err: any) {
-        console.warn(`[academy-learning] DB unavailable, returning mock data: ${err.message}`);
-        return reply.send({
-          success: true,
-          data: MOCK_DASHBOARD,
-        });
+        req.log.error({ err }, '[academy-learning] Failed to load data');
+        return reply.code(503).send({ success: false, error: 'Service temporarily unavailable' });
       }
     },
   );

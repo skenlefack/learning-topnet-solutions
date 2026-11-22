@@ -195,8 +195,8 @@ describe('Kafka — TOPICS constants', () => {
     expect(TOPICS.AUDIT_EVENTS).toBe('academy.audit.events');
   });
 
-  it('should have 14 topics defined', () => {
-    expect(Object.keys(TOPICS)).toHaveLength(14);
+  it('should have 24 topics defined', () => {
+    expect(Object.keys(TOPICS)).toHaveLength(24);
   });
 });
 

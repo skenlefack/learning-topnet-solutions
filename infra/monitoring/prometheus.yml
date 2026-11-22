@@ -73,6 +73,15 @@ scrape_configs:
           service: "academy-live"
           tier: "backend"
 
+  - job_name: "academy-commerce"
+    metrics_path: /metrics
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["academy-commerce:4005"]
+        labels:
+          service: "academy-commerce"
+          tier: "backend"
+
   # --- Node Exporter (system / VM metrics) ---------------------------------
   - job_name: "node-exporter"
     scrape_interval: 15s

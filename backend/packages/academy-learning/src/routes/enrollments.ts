@@ -55,63 +55,8 @@ export default async function enrollmentRoutes(app: FastifyInstance) {
 
         return reply.send({ success: true, data: enrollments });
       } catch (err: any) {
-        console.warn(`[academy-learning] DB unavailable, returning mock enrollments: ${err.message}`);
-        return reply.send({
-          success: true,
-          data: [
-            {
-              id: 'mock-enroll-1',
-              user_id: req.user.sub,
-              course_id: 'mock-course-1',
-              status: 'active',
-              progress_percent: 45,
-              current_level: 'beginner',
-              started_at: '2026-01-15T00:00:00Z',
-              title: { fr: 'Introduction à ARIS 3.0', en: 'Introduction to ARIS 3.0' },
-              slug: 'intro-aris-3',
-              level: 'beginner',
-              thumbnail_url: null,
-              estimated_hours: 12,
-              total_modules: 4,
-              total_lessons: 16,
-              completed_lessons: 7,
-            },
-            {
-              id: 'mock-enroll-2',
-              user_id: req.user.sub,
-              course_id: 'mock-course-2',
-              status: 'active',
-              progress_percent: 20,
-              current_level: 'beginner',
-              started_at: '2026-02-01T00:00:00Z',
-              title: { fr: 'Surveillance épidémiologique', en: 'Epidemiological Surveillance' },
-              slug: 'epidemiological-surveillance',
-              level: 'beginner',
-              thumbnail_url: null,
-              estimated_hours: 8,
-              total_modules: 3,
-              total_lessons: 10,
-              completed_lessons: 2,
-            },
-            {
-              id: 'mock-enroll-3',
-              user_id: req.user.sub,
-              course_id: 'mock-course-3',
-              status: 'completed',
-              progress_percent: 100,
-              current_level: 'beginner',
-              started_at: '2025-11-01T00:00:00Z',
-              title: { fr: 'Santé animale de base', en: 'Basic Animal Health' },
-              slug: 'basic-animal-health',
-              level: 'beginner',
-              thumbnail_url: null,
-              estimated_hours: 6,
-              total_modules: 3,
-              total_lessons: 12,
-              completed_lessons: 12,
-            },
-          ],
-        });
+        req.log.error({ err }, '[academy-learning] Failed to load enrollments');
+        return reply.code(503).send({ success: false, error: 'Service temporarily unavailable' });
       }
     },
   );

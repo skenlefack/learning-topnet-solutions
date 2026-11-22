@@ -154,7 +154,7 @@ describe('Live Session Routes — API (Fastify inject)', () => {
       expect(body.data).toHaveLength(1);
     });
 
-    it('should return mock data when DB unavailable', async () => {
+    it('should return 503 when DB unavailable', async () => {
       mockQuery.mockRejectedValueOnce(new Error('DB down'));
 
       const res = await app.inject({
@@ -163,9 +163,8 @@ describe('Live Session Routes — API (Fastify inject)', () => {
         headers: { authorization: `Bearer ${signToken()}` },
       });
 
-      expect(res.statusCode).toBe(200);
-      expect(res.json().success).toBe(true);
-      expect(res.json().data.length).toBeGreaterThan(0);
+      expect(res.statusCode).toBe(503);
+      expect(res.json().success).toBe(false);
     });
 
     it('should return 401 without auth', async () => {

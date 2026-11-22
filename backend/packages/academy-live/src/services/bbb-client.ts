@@ -58,10 +58,18 @@ export interface BBBRecording {
 
 export class BBBClient {
   private baseUrl: string;
+  private publicUrl: string;
   private secret: string;
 
-  constructor(baseUrl = BBB_URL, secret = BBB_SECRET) {
-    this.baseUrl = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
+  /**
+   * @param baseUrl   URL used for server-side API calls
+   * @param publicUrl URL handed to browsers for join links (defaults to BBB_PUBLIC_URL
+   *                  for the default client, otherwise to baseUrl)
+   */
+  constructor(baseUrl = BBB_URL, secret = BBB_SECRET, publicUrl?: string) {
+    const withSlash = (u: string) => (u.endsWith('/') ? u : u + '/');
+    this.baseUrl = withSlash(baseUrl);
+    this.publicUrl = withSlash(publicUrl ?? (baseUrl === BBB_URL ? BBB_PUBLIC_URL : baseUrl));
     this.secret = secret;
   }
 
@@ -166,8 +174,7 @@ export class BBBClient {
     // Use public URL for join (user browser must access this directly)
     const qs = new URLSearchParams(params).toString();
     const checksum = this.checksum('join', qs);
-    const publicBase = BBB_PUBLIC_URL.endsWith('/') ? BBB_PUBLIC_URL : BBB_PUBLIC_URL + '/';
-    return `${publicBase}api/join?${qs}&checksum=${checksum}`;
+    return `${this.publicUrl}api/join?${qs}&checksum=${checksum}`;
   }
 
   async joinMeetingWithToken(meetingId: string, fullName: string, role: 'MODERATOR' | 'VIEWER', userId?: string): Promise<string> {
@@ -188,8 +195,7 @@ export class BBBClient {
     if (!sessionToken) {
       throw new Error('Failed to get BBB session token');
     }
-    const publicBase = BBB_PUBLIC_URL.endsWith('/') ? BBB_PUBLIC_URL : BBB_PUBLIC_URL + '/';
-    return `${publicBase}html5client/?sessionToken=${sessionToken}`;
+    return `${this.publicUrl}html5client/?sessionToken=${sessionToken}`;
   }
 
   async endMeeting(meetingId: string): Promise<void> {

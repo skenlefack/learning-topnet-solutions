@@ -15,6 +15,7 @@ import {
   requestLoggerPlugin,
   swaggerPlugin,
   getCorsConfig,
+  getJwtSecret,
 } from '@topnet-academy/shared';
 import { healthRoutes } from './routes/health';
 import { offerRoutes } from './routes/offers';
@@ -50,7 +51,7 @@ async function bootstrap() {
   await app.register(requestLoggerPlugin);
 
   await app.register(jwt, {
-    secret: process.env.JWT_SECRET || 'dev-secret',
+    secret: getJwtSecret(),
     sign: { expiresIn: '24h' },
   });
 

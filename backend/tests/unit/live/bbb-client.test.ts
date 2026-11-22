@@ -98,7 +98,7 @@ describe('BBBClient', () => {
   // -------------------------------------------------------------------------
 
   describe('checksum generation', () => {
-    it('generates a join URL with a valid 40-char hex SHA-1 checksum', () => {
+    it('generates a join URL with a valid 64-char hex SHA-256 checksum', () => {
       const url = client.joinMeeting('meeting-123', 'Test User', 'MODERATOR');
 
       expect(url).toContain('https://bbb.test.org/bigbluebutton/api/join');
@@ -109,7 +109,7 @@ describe('BBBClient', () => {
 
       const checksumMatch = url.match(/checksum=([a-f0-9]+)/);
       expect(checksumMatch).toBeTruthy();
-      expect(checksumMatch![1]).toHaveLength(40); // SHA-1 = 40 hex chars
+      expect(checksumMatch![1]).toHaveLength(64); // SHA-256 = 64 hex chars
     });
 
     it('generates a deterministic checksum for the same parameters', () => {
@@ -132,14 +132,15 @@ describe('BBBClient', () => {
       expect(cs1).not.toBe(cs2);
     });
 
-    it('matches manual SHA-1 computation (apiCall + queryString + secret)', () => {
+    it('matches manual SHA-256 computation (apiCall + queryString + secret)', () => {
       const params: Record<string, string> = {
         meetingID: 'verify-test',
         fullName: 'Verifier',
         role: 'MODERATOR',
+        redirect: 'false',
       };
       const qs = new URLSearchParams(params).toString();
-      const expected = createHash('sha1')
+      const expected = createHash('sha256')
         .update('join' + qs + BBB_SECRET)
         .digest('hex');
 

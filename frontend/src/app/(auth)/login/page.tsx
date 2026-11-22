@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Mail, Lock, Loader2, ArrowRight, AlertTriangle, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, Loader2, ArrowRight, AlertTriangle, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import { useAuthStore } from '@/lib/store';
@@ -18,11 +18,66 @@ export default function LoginPage() {
   const searchParams = useSearchParams();
   const setAuth = useAuthStore((s) => s.setAuth);
 
+  const resetToken = searchParams.get('reset');
+  const [mode, setMode] = useState<'login' | 'forgot' | 'reset'>(resetToken ? 'reset' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const switchMode = (next: 'login' | 'forgot') => {
+    setMode(next);
+    setError(null);
+    setSuccess(null);
+    if (resetToken) router.replace('/login');
+  };
+
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+    setLoading(true);
+    try {
+      await fetch('/api/learning/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      setSuccess(t('resetEmailSent'));
+    } catch {
+      setError(t('networkError'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccess(null);
+    setLoading(true);
+    try {
+      const res = await fetch('/api/learning/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: resetToken, newPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || t('resetFailed'));
+      } else {
+        setSuccess(t('resetSuccess'));
+        setTimeout(() => switchMode('login'), 2000);
+      }
+    } catch {
+      setError(t('networkError'));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,8 +174,12 @@ export default function LoginPage() {
 
             <div className="p-8 sm:p-10">
               <div className="mb-8">
-                <h2 className="text-2xl font-bold text-[#212529] mb-2">{t('title')}</h2>
-                <p className="text-sm text-[#6c757d]">{t('subtitle')}</p>
+                <h2 className="text-2xl font-bold text-[#212529] mb-2">
+                  {mode === 'forgot' ? t('forgotTitle') : mode === 'reset' ? t('resetTitle') : t('title')}
+                </h2>
+                <p className="text-sm text-[#6c757d]">
+                  {mode === 'forgot' ? t('forgotSubtitle') : mode === 'reset' ? t('resetSubtitle') : t('subtitle')}
+                </p>
               </div>
 
               {error && (
@@ -134,6 +193,86 @@ export default function LoginPage() {
                 </motion.div>
               )}
 
+              {success && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex items-center gap-2.5 p-3.5 mb-6 rounded-xl bg-green-50 border border-green-100"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0" />
+                  <p className="text-sm text-green-700">{success}</p>
+                </motion.div>
+              )}
+
+              {mode === 'forgot' && (
+                <form onSubmit={handleForgot} className="space-y-5">
+                  <div>
+                    <label htmlFor="forgot-email" className="block text-sm font-semibold text-[#495057] mb-2">{t('email')}</label>
+                    <div className="relative">
+                      <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#adb5bd]" />
+                      <input
+                        id="forgot-email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder={t('emailPlaceholder')}
+                        required
+                        className="w-full pl-12 pr-4 py-3.5 rounded-xl text-sm bg-[#f8f9fb] border border-gray-200 text-[#212529] placeholder:text-[#adb5bd] focus:outline-none focus:ring-2 focus:ring-[#1B0CB3]/20 focus:border-[#1B0CB3] focus:bg-white transition-all"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full py-3.5 rounded-xl text-sm font-bold bg-[#1B0CB3] text-white hover:bg-[#0D0670] disabled:opacity-60 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#1B0CB3]/20"
+                  >
+                    {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>{t('sendResetLink')}<ArrowRight className="w-4 h-4" /></>}
+                  </button>
+                  <button type="button" onClick={() => switchMode('login')} className="w-full text-xs font-semibold text-[#1B0CB3] hover:underline">
+                    {t('backToLogin')}
+                  </button>
+                </form>
+              )}
+
+              {mode === 'reset' && (
+                <form onSubmit={handleReset} className="space-y-5">
+                  <div>
+                    <label htmlFor="new-password" className="block text-sm font-semibold text-[#495057] mb-2">{t('newPassword')}</label>
+                    <div className="relative">
+                      <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-[#adb5bd]" />
+                      <input
+                        id="new-password"
+                        type={showPassword ? 'text' : 'password'}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder={t('newPasswordPlaceholder')}
+                        minLength={8}
+                        required
+                        className="w-full pl-12 pr-12 py-3.5 rounded-xl text-sm bg-[#f8f9fb] border border-gray-200 text-[#212529] placeholder:text-[#adb5bd] focus:outline-none focus:ring-2 focus:ring-[#1B0CB3]/20 focus:border-[#1B0CB3] focus:bg-white transition-all"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-[#adb5bd] hover:text-[#495057] transition-colors"
+                      >
+                        {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
+                      </button>
+                    </div>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={loading || !!success}
+                    className="w-full py-3.5 rounded-xl text-sm font-bold bg-[#1B0CB3] text-white hover:bg-[#0D0670] disabled:opacity-60 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#1B0CB3]/20"
+                  >
+                    {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>{t('resetPassword')}<ArrowRight className="w-4 h-4" /></>}
+                  </button>
+                  <button type="button" onClick={() => switchMode('login')} className="w-full text-xs font-semibold text-[#1B0CB3] hover:underline">
+                    {t('backToLogin')}
+                  </button>
+                </form>
+              )}
+
+              {mode === 'login' && (
               <form onSubmit={handleLogin} className="space-y-5">
                 <div>
                   <label htmlFor="email" className="block text-sm font-semibold text-[#495057] mb-2">{t('email')}</label>
@@ -179,9 +318,9 @@ export default function LoginPage() {
                     <input type="checkbox" className="w-4 h-4 rounded border-gray-300 text-[#1B0CB3] focus:ring-[#1B0CB3]/30" />
                     <span className="text-xs text-[#6c757d]">Se souvenir de moi</span>
                   </label>
-                  <Link href="/forgot-password" className="text-xs font-semibold text-[#1B0CB3] hover:underline">
+                  <button type="button" onClick={() => switchMode('forgot')} className="text-xs font-semibold text-[#1B0CB3] hover:underline">
                     {t('forgotPassword')}
-                  </Link>
+                  </button>
                 </div>
 
                 <button
@@ -196,6 +335,7 @@ export default function LoginPage() {
                   )}
                 </button>
               </form>
+              )}
 
               <div className="mt-8 pt-6 border-t border-gray-100 text-center">
                 <span className="text-sm text-[#6c757d]">{t('noAccount')} </span>

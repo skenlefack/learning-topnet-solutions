@@ -297,6 +297,7 @@ services:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080/api}
       NEXT_PUBLIC_BBB_URL: ${BBB_URL:-https://bbb.topnet-solutions.com}
       NEXT_PUBLIC_APP_URL: ${APP_URL:-https://learning.topnet-solutions.com}
+      JWT_SECRET: ${JWT_SECRET:-topnet-academy-jwt-secret-2026}
     ports:
       - "3000:3000"
     networks:

@@ -29,47 +29,28 @@ function getLocalizedText(text: Record<string, string> | string | undefined): st
 export default function CourseAnalytics({ courseId, courseTitle, onClose }: Props) {
   const { token } = useAuth();
   const t = useTranslations('admin.analytics');
+  const tCommon = useTranslations('common');
   const [analytics, setAnalytics] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     if (!token || !courseId) return;
     setLoading(true);
+    setLoadError(false);
     adminApi.courseAnalytics(token, courseId)
       .then((res: any) => setAnalytics(res.data || res))
-      .catch(() => {
-        // Fallback mock data
-        setAnalytics({
-          funnel: [
-            { name: t('enrolled'), value: 234 },
-            { name: t('inProgress'), value: 178 },
-            { name: t('completed'), value: 112 },
-            { name: t('certified'), value: 89 },
-          ],
-          scoreDistribution: [
-            { range: '0-20', count: 5 },
-            { range: '21-40', count: 12 },
-            { range: '41-60', count: 28 },
-            { range: '61-80', count: 67 },
-            { range: '81-100', count: 45 },
-          ],
-          moduleCompletion: [
-            { name: 'Module 1', rate: 94 },
-            { name: 'Module 2', rate: 87 },
-            { name: 'Module 3', rate: 76 },
-            { name: 'Module 4', rate: 65 },
-            { name: 'Module 5', rate: 58 },
-          ],
-          summary: {
-            totalEnrolled: 234,
-            avgScore: 72.4,
-            avgCompletionDays: 18,
-            certificationRate: 38,
-          },
-        });
-      })
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
   }, [token, courseId]);
+
+  if (loadError) {
+    return (
+      <div className="rounded-xl p-6 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/40 text-sm text-red-600 dark:text-red-400">
+        {tCommon('error')}
+      </div>
+    );
+  }
 
   if (loading) {
     return (

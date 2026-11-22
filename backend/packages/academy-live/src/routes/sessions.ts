@@ -9,40 +9,6 @@ import {
 import { bbbClient } from '../services/bbb-client';
 import { processRecording } from '../services/recording-processor';
 
-// ---------------------------------------------------------------------------
-// Mock data for when DB is unavailable
-// ---------------------------------------------------------------------------
-const MOCK_SESSIONS = [
-  {
-    id: 'mock-session-1',
-    title: { fr: 'Formation Academy — Introduction', en: 'Academy Training — Introduction' },
-    description: { fr: 'Session de formation introductive' },
-    status: 'scheduled',
-    scheduled_at: new Date(Date.now() + 2 * 86400000).toISOString(),
-    duration_minutes: 90,
-    max_participants: 300,
-    trainer_first_name: 'Dr. Amina',
-    trainer_last_name: 'Diallo',
-    course_title: { fr: 'Introduction à la plateforme Academy' },
-    current_attendees: 0,
-    registered_count: 45,
-  },
-  {
-    id: 'mock-session-2',
-    title: { fr: 'Atelier surveillance épidémiologique', en: 'Epidemiological Surveillance Workshop' },
-    description: { fr: 'Atelier pratique de surveillance' },
-    status: 'scheduled',
-    scheduled_at: new Date(Date.now() + 5 * 86400000).toISOString(),
-    duration_minutes: 120,
-    max_participants: 200,
-    trainer_first_name: 'Prof. Kofi',
-    trainer_last_name: 'Mensah',
-    course_title: { fr: 'Surveillance épidémiologique' },
-    current_attendees: 0,
-    registered_count: 28,
-  },
-];
-
 export async function sessionRoutes(app: FastifyInstance) {
 
   // ==========================================================================
@@ -72,8 +38,8 @@ export async function sessionRoutes(app: FastifyInstance) {
       `, [user.tenantId]);
       return reply.send({ success: true, data: sessions });
     } catch (err: any) {
-      console.warn(`[academy-live] DB unavailable, returning mock sessions: ${err.message}`);
-      return reply.send({ success: true, data: MOCK_SESSIONS });
+      req.log.error({ err }, '[academy-live] Failed to load sessions');
+      return reply.code(503).send({ success: false, error: 'Service temporarily unavailable' });
     }
   });
 
@@ -105,8 +71,8 @@ export async function sessionRoutes(app: FastifyInstance) {
       `, [user.tenantId]);
       return reply.send({ success: true, data: sessions });
     } catch (err: any) {
-      console.warn(`[academy-live] DB unavailable, returning mock upcoming sessions: ${err.message}`);
-      return reply.send({ success: true, data: MOCK_SESSIONS });
+      req.log.error({ err }, '[academy-live] Failed to load upcoming sessions');
+      return reply.code(503).send({ success: false, error: 'Service temporarily unavailable' });
     }
   });
 

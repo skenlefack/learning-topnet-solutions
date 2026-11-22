@@ -14,6 +14,7 @@ import {
   requestLoggerPlugin,
   swaggerPlugin,
   getCorsConfig,
+  getJwtSecret,
 } from '@topnet-academy/shared';
 import { assessmentRoutes } from './routes/assessments';
 import { attemptRoutes } from './routes/attempts';
@@ -41,7 +42,7 @@ async function bootstrap() {
   await app.register(cors, getCorsConfig());
   await app.register(rateLimitPlugin);
   await app.register(requestLoggerPlugin);
-  await app.register(jwt, { secret: process.env.JWT_SECRET || 'dev-secret' });
+  await app.register(jwt, { secret: getJwtSecret() });
 
   // --- Shared auth + tenant scope ---
   await app.register(authPlugin);

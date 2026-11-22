@@ -277,6 +277,38 @@ services:
       - db-net
       - frontend-net
 
+  academy-commerce:
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+    restart: unless-stopped
+    ports: []
+    environment:
+      SERVICE_NAME: academy-commerce
+      SERVICE_PORT: 4005
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/academy
+      REDIS_URL: redis://redis:6379
+      KAFKA_BROKERS: kafka:9092
+      NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET}
+      PAYMENT_ENCRYPTION_KEY: ${PAYMENT_ENCRYPTION_KEY}
+      APP_URL: ${APP_URL:-https://learning.topnet-solutions.com}
+      METRICS_ENABLED: "true"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    networks:
+      - backend-net
+      - db-net
+      - frontend-net
+
   # =========================================================================
   # FRONTEND OVERRIDE
   # =========================================================================
@@ -297,6 +329,7 @@ services:
       NEXT_PUBLIC_BBB_URL: ${BBB_URL:-http://10.202.101.145/bigbluebutton/}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://10.202.101.144}
       NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET}
       NODE_TLS_REJECT_UNAUTHORIZED: "0"
     logging:
       driver: json-file

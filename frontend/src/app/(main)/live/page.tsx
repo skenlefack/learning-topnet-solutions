@@ -73,37 +73,6 @@ function formatDuration(seconds: number): string {
 }
 
 // ---------------------------------------------------------------------------
-// Mock data fallback
-// ---------------------------------------------------------------------------
-
-const MOCK_SESSIONS: Session[] = [
-  {
-    id: 'mock-live-1',
-    title: { fr: 'Formation en ligne \u2014 Module Surveillance', en: 'Online Training \u2014 Surveillance Module' },
-    status: 'scheduled',
-    scheduled_at: new Date(Date.now() + 86400000).toISOString(),
-    duration_minutes: 90,
-    max_participants: 50,
-    trainer_first_name: 'Dr. Amina',
-    trainer_last_name: 'Diallo',
-    course_id: 'course-1',
-    course_title: { fr: 'Fondamentaux', en: 'Fundamentals' },
-  },
-  {
-    id: 'mock-live-2',
-    title: { fr: 'Atelier pratique — Saisie de données', en: 'Practical Workshop — Data Entry' },
-    status: 'scheduled',
-    scheduled_at: new Date(Date.now() + 172800000).toISOString(),
-    duration_minutes: 60,
-    max_participants: 30,
-    trainer_first_name: 'Jean',
-    trainer_last_name: 'Mbeki',
-    course_id: 'course-2',
-    course_title: { fr: 'Collecte de données terrain', en: 'Field Data Collection' },
-  },
-];
-
-// ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
