@@ -55,7 +55,8 @@ vi.mock('../../packages/academy-learning/src/services/progression-engine', () =>
 }));
 
 vi.mock('../../packages/academy-learning/src/services/minio', () => ({
-  uploadFile: vi.fn().mockResolvedValue('https://minio/avatar.jpg'),
+  BUCKETS: { AVATARS: 'academy-avatars' },
+  uploadFile: vi.fn().mockResolvedValue('/storage/academy-avatars/avatar.jpg'),
   getSignedUrl: vi.fn(),
   deleteFile: vi.fn(),
   initBuckets: vi.fn(),

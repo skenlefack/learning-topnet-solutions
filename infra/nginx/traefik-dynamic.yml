@@ -132,6 +132,24 @@ http:
       middlewares: ["api-strip-commerce", "cors", "security-headers"]
       priority: 10
 
+    # --- Object storage: public course media + avatars (read-only) ---
+    # Private buckets (certificates, recordings) are never routed here
+    academy-storage:
+      rule: "Host(`learning.topnet-solutions.com`) && PathRegexp(`^/storage/(academy-videos|academy-thumbnails|academy-documents|academy-avatars)/`) && (Method(`GET`) || Method(`HEAD`))"
+      entryPoints: ["websecure"]
+      service: academy-minio-svc
+      middlewares: ["storage-strip", "storage-headers"]
+      tls:
+        certResolver: letsencrypt
+      priority: 20
+
+    academy-storage-http:
+      rule: "(Host(`learning.topnet-solutions.com`) || Host(`179.237.122.141`)) && PathRegexp(`^/storage/(academy-videos|academy-thumbnails|academy-documents|academy-avatars)/`) && (Method(`GET`) || Method(`HEAD`))"
+      entryPoints: ["web"]
+      service: academy-minio-svc
+      middlewares: ["storage-strip", "storage-headers"]
+      priority: 20
+
   # =========================================================================
   # Services
   # =========================================================================
@@ -165,6 +183,11 @@ http:
       loadBalancer:
         servers:
           - url: "http://academy-commerce:4005"
+
+    academy-minio-svc:
+      loadBalancer:
+        servers:
+          - url: "http://minio:9000"
 
   # =========================================================================
   # Middlewares
@@ -242,3 +265,20 @@ http:
         prefixes:
           - "/api/commerce"
         forceSlash: false
+
+    storage-strip:
+      stripPrefix:
+        prefixes:
+          - "/storage"
+        forceSlash: false
+
+    # Uploaded files are served from the app origin: the CSP sandbox puts any
+    # uploaded HTML/SVG in an opaque origin so it cannot read the app session
+    storage-headers:
+      headers:
+        contentTypeNosniff: true
+        customFrameOptionsValue: "SAMEORIGIN"
+        contentSecurityPolicy: "sandbox allow-scripts allow-popups"
+        referrerPolicy: "strict-origin-when-cross-origin"
+        customResponseHeaders:
+          X-Powered-By: ""

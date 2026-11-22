@@ -167,6 +167,7 @@ services:
       MINIO_PORT: 9000
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      STORAGE_PUBLIC_URL: ${APP_URL:-https://learning.topnet-solutions.com}/storage
       METRICS_ENABLED: "true"
     logging:
       driver: json-file
@@ -197,6 +198,11 @@ services:
       KAFKA_BROKERS: kafka:9092
       NODE_ENV: production
       JWT_SECRET: ${JWT_SECRET}
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      STORAGE_PUBLIC_URL: ${APP_URL:-https://learning.topnet-solutions.com}/storage
       METRICS_ENABLED: "true"
     logging:
       driver: json-file

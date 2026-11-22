@@ -164,11 +164,12 @@ export default async function profileRoutes(app: FastifyInstance): Promise<void>
       }
 
       // Upload to MinIO via shared service
-      const { uploadFile } = await import('../services/minio');
+      const { uploadFile, BUCKETS } = await import('../services/minio');
       const ext = data.filename.split('.').pop() || 'jpg';
-      const objectName = `avatars/${user.sub}.${ext}`;
+      const objectName = `${user.sub}.${ext}`;
       const buffer = await data.toBuffer();
-      const avatarUrl = await uploadFile('avatars', objectName, buffer, data.mimetype);
+      // Same key on every upload: version the URL so browsers drop the cached image
+      const avatarUrl = `${await uploadFile(BUCKETS.AVATARS, objectName, buffer, data.mimetype)}?v=${Date.now()}`;
 
       // Update user record
       const updated = await queryOne(

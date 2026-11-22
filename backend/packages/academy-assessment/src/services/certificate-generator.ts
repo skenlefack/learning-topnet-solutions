@@ -131,6 +131,15 @@ export async function getSignedDownloadUrl(
 }
 
 // ---------------------------------------------------------------------------
+// getCertificateStream — read the PDF from the private bucket
+// (MinIO is not reachable from browsers, so the API streams it)
+// ---------------------------------------------------------------------------
+
+export async function getCertificateStream(certNumber: string): Promise<NodeJS.ReadableStream> {
+  return getMinioClient().getObject(BUCKET, `${certNumber}.pdf`);
+}
+
+// ---------------------------------------------------------------------------
 // PDF Construction — A4 landscape, Topnet Solutions branding
 // ---------------------------------------------------------------------------
 

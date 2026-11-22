@@ -44,6 +44,17 @@ export async function initBuckets(): Promise<void> {
       await mc.makeBucket(bucket, '');
       console.log(`[MinIO] Created bucket: ${bucket}`);
     }
+    // Objects are served to browsers through Traefik (/storage) — anonymous
+    // GetObject only, no listing. Keys are random UUIDs.
+    await mc.setBucketPolicy(bucket, JSON.stringify({
+      Version: '2012-10-17',
+      Statement: [{
+        Effect: 'Allow',
+        Principal: { AWS: ['*'] },
+        Action: ['s3:GetObject'],
+        Resource: [`arn:aws:s3:::${bucket}/*`],
+      }],
+    }));
   }
 }
 
@@ -60,11 +71,15 @@ export async function uploadFile(
   await mc.putObject(bucket, key, buffer, buffer.length, {
     'Content-Type': contentType,
   });
-  // Return internal URL — services resolve via MinIO endpoint
-  const proto = process.env.MINIO_USE_SSL === 'true' ? 'https' : 'http';
-  const host = process.env.MINIO_ENDPOINT || 'localhost';
-  const port = process.env.MINIO_PORT || '9000';
-  return `${proto}://${host}:${port}/${bucket}/${key}`;
+  return publicUrl(bucket, key);
+}
+
+// ---------------------------------------------------------------------------
+// Browser-facing URL (Traefik routes /storage/<bucket>/<key> to MinIO)
+// ---------------------------------------------------------------------------
+export function publicUrl(bucket: string, key: string): string {
+  const base = (process.env.STORAGE_PUBLIC_URL || '/storage').replace(/\/$/, '');
+  return `${base}/${bucket}/${key}`;
 }
 
 // ---------------------------------------------------------------------------

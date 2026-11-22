@@ -180,7 +180,17 @@ export const assessmentApi = {
     apiFetch(`/api/assessment/attempts/${attemptId}/submit`, { token, method: 'POST', body: JSON.stringify({ answers }) }),
   certifications: (token: string) =>
     apiFetch('/api/assessment/certifications', { token }),
-  verify: (certNumber: string) =>
+  downloadCertificate: async (token: string, certNumber: string): Promise<Blob> => {
+    const res = await fetch(`${BASE_URL}/api/assessment/certifications/download/${encodeURIComponent(certNumber)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: res.statusText }));
+      throw new Error(err.error || `API Error: ${res.status}`);
+    }
+    return res.blob();
+  },
+  verify:(certNumber: string) =>
     apiFetch(`/api/assessment/verify/${certNumber}`),
   bulkImport: (token: string, data: { assessmentId: string; questions: any[] }) =>
     apiFetch('/api/assessment/questions/bulk-import', { token, method: 'POST', body: JSON.stringify(data) }),

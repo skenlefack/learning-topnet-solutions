@@ -109,17 +109,24 @@ export default function CertificatesPage() {
   }, [token]);
 
   // Download PDF
-  const handleDownload = useCallback((cert: Certification) => {
-    if (cert.pdf_url) {
+  const handleDownload = useCallback(async (cert: Certification) => {
+    if (!cert.pdf_url || !token) {
+      toast.error(t_cert('pdfNotAvailable'));
+      return;
+    }
+    try {
+      // The PDF lives in a private bucket: fetch it through the authenticated API
+      const blob = await assessmentApi.downloadCertificate(token, cert.certificate_number);
+      const href = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = cert.pdf_url;
-      a.download = `ARIS-Certificate-${cert.certificate_number}.pdf`;
-      a.target = '_blank';
+      a.href = href;
+      a.download = `Topnet-Certificate-${cert.certificate_number}.pdf`;
       a.click();
-    } else {
+      setTimeout(() => URL.revokeObjectURL(href), 10_000);
+    } catch {
       toast.error(t_cert('pdfNotAvailable'));
     }
-  }, []);
+  }, [token]);
 
   // Share
   const handleCopyLink = useCallback((certNumber: string) => {

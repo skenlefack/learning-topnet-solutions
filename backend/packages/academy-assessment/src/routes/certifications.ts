@@ -8,7 +8,7 @@ import {
   UuidParam, BearerSecurity,
 } from '@topnet-academy/shared';
 import { randomUUID } from 'crypto';
-import { generateCertificate, getSignedDownloadUrl } from '../services/certificate-generator';
+import { generateCertificate, getCertificateStream } from '../services/certificate-generator';
 
 // ---------------------------------------------------------------------------
 // issueCertification — called by attempts route on final exam pass
@@ -106,7 +106,7 @@ export async function certificationRoutes(app: FastifyInstance) {
     }
   });
 
-  // Download certificate PDF (pre-signed URL redirect)
+  // Download certificate PDF (streamed from the private bucket)
   // Path: GET /certifications/download/:certNumber
   app.get('/certifications/download/:certNumber', {
     schema: {
@@ -141,8 +141,19 @@ export async function certificationRoutes(app: FastifyInstance) {
       return reply.code(404).send({ success: false, error: 'PDF not available for this certificate' });
     }
 
-    const downloadUrl = await getSignedDownloadUrl(cert.certificate_number);
-    return reply.redirect(302, downloadUrl);
+    try {
+      const stream = await getCertificateStream(cert.certificate_number);
+      return reply
+        .header('Content-Type', 'application/pdf')
+        .header('Content-Disposition', `attachment; filename="${cert.certificate_number}.pdf"`)
+        .send(stream);
+    } catch (err: any) {
+      if (err?.code === 'NoSuchKey') {
+        return reply.code(404).send({ success: false, error: 'PDF not available for this certificate' });
+      }
+      req.log.error({ err }, '[academy-assessment] Certificate download failed');
+      return reply.code(503).send({ success: false, error: 'Service temporarily unavailable' });
+    }
   });
 
   // Revoke a certificate (admin only)
