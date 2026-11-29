@@ -351,7 +351,9 @@ services:
   # =========================================================================
 
   minio:
-    image: minio/minio:RELEASE.2024-01-16T16-07-38Z
+    # minio/minio is no longer published on Docker Hub/quay.io: Chainguard rebuild
+    # of the upstream binary (RELEASE.2026-11-23), pinned by digest
+    image: cgr.dev/chainguard/minio@sha256:fdbc0d5b977a24ad86a8525f49c6bec64fe869742f92b9009957e67f80729ae4
     container_name: academy-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -372,7 +374,7 @@ services:
       retries: 5
 
   minio-init:
-    image: minio/mc:RELEASE.2024-01-16T16-06-34Z
+    image: cgr.dev/chainguard/minio@sha256:fdbc0d5b977a24ad86a8525f49c6bec64fe869742f92b9009957e67f80729ae4  # ships mc + sh
     container_name: academy-minio-init
     restart: "no"
     depends_on:
