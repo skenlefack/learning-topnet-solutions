@@ -569,7 +569,15 @@
       "create": "Create course",
       "updated": "Course updated",
       "created": "Course created successfully",
-      "saveError": "Error while saving"
+      "saveError": "Error while saving",
+      "pricing": "Pricing",
+      "free": "Free",
+      "paid": "Paid",
+      "price": "Price (tax incl.)",
+      "currency": "Currency",
+      "priceRequired": "Enter a price for the paid course",
+      "paidHint": "Learners must buy this course (cart, then payment) before accessing it.",
+      "freeHint": "Any signed-in learner can enroll freely."
     },
     "userForm": {
       "allFieldsRequired": "All fields are required",
@@ -757,5 +765,36 @@
     "page": "Page",
     "of": "of",
     "auIbarFooter": "Topnet Solutions"
+  },
+  "cart": {
+    "title": "My cart",
+    "empty": "Your cart is empty.",
+    "browseCatalog": "Browse the catalog",
+    "unavailableNotice": "Some courses can no longer be purchased. Remove them to continue.",
+    "alreadyOwned": "You already have access to this course",
+    "unavailable": "This course is no longer for sale",
+    "remove": "Remove",
+    "summary": "Summary",
+    "itemsCount": "{count, plural, one {# course} other {# courses}}",
+    "coupon": "Promo code",
+    "couponPlaceholder": "E.G. PROMO20",
+    "couponHint": "The discount is applied at checkout.",
+    "total": "Total",
+    "checkout": "Proceed to payment",
+    "loginToCheckout": "Sign in to pay",
+    "secureNotice": "You will choose your payment method in the next step.",
+    "paidWithCoupon": "Order paid: your courses are available.",
+    "cartChanged": "Your cart changed: please review it before paying.",
+    "added": "Added to cart",
+    "addError": "Could not add this course to your cart",
+    "currencyMismatch": "Your cart contains courses in another currency.",
+    "viewCart": "View cart",
+    "buyNow": "Buy now",
+    "addToCart": "Add to cart",
+    "buyTitle": "Get access to this course",
+    "priceLabel": "Price",
+    "free": "Free",
+    "mustBuy": "This is a paid course: add it to your cart to get access.",
+    "buy": "Buy"
   }
 }

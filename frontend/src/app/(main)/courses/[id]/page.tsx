@@ -37,6 +37,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useAuthStore } from '@/lib/store';
 import { courseApi, learningApi, liveApi } from '@/lib/api';
 import { t, LEVEL_META, formatDuration } from '@/lib/utils';
+import CoursePurchaseActions from '@/app/_components/CoursePurchaseActions';
 
 // ---------------------------------------------------------------------------
 // Animation
@@ -67,6 +68,8 @@ export default function CourseDetailPage() {
   const t_courses = useTranslations('courses');
   const t_levels = useTranslations('levels');
   const t_live = useTranslations('live');
+  const t_cart = useTranslations('cart');
+  const currentUser = useAuthStore((s) => s.user);
 
   // Fetch course, modules, enrollments, live sessions in parallel
   const { data: courseRes, isLoading: loadingCourse } = useSWR(
@@ -97,7 +100,8 @@ export default function CourseDetailPage() {
   const enrollment = useMemo(() => {
     const list = (enrollRes as any)?.data ?? enrollRes ?? [];
     if (!Array.isArray(list)) return null;
-    return list.find((e: any) => e.course_id === id) ?? null;
+    // An expired enrollment (e.g. refunded purchase) no longer gives access
+    return list.find((e: any) => e.course_id === id && e.status !== 'expired') ?? null;
   }, [enrollRes, id]);
 
   // Fetch progress if enrolled
@@ -128,11 +132,16 @@ export default function CourseDetailPage() {
       toast.success(t_courses('enrollSuccess'));
       globalMutate(['enrollments-list']);
     } catch (err: any) {
-      toast.error(err.message || t_courses('enrollError'));
+      toast.error(err.code === 'PAYMENT_REQUIRED' ? t_cart('mustBuy') : (err.message || t_courses('enrollError')));
     } finally {
       setEnrolling(false);
     }
   }, [token, id]);
+
+  // Paid course: learners buy it; its author and admins can enroll directly
+  const mustBuy = Boolean(course?.is_paid && course?.price)
+    && course?.created_by !== currentUser?.id
+    && !['admin_country', 'admin_rec', 'admin_continental'].includes(currentUser?.role || '');
 
   // Stats
   const totalLessons = modules.reduce((sum: number, m: any) => sum + (m.lessons?.length ?? 0), 0);
@@ -383,6 +392,13 @@ export default function CourseDetailPage() {
                   </div>
                 )}
               </>
+            ) : mustBuy ? (
+              <CoursePurchaseActions
+                courseId={course.id}
+                price={course.price}
+                currency={course.currency}
+                onOwned={() => globalMutate(['enrollments-list'])}
+              />
             ) : (
               <button
                 onClick={handleEnroll}

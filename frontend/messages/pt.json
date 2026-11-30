@@ -569,7 +569,15 @@
       "create": "Criar curso",
       "updated": "Curso atualizado",
       "created": "Curso criado com sucesso",
-      "saveError": "Erro ao guardar"
+      "saveError": "Erro ao guardar",
+      "pricing": "Preço",
+      "free": "Gratuito",
+      "paid": "Pago",
+      "price": "Preço (c/ impostos)",
+      "currency": "Moeda",
+      "priceRequired": "Indique o preço do curso pago",
+      "paidHint": "Os formandos terão de comprar este curso (carrinho e pagamento) antes de aceder.",
+      "freeHint": "Qualquer formando com sessão iniciada pode inscrever-se livremente."
     },
     "userForm": {
       "allFieldsRequired": "Todos os campos são obrigatórios",
@@ -757,5 +765,36 @@
     "page": "Página",
     "of": "de",
     "auIbarFooter": "Topnet Solutions"
+  },
+  "cart": {
+    "title": "O meu carrinho",
+    "empty": "O seu carrinho está vazio.",
+    "browseCatalog": "Ver o catálogo",
+    "unavailableNotice": "Alguns cursos já não podem ser comprados. Remova-os para continuar.",
+    "alreadyOwned": "Já tem acesso a este curso",
+    "unavailable": "Este curso já não está à venda",
+    "remove": "Remover",
+    "summary": "Resumo",
+    "itemsCount": "{count, plural, one {# curso} other {# cursos}}",
+    "coupon": "Código promocional",
+    "couponPlaceholder": "EX.: PROMO20",
+    "couponHint": "O desconto é aplicado ao finalizar.",
+    "total": "Total",
+    "checkout": "Avançar para pagamento",
+    "loginToCheckout": "Iniciar sessão para pagar",
+    "secureNotice": "Escolherá o meio de pagamento no passo seguinte.",
+    "paidWithCoupon": "Pedido pago: os seus cursos estão disponíveis.",
+    "cartChanged": "O seu carrinho mudou: verifique-o antes de pagar.",
+    "added": "Adicionado ao carrinho",
+    "addError": "Não foi possível adicionar este curso ao carrinho",
+    "currencyMismatch": "O seu carrinho contém cursos noutra moeda.",
+    "viewCart": "Ver carrinho",
+    "buyNow": "Comprar agora",
+    "addToCart": "Adicionar ao carrinho",
+    "buyTitle": "Aceda a este curso",
+    "priceLabel": "Preço",
+    "free": "Gratuito",
+    "mustBuy": "Este curso é pago: adicione-o ao carrinho para aceder.",
+    "buy": "Comprar"
   }
 }

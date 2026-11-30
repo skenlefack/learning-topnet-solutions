@@ -21,6 +21,7 @@ import clsx from 'clsx';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
+import { formatPrice } from '@/lib/cart';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthStore } from '@/lib/store';
 import { courseApi, learningApi, categoryApi, pathApi } from '@/lib/api';
@@ -127,7 +128,8 @@ export default function CoursesPage() {
     const raw = (enrollRes as any)?.data ?? enrollRes ?? [];
     const list = Array.isArray(raw) ? raw : [];
     const map: Record<string, any> = {};
-    list.forEach((e: any) => { map[e.course_id] = e; });
+    // Expired enrollments (e.g. refunded purchase) no longer count
+    list.filter((e: any) => e.status !== 'expired').forEach((e: any) => { map[e.course_id] = e; });
     return map;
   }, [enrollRes]);
 
@@ -464,6 +466,7 @@ function CourseCard({
   const [busy, setBusy] = useState(false);
   const t_courses = useTranslations('courses');
   const t_levels = useTranslations('levels');
+  const t_cart = useTranslations('cart');
   const meta = LEVEL_META[course.level] ?? LEVEL_META.beginner;
 
   const handleClick = async (e: React.MouseEvent) => {
@@ -546,6 +549,12 @@ function CourseCard({
               >
                 {enrollment.status === 'completed' ? t_courses('completed') : t_courses('inProgress')}
               </span>
+            </div>
+          ) : course.is_paid && course.price ? (
+            // Paid: the card links to the course page, where it can be bought
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-bold text-[var(--text-primary)]">{formatPrice(course.price, course.currency, lang)}</span>
+              <span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#00B341] text-white">{t_cart('buy')}</span>
             </div>
           ) : (
             <button

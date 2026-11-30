@@ -31,7 +31,10 @@ async function apiFetch<T>(path: string, options: FetchOptions = {}): Promise<T>
   const res = await fetch(url, { ...fetchOpts, headers });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
-    throw new Error(err.error || `API Error: ${res.status}`);
+    // Keep the HTTP status and the API error code (e.g. PAYMENT_REQUIRED) for callers
+    throw Object.assign(new Error(err.error || `API Error: ${res.status}`), {
+      status: res.status, code: err.code as string | undefined, data: err.data,
+    });
   }
   if (res.status === 204) return {} as T;
   return res.json();
@@ -301,6 +304,44 @@ export const profileApi = {
 };
 
 // === Commerce API (offers, orders, payments, wallet, coupons) ===
+// === Cart (paid courses) ===
+export const cartApi = {
+  get: (token: string) =>
+    apiFetch<{ success: boolean; data: CartData }>('/api/commerce/cart', { token }),
+  add: (token: string, courseId: string) =>
+    apiFetch<{ success: boolean; data: CartData }>('/api/commerce/cart/items', {
+      token, method: 'POST', body: JSON.stringify({ courseId }),
+    }),
+  remove: (token: string, courseId: string) =>
+    apiFetch<{ success: boolean; data: CartData }>(`/api/commerce/cart/items/${courseId}`, { token, method: 'DELETE' }),
+  clear: (token: string) =>
+    apiFetch<{ success: boolean; data: CartData }>('/api/commerce/cart', { token, method: 'DELETE' }),
+  checkout: (token: string, data: { coupon?: string }) =>
+    apiFetch<{ success: boolean; data: any }>('/api/commerce/cart/checkout', {
+      token, method: 'POST', body: JSON.stringify(data),
+    }),
+};
+
+export interface CartItem {
+  id: string;
+  courseId: string;
+  title: Record<string, string>;
+  slug: string;
+  thumbnailUrl: string | null;
+  level: string;
+  price: number;
+  currency: string;
+  available: boolean;
+  alreadyOwned: boolean;
+}
+
+export interface CartData {
+  items: CartItem[];
+  count: number;
+  subtotal: number;
+  currency: string;
+}
+
 export const commerceApi = {
   // Public (no auth)
   offers: (params?: { tenantId?: string }) =>

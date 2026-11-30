@@ -77,7 +77,9 @@ export default function OrdersPage() {
                 <div className="flex items-center gap-4">
                   <div>
                     <p className="font-semibold text-gray-900 dark:text-white">
-                      {order.offer_name?.fr || order.offer_name?.en || order.ref}
+                      {order.offer_name?.fr || order.offer_name?.en
+                || order.items?.map((i: any) => i.title?.fr || i.title?.en).filter(Boolean).join(', ')
+                || order.ref}
                     </p>
                     <p className="text-sm text-gray-500">
                       {order.ref} &middot; {new Date(order.created_at).toLocaleDateString('fr-FR')}

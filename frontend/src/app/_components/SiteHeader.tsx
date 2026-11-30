@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { Menu, X, LogIn, UserPlus, LayoutDashboard } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuthStore } from '@/lib/store';
+import CartButton from './CartButton';
 
 const NAV_LINKS = [
   { label: 'Accueil', href: '/' },
@@ -67,6 +68,7 @@ export default function SiteHeader() {
 
             {/* Actions */}
             <div className="flex items-center gap-2">
+              <CartButton className="text-gray-600 dark:text-gray-300" />
               {token ? (
                 <button
                   onClick={() => router.push('/dashboard')}

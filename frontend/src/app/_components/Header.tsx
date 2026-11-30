@@ -29,6 +29,7 @@ import { useTranslations } from 'next-intl';
 import { useAuthStore } from '@/lib/store';
 import { searchApi } from '@/lib/api';
 import NotificationDropdown from './NotificationDropdown';
+import CartButton from './CartButton';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -328,6 +329,9 @@ export default function Header({ onMenuToggle }: HeaderProps) {
 
       {/* Right — Actions */}
       <div className="flex items-center gap-1">
+        {/* Cart */}
+        <CartButton className="text-[var(--text-secondary)]" />
+
         {/* Notifications */}
         <NotificationDropdown />
 

@@ -103,7 +103,9 @@ export default function OrderDetailPage() {
         <div className="flex items-start justify-between mb-6">
           <div>
             <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-              {order.offer_name?.fr || order.offer_name?.en || order.ref}
+              {order.offer_name?.fr || order.offer_name?.en
+                || order.items?.map((i: any) => i.title?.fr || i.title?.en).filter(Boolean).join(', ')
+                || order.ref}
             </h1>
             <p className="text-sm text-gray-500 mt-1">Ref: {order.ref}</p>
           </div>

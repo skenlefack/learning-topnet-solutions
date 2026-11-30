@@ -569,7 +569,15 @@
       "create": "Créer le cours",
       "updated": "Cours mis à jour",
       "created": "Cours créé avec succès",
-      "saveError": "Erreur lors de la sauvegarde"
+      "saveError": "Erreur lors de la sauvegarde",
+      "pricing": "Tarification",
+      "free": "Gratuit",
+      "paid": "Payant",
+      "price": "Prix (TTC)",
+      "currency": "Devise",
+      "priceRequired": "Indiquez le prix du cours payant",
+      "paidHint": "Les apprenants devront acheter ce cours (panier puis paiement) avant d'y accéder.",
+      "freeHint": "Tout apprenant connecté peut s'inscrire librement."
     },
     "userForm": {
       "allFieldsRequired": "Tous les champs sont obligatoires",
@@ -757,5 +765,36 @@
     "page": "Page",
     "of": "sur",
     "auIbarFooter": "Topnet Solutions"
+  },
+  "cart": {
+    "title": "Mon panier",
+    "empty": "Votre panier est vide.",
+    "browseCatalog": "Parcourir le catalogue",
+    "unavailableNotice": "Certains cours ne peuvent plus être achetés. Retirez-les pour continuer.",
+    "alreadyOwned": "Vous avez déjà accès à ce cours",
+    "unavailable": "Ce cours n'est plus disponible à l'achat",
+    "remove": "Retirer",
+    "summary": "Récapitulatif",
+    "itemsCount": "{count, plural, one {# cours} other {# cours}}",
+    "coupon": "Code promo",
+    "couponPlaceholder": "EX. : PROMO20",
+    "couponHint": "La réduction est appliquée à la validation.",
+    "total": "Total",
+    "checkout": "Passer au paiement",
+    "loginToCheckout": "Se connecter pour payer",
+    "secureNotice": "Vous choisirez votre moyen de paiement à l’étape suivante.",
+    "paidWithCoupon": "Commande réglée : vos cours sont disponibles.",
+    "cartChanged": "Votre panier a changé : vérifiez-le avant de payer.",
+    "added": "Ajouté au panier",
+    "addError": "Impossible d'ajouter ce cours au panier",
+    "currencyMismatch": "Votre panier contient des cours dans une autre devise.",
+    "viewCart": "Voir le panier",
+    "buyNow": "Acheter maintenant",
+    "addToCart": "Ajouter au panier",
+    "buyTitle": "Accédez à ce cours",
+    "priceLabel": "Prix",
+    "free": "Gratuit",
+    "mustBuy": "Ce cours est payant : ajoutez-le au panier pour y accéder.",
+    "buy": "Acheter"
   }
 }

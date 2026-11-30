@@ -15,6 +15,8 @@ import {
 import clsx from 'clsx';
 import { useTranslations } from 'next-intl';
 import { publicApi } from '@/lib/api';
+import { formatPrice } from '@/lib/cart';
+import CoursePurchaseActions from '@/app/_components/CoursePurchaseActions';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -48,6 +50,7 @@ export default function CatalogDetailPage() {
   const params = useParams();
   const id = params.id as string;
   const t = useTranslations('catalog');
+  const t_cart = useTranslations('cart');
   const lang = 'fr';
 
   const [course, setCourse] = useState<any>(null);
@@ -362,7 +365,20 @@ export default function CatalogDetailPage() {
           {/* CTA Sidebar — Right (1/3) */}
           <div className="lg:col-span-1">
             <div className="sticky top-20 space-y-4">
-              {/* Enroll CTA */}
+              {/* Paid course: buy through the cart */}
+              {course.is_paid && course.price ? (
+                <div className="rounded-xl bg-white border border-[#dee2e6]/60 p-6 text-center">
+                  <GraduationCap className="w-10 h-10 text-[#1B0CB3] mx-auto mb-3" />
+                  <h3 className="text-sm font-bold text-[#212529] mb-4">{t_cart('buyTitle')}</h3>
+                  <CoursePurchaseActions
+                    courseId={course.id}
+                    price={course.price}
+                    currency={course.currency}
+                    onOwned={() => { window.location.href = `/courses/${course.id}`; }}
+                  />
+                </div>
+              ) : (
+              /* Enroll CTA */
               <div className="rounded-xl bg-white border border-[#dee2e6]/60 p-6 text-center">
                 <GraduationCap className="w-10 h-10 text-[#1B0CB3] mx-auto mb-3" />
                 <h3 className="text-sm font-bold text-[#212529] mb-2">
@@ -385,6 +401,7 @@ export default function CatalogDetailPage() {
                   {t('login')}
                 </Link>
               </div>
+              )}
 
               {/* Course info */}
               <div className="rounded-xl bg-white border border-[#dee2e6]/60 p-5">
@@ -399,6 +416,12 @@ export default function CatalogDetailPage() {
                   <div className="flex justify-between">
                     <dt className="text-[#6c757d]">{t('duration')}</dt>
                     <dd className="font-medium text-[#212529]">{course.estimated_hours || Math.round(totalMinutes / 60)}h</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-[#6c757d]">{t_cart('priceLabel')}</dt>
+                    <dd className="font-medium text-[#212529]">
+                      {course.is_paid && course.price ? formatPrice(course.price, course.currency) : t_cart('free')}
+                    </dd>
                   </div>
                   <div className="flex justify-between">
                     <dt className="text-[#6c757d]">Modules</dt>

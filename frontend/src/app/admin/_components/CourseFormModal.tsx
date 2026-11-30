@@ -63,6 +63,9 @@ interface CourseFormData {
   categoryId?: string;
   estimatedHours?: number;
   passingScore: number;
+  isPaid: boolean;
+  price?: number;
+  currency: string;
   tags: string[];
   status: string;
   thumbnailFile?: File;
@@ -140,6 +143,9 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
     level: 'beginner',
     estimatedHours: undefined,
     passingScore: 70,
+    isPaid: false,
+    price: undefined,
+    currency: 'XAF',
     tags: [],
     status: 'draft',
   });
@@ -168,6 +174,9 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
         categoryId: editCourse.category_id || undefined,
         estimatedHours: editCourse.estimated_hours ?? undefined,
         passingScore: editCourse.passing_score ?? 70,
+        isPaid: Boolean(editCourse.is_paid ?? editCourse.isPaid),
+        price: editCourse.price ?? undefined,
+        currency: editCourse.currency || 'XAF',
         tags: editCourse.tags || [],
         status: editCourse.status || 'draft',
         thumbnailUrl: editCourse.thumbnail_url || editCourse.thumbnailUrl || undefined,
@@ -309,6 +318,10 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
 
   const saveCourseMetadata = useCallback(async (): Promise<string | null> => {
     if (!token || !form.title.fr || !form.slug) return savedCourseId;
+    if (form.isPaid && !(form.price && form.price > 0)) {
+      toast.error(t('priceRequired'));
+      return null;
+    }
     setAutoSaving(true);
     try {
       let thumbnailUrl = form.thumbnailUrl;
@@ -332,6 +345,9 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
         status: form.status,
         estimatedHours: form.estimatedHours || undefined,
         passingScore: form.passingScore,
+        isPaid: form.isPaid,
+        price: form.isPaid ? form.price : null,
+        currency: form.currency,
         tags: form.tags,
         thumbnailUrl: thumbnailUrl || undefined,
       };
@@ -667,6 +683,55 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                     className={inputClass}
                   />
                 </div>
+              </div>
+
+              {/* Pricing */}
+              <div className="rounded-xl border border-[var(--border)] p-4 space-y-3">
+                <label className="block text-xs font-medium text-[var(--text-secondary)]">{t('pricing')}</label>
+                <div className="flex gap-2">
+                  {[false, true].map(paid => (
+                    <button
+                      key={String(paid)}
+                      type="button"
+                      onClick={() => setForm(prev => ({ ...prev, isPaid: paid }))}
+                      className={clsx(
+                        'flex-1 px-3 py-2 rounded-lg text-sm font-medium border transition-colors',
+                        form.isPaid === paid
+                          ? 'bg-brand-navy text-white border-brand-navy dark:bg-brand-gold dark:text-brand-navy dark:border-brand-gold'
+                          : 'border-[var(--border)] text-[var(--text-secondary)] hover:bg-gray-50 dark:hover:bg-gray-800',
+                      )}
+                    >
+                      {paid ? t('paid') : t('free')}
+                    </button>
+                  ))}
+                </div>
+                {form.isPaid && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div className="col-span-1 sm:col-span-2">
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">{t('price')}</label>
+                      <input
+                        type="number"
+                        min={1}
+                        step={1}
+                        value={form.price ?? ''}
+                        onChange={e => setForm(prev => ({ ...prev, price: e.target.value ? Math.round(Number(e.target.value)) : undefined }))}
+                        className={inputClass}
+                        placeholder="25000"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">{t('currency')}</label>
+                      <select
+                        value={form.currency}
+                        onChange={e => setForm(prev => ({ ...prev, currency: e.target.value }))}
+                        className={inputClass}
+                      >
+                        {['XAF', 'XOF', 'EUR', 'USD'].map(c => <option key={c} value={c}>{c}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                )}
+                <p className="text-xs text-[var(--text-secondary)]">{form.isPaid ? t('paidHint') : t('freeHint')}</p>
               </div>
 
               <div>
