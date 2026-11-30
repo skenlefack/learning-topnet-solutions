@@ -54,6 +54,9 @@ services:
   kafka:
     image: apache/kafka:latest
     container_name: academy-kafka
+    # The healthcheck spawns a JVM every run; without an init process the
+    # broker (PID 1) never reaps them and the container hits its pid limit
+    init: true
     restart: unless-stopped
     environment:
       KAFKA_NODE_ID: 1
