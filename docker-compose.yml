@@ -72,6 +72,9 @@ services:
       KAFKA_LOG_RETENTION_HOURS: 168
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       CLUSTER_ID: "topnet-academy-kafka-cluster-01"
+      # Must match the volume mount below: the image default (/tmp/kafka-logs)
+      # lives in the container layer and is lost when the container is recreated
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
     volumes:
       - kafka_data:/tmp/kraft-combined-logs
     ports:
