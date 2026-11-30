@@ -37,6 +37,19 @@ const courseQuerySchema = z.object({
   lang: z.enum(['fr', 'en', 'ar', 'pt']).default('fr'),
 }).merge(paginationSchema);
 
+// Pricing: a paid course has a positive price (smallest currency unit, tax included)
+const pricingFields = {
+  isPaid: z.boolean().default(false),
+  price: z.number().int().positive().nullable().optional(),
+  currency: z.string().regex(/^[A-Z]{3}$/).default('XAF'),
+};
+
+const PricingJsonSchema = {
+  isPaid: { type: 'boolean' },
+  price: { type: ['integer', 'null'], minimum: 1 },
+  currency: { type: 'string', pattern: '^[A-Z]{3}$' },
+};
+
 const createCourseSchema = z.object({
   title: multiLangTextSchema,
   description: multiLangTextSchema.optional(),
@@ -49,7 +62,8 @@ const createCourseSchema = z.object({
   passingScore: z.number().int().min(0).max(100).default(70),
   tags: z.array(z.string()).default([]),
   thumbnailUrl: z.string().optional(),
-});
+  ...pricingFields,
+}).refine((c) => !c.isPaid || (c.price ?? 0) > 0, { message: 'A paid course needs a price', path: ['price'] });
 
 const updateCourseSchema = z.object({
   title: multiLangTextSchema.optional(),
@@ -62,6 +76,11 @@ const updateCourseSchema = z.object({
   passingScore: z.number().int().min(0).max(100).optional(),
   tags: z.array(z.string()).optional(),
   thumbnailUrl: z.string().url().nullable().optional(),
+  isPaid: z.boolean().optional(),
+  price: pricingFields.price,
+  currency: pricingFields.currency.optional(),
+}).refine((c) => c.isPaid !== true || c.price === undefined || (c.price ?? 0) > 0, {
+  message: 'A paid course needs a price', path: ['price'],
 });
 
 const overrideSchema = z.object({
@@ -235,6 +254,7 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
           estimatedHours: { type: 'number', exclusiveMinimum: 0 },
           passingScore: { type: 'integer', minimum: 0, maximum: 100, default: 70 },
           tags: { type: 'array', items: { type: 'string' }, default: [] },
+          ...PricingJsonSchema,
         },
       },
     },
@@ -248,9 +268,10 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
       `INSERT INTO academy_core.courses
          (tenant_id, tenant_level, title, description, slug, level, category_id, status,
           estimated_hours, passing_score, tags, created_by, thumbnail_url, metadata,
-          published_at)
+          published_at, is_paid, price, currency)
        VALUES ($1, $2, $3::jsonb, $4::jsonb, $5, $6, $7, $8::course_status, $9, $10, $11, $12, $13, $14::jsonb,
-               CASE WHEN $8::course_status = 'published'::course_status THEN NOW() ELSE NULL END)
+               CASE WHEN $8::course_status = 'published'::course_status THEN NOW() ELSE NULL END,
+               $15, $16, $17)
        RETURNING *`,
       [
         user.tenantId, user.tenantLevel,
@@ -260,6 +281,7 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
         body.estimatedHours ?? null, body.passingScore,
         body.tags, user.sub, body.thumbnailUrl ?? null,
         metadata ? JSON.stringify(metadata) : null,
+        body.isPaid, body.isPaid ? body.price : null, body.currency,
       ],
     );
 
@@ -293,6 +315,7 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
           estimatedHours: { type: 'number', exclusiveMinimum: 0 },
           passingScore: { type: 'integer', minimum: 0, maximum: 100 },
           tags: { type: 'array', items: { type: 'string' } },
+          ...PricingJsonSchema,
         },
       },
     },
@@ -317,6 +340,9 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
          tags = COALESCE($9, tags),
          thumbnail_url = COALESCE($10, thumbnail_url),
          metadata = COALESCE($11::jsonb, metadata),
+         is_paid = COALESCE($12, is_paid),
+         price = CASE WHEN COALESCE($12, is_paid) THEN COALESCE($13, price) ELSE NULL END,
+         currency = COALESCE($14, currency),
          published_at = CASE WHEN $6 = 'published' AND published_at IS NULL THEN NOW() ELSE published_at END,
          updated_at = NOW()
        WHERE id = $1 RETURNING *`,
@@ -328,8 +354,13 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
         body.estimatedHours ?? null, body.passingScore ?? null,
         body.tags ?? null, (body as any).thumbnailUrl ?? null,
         metadataUpdate,
+        body.isPaid ?? null, body.price ?? null, body.currency ?? null,
       ],
-    );
+    ).catch((err: any) => {
+      // courses_price_check: switched to paid without any price
+      if (err?.code === '23514') throw Object.assign(new Error('A paid course needs a price'), { statusCode: 400 });
+      throw err;
+    });
 
     if (!course) {
       return reply.code(404).send({ success: false, error: 'Course not found' });
@@ -579,11 +610,13 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
       const [newCourse] = (await client.query(
         `INSERT INTO academy_core.courses
            (tenant_id, tenant_level, title, description, slug, level, status,
-            estimated_hours, passing_score, prerequisites, tags, metadata, created_by)
+            estimated_hours, passing_score, prerequisites, tags, metadata, created_by,
+            is_paid, price, currency)
          SELECT
            $2, $3, title, description,
            slug || '-copy-' || substr(gen_random_uuid()::text, 1, 8),
-           level, 'draft', estimated_hours, passing_score, prerequisites, tags, metadata, $4
+           level, 'draft', estimated_hours, passing_score, prerequisites, tags, metadata, $4,
+           is_paid, price, currency
          FROM academy_core.courses WHERE id = $1
          RETURNING *`,
         [request.params.id, user.tenantId, user.tenantLevel, user.sub],

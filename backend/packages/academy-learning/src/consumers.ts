@@ -48,9 +48,10 @@ async function handleCertificationIssued(event: AcademyEvent): Promise<void> {
   }
 
   // Find courses at the next level that require the certified course
+  // (paid courses are unlocked, not granted: the user still has to buy them)
   const nextCourses = await query<any>(`
     SELECT id, title, prerequisites FROM academy_core.courses
-    WHERE level = $1 AND status = 'published' AND $2 = ANY(prerequisites)
+    WHERE level = $1 AND status = 'published' AND $2 = ANY(prerequisites) AND NOT is_paid
   `, [nextLevel, courseId]);
 
   for (const course of nextCourses) {

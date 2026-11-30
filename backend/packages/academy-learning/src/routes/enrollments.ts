@@ -12,6 +12,8 @@ import {
 } from '@topnet-academy/shared';
 import { getNextCourse, calculateTimeEstimate } from '../services/progression-engine';
 
+const ADMIN_ROLES = ['admin_country', 'admin_rec', 'admin_continental'];
+
 const enrollBodySchema = z.object({
   courseId: uuidSchema,
 });
@@ -147,6 +149,34 @@ export default async function enrollmentRoutes(app: FastifyInstance) {
       );
       if (!course) {
         return reply.code(404).send({ success: false, error: 'Course not found' });
+      }
+
+      // Paid course: requires a paid order (cart line or offer) unless the user
+      // already has it, is its author or an admin. Refunded orders no longer count.
+      if (course.is_paid && course.created_by !== req.user.sub && !ADMIN_ROLES.includes(req.user.role)) {
+        const access = await queryOne(
+          `SELECT 1 WHERE EXISTS (
+             SELECT 1 FROM academy_core.enrollments
+             WHERE user_id = $1 AND course_id = $2 AND status IN ('active', 'paused', 'completed')
+           ) OR EXISTS (
+             SELECT 1 FROM academy_core.order_items oi
+             JOIN academy_core.orders o ON o.id = oi.order_id
+             WHERE o.user_id = $1 AND oi.course_id = $2 AND o.status = 'paid'
+           ) OR EXISTS (
+             SELECT 1 FROM academy_core.orders o
+             JOIN academy_core.offers of ON of.id = o.offer_id
+             WHERE o.user_id = $1 AND o.status = 'paid' AND $2 = ANY(of.course_ids)
+           )`,
+          [req.user.sub, courseId],
+        );
+        if (!access) {
+          return reply.code(402).send({
+            success: false,
+            error: 'This course must be purchased',
+            code: 'PAYMENT_REQUIRED',
+            data: { price: course.price, currency: course.currency },
+          });
+        }
       }
 
       // Verify prerequisites

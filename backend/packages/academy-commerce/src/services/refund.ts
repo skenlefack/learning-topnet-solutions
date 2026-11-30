@@ -77,6 +77,11 @@ export async function refundOrder(params: RefundParams): Promise<RefundSummary> 
       `SELECT * FROM academy_core.offers WHERE id = $1`,
       [order.offer_id],
     );
+    // Cart orders: courses bought as order lines
+    const { rows: items } = await client.query(
+      `SELECT course_id FROM academy_core.order_items WHERE order_id = $1`,
+      [order.id],
+    );
     const revoked: RefundSummary['revoked'] = {
       credits: 0, days: 0, vouchersDeactivated: 0, vouchersAlreadyUsed: 0, servicesCanceled: 0,
     };
@@ -208,7 +213,9 @@ export async function refundOrder(params: RefundParams): Promise<RefundSummary> 
           orderRef: order.ref,
           offerId: order.offer_id,
           amount: refundedAmount,
-          courseIds: (offer?.course_ids ?? []) as string[],
+          courseIds: [
+            ...new Set([...((offer?.course_ids ?? []) as string[]), ...items.map((i: any) => i.course_id as string)]),
+          ],
           assessmentIds: (offer?.assessment_ids ?? []) as string[],
           targetAssessmentId: order.target_assessment_id ?? null,
           reason: params.reason,

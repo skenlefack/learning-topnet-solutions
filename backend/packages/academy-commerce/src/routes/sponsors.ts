@@ -19,9 +19,9 @@ export async function sponsorRoutes(app: FastifyInstance) {
   // GET /sponsor/:token — get sponsor payment info (no auth)
   app.get('/:token', async (req: any, reply) => {
     const order = await queryOne<any>(
-      `SELECT o.*, of.name AS offer_name
+      `SELECT o.*, COALESCE(of.name, '{"fr":"Cours","en":"Courses","pt":"Cursos","ar":"دورات"}'::jsonb) AS offer_name
        FROM academy_core.orders o
-       JOIN academy_core.offers of ON of.id = o.offer_id
+       LEFT JOIN academy_core.offers of ON of.id = o.offer_id
        WHERE o.sponsor_token = $1`,
       [req.params.token],
     );

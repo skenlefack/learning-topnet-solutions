@@ -62,10 +62,10 @@ export async function adminStatsRoutes(app: FastifyInstance) {
         params,
       ),
       query(
-        `SELECT o.offer_id, of.name AS offer_name, of.kind,
+        `SELECT o.offer_id, COALESCE(of.name, '{"fr":"Cours","en":"Courses","pt":"Cursos","ar":"دورات"}'::jsonb) AS offer_name, of.kind,
                 COUNT(*)::int AS count, COALESCE(SUM(o.amount),0)::int AS amount
          FROM academy_core.orders o
-         JOIN academy_core.offers of ON of.id = o.offer_id
+         LEFT JOIN academy_core.offers of ON of.id = o.offer_id
          WHERE ${clause === '1=1' ? '1=1' : 'o.' + clause} AND o.status = 'paid'
          GROUP BY o.offer_id, of.name, of.kind
          ORDER BY amount DESC`,

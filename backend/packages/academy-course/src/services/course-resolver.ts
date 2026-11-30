@@ -34,6 +34,9 @@ export interface ResolvedCourse {
   prerequisites: string[];
   tags: string[];
   metadata: Record<string, unknown>;
+  isPaid: boolean;
+  price: number | null;
+  currency: string;
   createdBy: string | null;
   publishedAt: string | null;
   createdAt: string;
@@ -226,6 +229,9 @@ export async function resolveCourse(
     prerequisites: (base.prerequisites ?? []) as string[],
     tags: (base.tags ?? []) as string[],
     metadata: (base.metadata ?? {}) as Record<string, unknown>,
+    isPaid: Boolean(base.is_paid),
+    price: (base.price ?? null) as number | null,
+    currency: (base.currency ?? 'XAF') as string,
     createdBy: (base.created_by ?? null) as string | null,
     publishedAt: (base.published_at ?? null) as string | null,
     createdAt: base.created_at as string,

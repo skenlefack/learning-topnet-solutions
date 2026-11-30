@@ -25,6 +25,13 @@ const createOrderSchema = z.object({
   targetAssessmentId: z.string().uuid().optional(),
 });
 
+// Cart order lines (installments read the lines of their root order)
+const ITEMS_SQL = `COALESCE((
+  SELECT json_agg(json_build_object('courseId', oi.course_id, 'title', oi.title, 'unitPrice', oi.unit_price)
+                  ORDER BY oi.created_at)
+  FROM academy_core.order_items oi WHERE oi.order_id = COALESCE(o.parent_order_id, o.id)
+), '[]'::json) AS items`;
+
 export async function orderRoutes(app: FastifyInstance) {
 
   // POST /orders — create order
@@ -123,9 +130,9 @@ export async function orderRoutes(app: FastifyInstance) {
     preHandler: [app.authenticate],
   }, async (req: any, reply) => {
     const rows = await query(
-      `SELECT o.*, of.name AS offer_name, of.kind AS offer_kind
+      `SELECT o.*, of.name AS offer_name, of.kind AS offer_kind, ${ITEMS_SQL}
        FROM academy_core.orders o
-       JOIN academy_core.offers of ON of.id = o.offer_id
+       LEFT JOIN academy_core.offers of ON of.id = o.offer_id
        WHERE o.user_id = $1
        ORDER BY o.created_at DESC LIMIT 200`,
       [req.user.sub],
@@ -139,9 +146,9 @@ export async function orderRoutes(app: FastifyInstance) {
     preHandler: [app.authenticate],
   }, async (req: any, reply) => {
     const order = await queryOne<any>(
-      `SELECT o.*, of.name AS offer_name, of.kind AS offer_kind, of.features AS offer_features
+      `SELECT o.*, of.name AS offer_name, of.kind AS offer_kind, of.features AS offer_features, ${ITEMS_SQL}
        FROM academy_core.orders o
-       JOIN academy_core.offers of ON of.id = o.offer_id
+       LEFT JOIN academy_core.offers of ON of.id = o.offer_id
        WHERE o.ref = $1 AND o.user_id = $2`,
       [req.params.ref, req.user.sub],
     );
@@ -188,10 +195,10 @@ export async function orderRoutes(app: FastifyInstance) {
     const search = (req.query as any).q || '';
 
     let sql = `
-      SELECT o.*, of.name AS offer_name, of.kind AS offer_kind,
+      SELECT o.*, of.name AS offer_name, of.kind AS offer_kind, ${ITEMS_SQL},
              u.first_name, u.last_name, u.email, u.phone
       FROM academy_core.orders o
-      JOIN academy_core.offers of ON of.id = o.offer_id
+      LEFT JOIN academy_core.offers of ON of.id = o.offer_id
       JOIN academy_core.users u ON u.id = o.user_id
       WHERE ${clause === '1=1' ? '1=1' : 'o.' + clause}`;
 

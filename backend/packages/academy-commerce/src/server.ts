@@ -20,6 +20,7 @@ import {
 import { healthRoutes } from './routes/health';
 import { offerRoutes } from './routes/offers';
 import { orderRoutes } from './routes/orders';
+import { cartRoutes } from './routes/cart';
 import { paymentRoutes } from './routes/payments';
 import { webhookRoutes } from './routes/webhooks';
 import { walletRoutes } from './routes/wallet';
@@ -79,6 +80,7 @@ async function bootstrap() {
   await app.register(sponsorRoutes, { prefix: '/sponsor' });
   await app.register(offerRoutes, { prefix: '/offers' });
   await app.register(orderRoutes, { prefix: '/orders' });
+  await app.register(cartRoutes, { prefix: '/cart' });
   await app.register(paymentRoutes, { prefix: '/payments' });
   await app.register(walletRoutes, { prefix: '/wallet' });
   await app.register(couponRoutes, { prefix: '/coupons' });

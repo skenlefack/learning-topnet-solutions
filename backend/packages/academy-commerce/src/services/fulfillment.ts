@@ -43,18 +43,35 @@ export async function fulfillOrder(params: FulfillParams): Promise<boolean> {
       [params.method, params.adminId ?? null, params.providerRef ?? null, order.id],
     );
 
-    // 4. Load the associated offer
-    const { rows: [offer] } = await client.query(
-      `SELECT * FROM academy_core.offers WHERE id = $1`,
-      [order.offer_id],
+    // 4. Load the associated offer (cart orders have none) and the order lines
+    const { rows: [offer] } = order.offer_id
+      ? await client.query(`SELECT * FROM academy_core.offers WHERE id = $1`, [order.offer_id])
+      : { rows: [] as any[] };
+    const { rows: items } = await client.query(
+      `SELECT course_id FROM academy_core.order_items WHERE order_id = $1`,
+      [order.id],
     );
-    if (!offer) return true;
+    if (!offer && items.length === 0) return true;
 
     const userId = order.user_id;
     const tenantId = order.tenant_id;
 
-    // 5. First installment: apply all fulfillment
+    // --- Cart order: one course access per purchased course ---
     if (order.installment_no === 1) {
+      for (const item of items) {
+        try {
+          await publishEvent(
+            TOPICS.ORDER_FULFILLED,
+            { type: 'course_access', userId, courseId: item.course_id, orderRef: order.ref },
+            tenantId,
+            userId,
+          );
+        } catch { /* Kafka non-blocking */ }
+      }
+    }
+
+    // 5. First installment: apply all offer fulfillment
+    if (offer && order.installment_no === 1) {
       // --- Credits ---
       if (offer.credits > 0) {
         await client.query(
