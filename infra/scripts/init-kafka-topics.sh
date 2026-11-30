@@ -1,7 +1,7 @@
 #!/bin/bash
 # ============================================================================
 # ARIS Academy — Kafka Topic Initialization
-# Creates all 11 topics with specific partition/retention configs
+# Creates all 25 topics with specific partition/retention configs
 # Idempotent: safe to run multiple times (--if-not-exists)
 # ============================================================================
 
@@ -135,6 +135,17 @@ for t in created paid fulfilled canceled refunded; do
 done
 
 # ============================================================================
+# Remaining topics from TOPICS (shared/src/kafka) — 3 partitions, 30 days
+# ============================================================================
+for t in course.completed.v1 assessment.completed.v1 certification.pending.v1 \
+         payment.initiated.v1 payment.completed.v1 payment.failed.v1 \
+         wallet.updated.v1 coupon.redeemed.v1 live.recording-ready; do
+  create_topic "academy.$t" 3 \
+    "retention.ms=2592000000" \
+    "cleanup.policy=delete"
+done
+
+# ============================================================================
 # academy.audit.events — 6 partitions, 365 days, compact+delete
 # ============================================================================
 create_topic "academy.audit.events" 6 \
@@ -142,7 +153,7 @@ create_topic "academy.audit.events" 6 \
   "cleanup.policy=compact,delete"
 
 echo ""
-echo "=== All 16 topics created successfully ==="
+echo "=== All 25 topics created successfully ==="
 $KAFKA_TOPICS_CMD --bootstrap-server "$BOOTSTRAP_SERVER" --list | grep "^academy\."
 echo ""
 echo "Done."
