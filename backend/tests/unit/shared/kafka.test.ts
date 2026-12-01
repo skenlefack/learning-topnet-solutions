@@ -17,6 +17,8 @@ const mockConnect = vi.fn().mockResolvedValue(undefined);
 const mockDisconnect = vi.fn().mockResolvedValue(undefined);
 const mockSubscribe = vi.fn().mockResolvedValue(undefined);
 const mockRun = vi.fn().mockResolvedValue(undefined);
+// consumer.events.CRASH listeners registered by createConsumer, latest last
+const crashListeners: Array<(e: any) => void> = [];
 
 vi.mock('kafkajs', () => ({
   Kafka: vi.fn().mockImplementation(() => ({
@@ -30,6 +32,8 @@ vi.mock('kafkajs', () => ({
       subscribe: mockSubscribe,
       run: mockRun,
       disconnect: mockDisconnect,
+      events: { CRASH: 'consumer.crash' },
+      on: (_event: string, listener: (e: any) => void) => { crashListeners.push(listener); },
     }),
   })),
 }));
@@ -101,6 +105,51 @@ describe('Kafka — publishEvent', () => {
 describe('Kafka — createConsumer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    crashListeners.length = 0;
+  });
+
+  it('should start a fresh consumer after a non-retriable crash', async () => {
+    vi.useFakeTimers();
+    try {
+      await createConsumer('crashy', [TOPICS.ORDER_FULFILLED], vi.fn());
+      expect(mockConnect).toHaveBeenCalledTimes(1);
+
+      crashListeners.at(-1)!({ payload: { restart: false, error: new Error('coordinator not found') } });
+      await vi.runOnlyPendingTimersAsync();
+
+      expect(mockDisconnect).toHaveBeenCalled();
+      expect(mockConnect).toHaveBeenCalledTimes(2);
+      expect(mockSubscribe).toHaveBeenLastCalledWith({ topic: TOPICS.ORDER_FULFILLED, fromBeginning: false });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('should leave retriable crashes to kafkajs', async () => {
+    vi.useFakeTimers();
+    try {
+      await createConsumer('retriable', [TOPICS.ORDER_FULFILLED], vi.fn());
+      crashListeners.at(-1)!({ payload: { restart: true, error: new Error('network') } });
+      await vi.runOnlyPendingTimersAsync();
+      expect(mockConnect).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('should retry when the first connection fails', async () => {
+    vi.useFakeTimers();
+    try {
+      mockSubscribe.mockRejectedValueOnce(new Error('This server does not host this topic-partition'));
+      const first = await createConsumer('late-topic', [TOPICS.ORDER_REFUNDED], vi.fn());
+      expect(first).toBeNull();
+
+      await vi.runOnlyPendingTimersAsync();
+      expect(mockConnect).toHaveBeenCalledTimes(2);
+      expect(mockRun).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('should subscribe to all provided topics', async () => {

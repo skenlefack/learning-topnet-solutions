@@ -70,41 +70,79 @@ export async function publishEvent<T>(
   }
 }
 
+const CONSUMER_RETRY_MAX_MS = 60_000;
+
+/**
+ * Starts a consumer and keeps it alive: if the first connection fails (broker
+ * down, topic not created yet) or kafkajs gives up after a non-retriable crash
+ * (e.g. group coordinator not found while the broker is overloaded), a fresh
+ * consumer is started again with exponential backoff instead of staying dead
+ * until the service is restarted. Returns the first consumer, or null if that
+ * first attempt failed (a retry is then already scheduled).
+ */
 export async function createConsumer(
   groupId: string,
   topics: string[],
   handler: (topic: string, event: AcademyEvent) => Promise<void>
 ): Promise<Consumer | null> {
-  try {
+  let attempt = 0;
+
+  const scheduleRestart = () => {
+    attempt += 1;
+    const delay = Math.min(CONSUMER_RETRY_MAX_MS, 2000 * 2 ** Math.min(attempt, 5));
+    const timer = setTimeout(() => { void start(); }, delay);
+    timer.unref?.();
+  };
+
+  const start = async (): Promise<Consumer | null> => {
     const consumer = getKafka().consumer({
       groupId: `academy-${groupId}`,
       sessionTimeout: 30000,
       heartbeatInterval: 3000,
     });
+    let restarting = false;
+    const restart = () => {
+      if (restarting) return;
+      restarting = true;
+      consumer.disconnect().catch(() => {}).finally(scheduleRestart);
+    };
 
-    await consumer.connect();
-    for (const topic of topics) {
-      await consumer.subscribe({ topic, fromBeginning: false });
+    try {
+      // kafkajs restarts by itself after retriable errors; rebuild the consumer otherwise
+      consumer.on(consumer.events.CRASH, ({ payload }: any) => {
+        if (payload?.restart) return;
+        console.warn(`[Kafka] Consumer ${groupId} crashed (${payload?.error?.message}), restarting`);
+        restart();
+      });
+
+      await consumer.connect();
+      for (const topic of topics) {
+        await consumer.subscribe({ topic, fromBeginning: false });
+      }
+
+      await consumer.run({
+        eachMessage: async ({ topic, message }: EachMessagePayload) => {
+          try {
+            const event = JSON.parse(message.value!.toString()) as AcademyEvent;
+            await handler(topic, event);
+          } catch (err) {
+            console.error(`[Kafka] Error processing ${topic}:`, err);
+          }
+        },
+      });
+
+      attempt = 0;
+      kafkaAvailable = true;
+      console.log(`[Kafka] Consumer ${groupId} subscribed to: ${topics.join(', ')}`);
+      return consumer;
+    } catch (err: any) {
+      console.warn(`[Kafka] Consumer ${groupId} failed to connect (non-blocking, retrying):`, err.message);
+      restart();
+      return null;
     }
+  };
 
-    await consumer.run({
-      eachMessage: async ({ topic, message }: EachMessagePayload) => {
-        try {
-          const event = JSON.parse(message.value!.toString()) as AcademyEvent;
-          await handler(topic, event);
-        } catch (err) {
-          console.error(`[Kafka] Error processing ${topic}:`, err);
-        }
-      },
-    });
-
-    kafkaAvailable = true;
-    console.log(`[Kafka] Consumer ${groupId} subscribed to: ${topics.join(', ')}`);
-    return consumer;
-  } catch (err: any) {
-    console.warn(`[Kafka] Consumer ${groupId} failed to connect (non-blocking):`, err.message);
-    return null;
-  }
+  return start();
 }
 
 // Topic constants
