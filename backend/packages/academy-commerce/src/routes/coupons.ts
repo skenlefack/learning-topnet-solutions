@@ -16,6 +16,13 @@ const createCouponSchema = z.object({
   count: z.number().int().min(1).max(200).default(1),
 });
 
+const updateCouponSchema = z.object({
+  maxUses: z.number().int().min(1).optional(),
+  expiresAt: z.string().datetime({ offset: true }).nullable().optional(),
+  org: z.string().max(200).optional(),
+  isActive: z.boolean().optional(),
+});
+
 export async function couponRoutes(app: FastifyInstance) {
 
   // POST /coupons/redeem — redeem a credit coupon
@@ -93,13 +100,17 @@ export async function couponRoutes(app: FastifyInstance) {
     preHandler: [app.authenticate, app.requireRole('admin_country', 'admin_rec', 'admin_continental')],
   }, async (req: any, reply: FastifyReply) => {
     const data = validateBody(createCouponSchema, req.body);
+    if (data.kind === 'percent' && data.value > 100) {
+      return reply.code(400).send({ success: false, error: 'A percentage cannot exceed 100' });
+    }
     const tenantId = req.user.tenantId;
 
     const prefix = data.kind === 'credit' ? 'BON' : 'PROMO';
     const codes: string[] = [];
 
-    for (let i = 0; i < data.count; i++) {
-      const code = (data.count === 1 && data.code)
+    const count = data.count ?? 1;
+    for (let i = 0; i < count; i++) {
+      const code = (count === 1 && data.code)
         ? data.code.toUpperCase().replace(/[^A-Z0-9-]/g, '')
         : `${prefix}-${generateCode(4)}-${generateCode(4)}`;
 
@@ -122,5 +133,46 @@ export async function couponRoutes(app: FastifyInstance) {
     }
 
     return reply.code(201).send({ success: true, data: { codes } });
+  });
+
+  // PUT /coupons/admin/:id — change limits, expiry or (de)activate a coupon
+  app.put('/admin/:id', {
+    schema: { summary: 'Admin: update coupon', tags: ['Coupons'], security: BearerSecurity },
+    preHandler: [app.authenticate, app.requireRole('admin_country', 'admin_rec', 'admin_continental')],
+  }, async (req: any, reply: FastifyReply) => {
+    const data = validateBody(updateCouponSchema, req.body);
+    const { clause, params: scope } = req.tenantFilter(2);
+    const coupon = await queryOne<any>(
+      `SELECT id, used_count FROM academy_core.coupons WHERE id = $1 AND ${clause}`,
+      [req.params.id, ...scope],
+    );
+    if (!coupon) return reply.code(404).send({ success: false, error: 'Coupon not found' });
+    if (data.maxUses !== undefined && data.maxUses < coupon.used_count) {
+      return reply.code(400).send({
+        success: false, code: 'MAX_USES_TOO_LOW',
+        error: `Already used ${coupon.used_count} times`,
+      });
+    }
+
+    const sets: string[] = [];
+    const params: any[] = [];
+    const set = (col: string, value: unknown) => {
+      params.push(value);
+      sets.push(`${col} = $${params.length}`);
+    };
+    if (data.maxUses !== undefined) set('max_uses', data.maxUses);
+    if (data.expiresAt !== undefined) set('expires_at', data.expiresAt);
+    if (data.org !== undefined) set('org', data.org);
+    if (data.isActive !== undefined) set('is_active', data.isActive);
+    if (sets.length === 0) {
+      return reply.code(400).send({ success: false, error: 'No fields to update' });
+    }
+
+    params.push(coupon.id);
+    const updated = await queryOne<any>(
+      `UPDATE academy_core.coupons SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING *`,
+      params,
+    );
+    return reply.send({ success: true, data: updated });
   });
 }

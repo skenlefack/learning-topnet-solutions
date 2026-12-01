@@ -13,17 +13,18 @@ const adapters: Record<string, () => PaymentAdapter> = {
 };
 
 /**
- * Get an adapter instance by name.
- * For any adapter_name not in the built-in registry, falls back to generic_api.
- * This means any provider configured with adapter_name like 'stripe', 'notchpay',
- * 'flutterwave', etc. will use the generic configurable adapter automatically.
+ * Get an adapter instance for a provider.
+ * adapter_name is the provider's code within the tenant (unique), so several
+ * providers can share an integration: an unknown name falls back on the
+ * integration type — 'manual' providers (MoMo, Orange Money, bank wire...) use
+ * the manual transfer adapter, every other unknown name (stripe, notchpay,
+ * flutterwave...) the generic configurable API adapter, whose details live in
+ * the provider's config JSONB.
  */
-export function getAdapter(adapterName: string): PaymentAdapter {
+export function getAdapter(adapterName: string, integrationType?: string): PaymentAdapter {
   const factory = adapters[adapterName];
   if (factory) return factory();
-
-  // Fallback: use generic_api for all unknown adapter names
-  // The provider's config JSONB contains all the API details
+  if (integrationType === 'manual') return new ManualTransferAdapter();
   return new GenericApiAdapter();
 }
 

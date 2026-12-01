@@ -152,7 +152,7 @@ export async function refundOrder(params: RefundParams): Promise<RefundSummary> 
         const { rows: [provider] } = paid.provider_id
           ? await client.query(`SELECT * FROM academy_core.payment_providers WHERE id = $1`, [paid.provider_id])
           : { rows: [] as any[] };
-        const adapter = provider ? getAdapter(provider.adapter_name) : null;
+        const adapter = provider ? getAdapter(provider.adapter_name, provider.integration_type) : null;
 
         if (adapter?.refundPayment && paid.provider_ref) {
           let result: RefundResult;

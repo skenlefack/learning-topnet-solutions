@@ -36,7 +36,7 @@ export async function webhookRoutes(app: FastifyInstance) {
     }
 
     // 3. Parse webhook with adapter
-    const adapter = getAdapter(adapterName);
+    const adapter = getAdapter(adapterName, provider.integration_type);
     const parsed = await adapter.parseWebhook({
       headers: req.headers as Record<string, string>,
       rawBody,

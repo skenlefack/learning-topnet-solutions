@@ -84,7 +84,7 @@ export async function sponsorRoutes(app: FastifyInstance) {
       [order.user_id],
     );
 
-    const adapter = getAdapter(provider.adapter_name);
+    const adapter = getAdapter(provider.adapter_name, provider.integration_type);
     const baseUrl = process.env.APP_URL || 'http://localhost:3000';
 
     try {

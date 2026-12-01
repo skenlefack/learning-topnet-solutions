@@ -49,7 +49,7 @@ export async function paymentRoutes(app: FastifyInstance) {
     const offer = await queryOne<any>(`SELECT name FROM academy_core.offers WHERE id = $1`, [order.offer_id]);
 
     // Get adapter
-    const adapter = getAdapter(provider.adapter_name);
+    const adapter = getAdapter(provider.adapter_name, provider.integration_type);
 
     // For manual transfers, require proof
     if (adapter.integrationType === 'manual') {
@@ -217,7 +217,7 @@ export async function paymentRoutes(app: FastifyInstance) {
     );
     if (!provider) return reply.send({ success: true, data: { status: order.status } });
 
-    const adapter = getAdapter(provider.adapter_name);
+    const adapter = getAdapter(provider.adapter_name, provider.integration_type);
 
     try {
       const result = await adapter.verifyPayment({

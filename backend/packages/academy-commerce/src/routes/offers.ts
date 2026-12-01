@@ -8,12 +8,15 @@ import {
   BearerSecurity,
 } from '@topnet-academy/shared';
 
+// {} clears an optional text
+const optionalText = z.union([z.object({}).strict(), multiLangTextSchema]).optional();
+
 const createOfferSchema = z.object({
   code: z.string().min(1).max(30),
   kind: z.enum(['course_access', 'credits', 'unlimited_pass', 'test_unlock', 'pack', 'service']),
   name: multiLangTextSchema,
-  tagline: multiLangTextSchema.optional(),
-  description: multiLangTextSchema.optional(),
+  tagline: optionalText,
+  description: optionalText,
   price: z.number().int().min(0),
   currency: z.string().max(3).default('XAF'),
   priceIncludesTax: z.boolean().default(true),
@@ -160,9 +163,11 @@ export async function offerRoutes(app: FastifyInstance) {
     }
 
     params.push(req.params.id);
+    const { clause, params: scope } = req.tenantFilter(params.length + 1);
     const offer = await queryOne<any>(
-      `UPDATE academy_core.offers SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING *`,
-      params,
+      `UPDATE academy_core.offers SET ${sets.join(', ')}
+       WHERE id = $${params.length} AND ${clause} RETURNING *`,
+      [...params, ...scope],
     );
     if (!offer) return reply.code(404).send({ success: false, error: 'Offer not found' });
     return reply.send({ success: true, data: offer });

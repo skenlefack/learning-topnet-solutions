@@ -28,6 +28,7 @@ import { couponRoutes } from './routes/coupons';
 import { sponsorRoutes } from './routes/sponsors';
 import { serviceRoutes } from './routes/services';
 import { adminStatsRoutes } from './routes/admin-stats';
+import { providerRoutes } from './routes/providers';
 import { initConsumers } from './consumers';
 
 const SERVICE_NAME = 'academy-commerce';
@@ -86,6 +87,7 @@ async function bootstrap() {
   await app.register(couponRoutes, { prefix: '/coupons' });
   await app.register(serviceRoutes, { prefix: '/services' });
   await app.register(adminStatsRoutes, { prefix: '/admin' });
+  await app.register(providerRoutes, { prefix: '/admin/providers' });
 
   // --- Validation error handler ---
   app.setErrorHandler((error, _request, reply) => {

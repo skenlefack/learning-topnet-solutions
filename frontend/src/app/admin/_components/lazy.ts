@@ -66,3 +66,8 @@ export const OrderManager = dynamic(
   () => import('./OrderManager'),
   { ssr: false }
 );
+
+export const PaymentSettings = dynamic(
+  () => import('./payments/PaymentSettings'),
+  { ssr: false }
+);

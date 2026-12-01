@@ -392,6 +392,8 @@ export const commerceApi = {
     apiFetch(`/api/commerce/offers/admin/${id}`, { token, method: 'PUT', body: JSON.stringify(data) }),
   adminProviders: (token: string) =>
     apiFetch<{ success: boolean; data: any[] }>('/api/commerce/admin/providers', { token }),
+  adminProvider: (token: string, id: string) =>
+    apiFetch<{ success: boolean; data: any }>(`/api/commerce/admin/providers/${id}`, { token }),
   adminCreateProvider: (token: string, data: any) =>
     apiFetch('/api/commerce/admin/providers', { token, method: 'POST', body: JSON.stringify(data) }),
   adminUpdateProvider: (token: string, id: string, data: any) =>
@@ -402,6 +404,8 @@ export const commerceApi = {
     apiFetch<{ success: boolean; data: any[] }>('/api/commerce/coupons/admin', { token }),
   adminCreateCoupons: (token: string, data: any) =>
     apiFetch('/api/commerce/coupons/admin', { token, method: 'POST', body: JSON.stringify(data) }),
+  adminUpdateCoupon: (token: string, id: string, data: any) =>
+    apiFetch(`/api/commerce/coupons/admin/${id}`, { token, method: 'PUT', body: JSON.stringify(data) }),
   adminServices: (token: string) =>
     apiFetch<{ success: boolean; data: any[] }>('/api/commerce/services/admin', { token }),
   adminUpdateService: (token: string, id: string, data: any) =>
