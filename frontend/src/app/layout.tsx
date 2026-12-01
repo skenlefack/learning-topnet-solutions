@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
-import { Noto_Sans_Arabic } from 'next/font/google';
+import localFont from 'next/font/local';
 import { Toaster } from 'react-hot-toast';
 import ThemeProvider from './_components/ThemeProvider';
 import LocaleSync from './_components/LocaleSync';
 import './globals.css';
 
-const notoSansArabic = Noto_Sans_Arabic({
-  subsets: ['arabic'],
-  weight: ['400', '500', '600', '700'],
+// Self-hosted (Noto Sans Arabic, arabic subset, variable 400–700): next/font/google
+// fetches at build time and fails in Docker builds with Next 14.2.0's loader
+const notoSansArabic = localFont({
+  src: './fonts/NotoSansArabic-Variable.woff2',
+  weight: '400 700',
   variable: '--font-arabic',
   display: 'swap',
 });
