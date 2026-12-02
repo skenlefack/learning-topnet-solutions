@@ -170,7 +170,7 @@ SET search_path TO academy_core, public;
 
 INSERT INTO users (id, email, first_name, last_name, role, tenant_id, preferred_language) VALUES
     -- Continental admins
-    ('00000000-0000-0000-0000-000000000201', 'serge@topnet-solutions.com', 'Serge', 'Admin', 'admin_continental', '00000000-0000-0000-0000-000000000001', 'fr'),
+    ('00000000-0000-0000-0000-000000000201', 'skenlefack@topnet-solutions.com', 'Serge', 'Admin', 'admin_continental', '00000000-0000-0000-0000-000000000001', 'fr'),
     -- Trainers
     ('00000000-0000-0000-0000-000000000202', 'amina.osei@topnet-solutions.com', 'Amina', 'Osei', 'trainer', '00000000-0000-0000-0000-000000000001', 'en'),
     ('00000000-0000-0000-0000-000000000203', 'jean.baptiste@eac.int', 'Jean-Baptiste', 'Nkurunziza', 'trainer', '00000000-0000-0000-0000-000000000011', 'fr'),
@@ -345,7 +345,7 @@ echo "  Enrollments   : $ENROLLMENT_COUNT"
 echo "  Certifications: $CERT_COUNT"
 echo "  Live sessions : $LIVE_COUNT"
 echo ""
-echo "Demo admin login: serge@topnet-solutions.com (no password set — use init-admin.sh)"
+echo "Demo admin login: skenlefack@topnet-solutions.com (no password set — use init-admin.sh)"
 echo ""
 
 exit 0
