@@ -83,3 +83,21 @@ export async function applyCoupon(
 export function priceWithTax(priceHT: number, taxRate: number): number {
   return Math.round(priceHT * (1 + taxRate));
 }
+
+/**
+ * A payment attempt ended without paying (failed, canceled, timed out): the
+ * order goes back to pending so the payer can try again. Only touches an order
+ * still processing that same attempt.
+ */
+export async function markAttemptFailed(orderId: string, providerRef: string): Promise<void> {
+  await query(
+    `UPDATE academy_core.payments SET status = 'failed'
+     WHERE order_id = $1 AND provider_ref = $2 AND status NOT IN ('completed', 'refunded')`,
+    [orderId, providerRef],
+  );
+  await query(
+    `UPDATE academy_core.orders SET status = 'pending'
+     WHERE id = $1 AND status = 'processing' AND provider_ref = $2`,
+    [orderId, providerRef],
+  );
+}

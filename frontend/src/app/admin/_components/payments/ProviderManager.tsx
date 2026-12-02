@@ -59,6 +59,34 @@ const TECHNICAL_EXAMPLE = `{
   }
 }`;
 
+/** NOKASH payment methods (one provider each), handled by the built-in NOKASH adapter */
+const NOKASH_PRESETS = {
+  mtn: {
+    adapterName: 'nokash_mtn', integrationType: 'api', method: 'MTN_MOMO',
+    displayName: { fr: 'MTN Mobile Money', en: 'MTN Mobile Money', pt: 'MTN Mobile Money', ar: 'MTN Mobile Money' },
+  },
+  orange: {
+    adapterName: 'nokash_orange', integrationType: 'api', method: 'ORANGE_MONEY',
+    displayName: { fr: 'Orange Money', en: 'Orange Money', pt: 'Orange Money', ar: 'Orange Money' },
+  },
+  card: {
+    adapterName: 'nokash_card', integrationType: 'redirect', method: 'I_CARD',
+    displayName: { fr: 'Carte bancaire', en: 'Bank card', pt: 'Cartão bancário', ar: 'بطاقة بنكية' },
+  },
+} as const;
+
+function nokashForm(key: keyof typeof NOKASH_PRESETS): Form {
+  const p = NOKASH_PRESETS[key];
+  return {
+    ...EMPTY,
+    adapterName: p.adapterName,
+    integrationType: p.integrationType,
+    displayName: { ...p.displayName },
+    technical: JSON.stringify({ paymentMethod: p.method, country: 'CM' }, null, 2),
+    secrets: ['iSpaceKey', 'appSpaceKey', 'integrationKey'].map((name) => ({ name, value: '', stored: false })),
+  };
+}
+
 function slugify(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 50);
@@ -267,6 +295,28 @@ export default function ProviderManager() {
             </>
           )}
         >
+          {!form.id && (
+            <div className="rounded-lg border border-dashed border-[var(--border)] p-3">
+              <p className="text-xs font-medium text-[var(--text-secondary)] mb-2">{t('nokashPresets')}</p>
+              <div className="flex flex-wrap gap-2">
+                {(Object.keys(NOKASH_PRESETS) as (keyof typeof NOKASH_PRESETS)[]).map((key) => (
+                  <button
+                    key={key}
+                    onClick={() => setForm(nokashForm(key))}
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                      form.adapterName === NOKASH_PRESETS[key].adapterName
+                        ? 'border-brand-navy bg-brand-navy text-white'
+                        : 'border-[var(--border)] text-[var(--text-primary)] hover:border-brand-navy/40'
+                    }`}
+                  >
+                    {getLocalText(NOKASH_PRESETS[key].displayName, lang)}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-[var(--text-secondary)] mt-2">{t('nokashHint')}</p>
+            </div>
+          )}
+
           <Field label={t('type')} required>
             <select
               value={form.integrationType}

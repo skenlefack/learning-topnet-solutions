@@ -8,7 +8,22 @@ import {
 } from '@topnet-academy/shared';
 import { getAdapter } from '../adapters/registry';
 import { fulfillOrder } from '../services/fulfillment';
+import { markAttemptFailed } from '../services/order-service';
 import { randomUUID } from 'crypto';
+
+/** Providers ask not to poll a transaction more than every 30 s (NOKASH Check Status 611) */
+const VERIFY_INTERVAL_MS = 30_000;
+const lastVerify = new Map<string, number>();
+
+function verifyAllowed(providerRef: string, now = Date.now()): boolean {
+  const last = lastVerify.get(providerRef);
+  if (last && now - last < VERIFY_INTERVAL_MS) return false;
+  lastVerify.set(providerRef, now);
+  if (lastVerify.size > 5000) {
+    for (const [k, t] of lastVerify) if (now - t >= VERIFY_INTERVAL_MS) lastVerify.delete(k);
+  }
+  return true;
+}
 
 const initiatePaymentSchema = z.object({
   providerId: z.string().uuid(),
@@ -218,6 +233,9 @@ export async function paymentRoutes(app: FastifyInstance) {
     if (!provider) return reply.send({ success: true, data: { status: order.status } });
 
     const adapter = getAdapter(provider.adapter_name, provider.integration_type);
+    if (adapter.integrationType === 'manual' || !verifyAllowed(order.provider_ref)) {
+      return reply.send({ success: true, data: { status: order.status } });
+    }
 
     try {
       const result = await adapter.verifyPayment({
@@ -241,7 +259,12 @@ export async function paymentRoutes(app: FastifyInstance) {
         return reply.send({ success: true, data: { status: 'paid' } });
       }
 
-      return reply.send({ success: true, data: { status: result.status } });
+      if ((result.status === 'failed' || result.status === 'expired') && order.status === 'processing') {
+        await markAttemptFailed(order.id, order.provider_ref);
+        return reply.send({ success: true, data: { status: 'failed' } });
+      }
+
+      return reply.send({ success: true, data: { status: order.status } });
     } catch (err: any) {
       return reply.send({ success: true, data: { status: order.status } });
     }

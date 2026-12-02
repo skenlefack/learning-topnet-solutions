@@ -764,7 +764,9 @@
         "currencyRequired": "Escolha pelo menos uma moeda",
         "secretValueRequired": "Indique o valor de cada novo segredo",
         "codeTaken": "Este código já está a ser usado",
-        "saved": "Meio de pagamento guardado"
+        "saved": "Meio de pagamento guardado",
+        "nokashPresets": "Pré-preencher com NOKASH",
+        "nokashHint": "Depois introduza as chaves do espaço Production de nokash.app (iSpaceKey, appSpaceKey) e, no modo de integração, o valor X-NK-Integration (integrationKey). Remova integrationKey após a entrada em produção."
       },
       "coupons": {
         "search": "Pesquisar código ou organização…",
@@ -1038,6 +1040,15 @@
       "rejected": "Rejeitada",
       "canceled": "Cancelada",
       "refunded": "Reembolsada"
-    }
+    },
+    "payFailed": "O pagamento não foi concluído (recusado, cancelado ou expirado). Pode tentar novamente.",
+    "waitingTitle": "A aguardar a confirmação do pagamento",
+    "waitingText": "Aprove o pedido de pagamento recebido no seu telemóvel com o seu código. Esta página atualiza-se automaticamente assim que o pagamento for confirmado.",
+    "checkNow": "Verificar agora",
+    "changeMethod": "Mudar de meio de pagamento",
+    "momoPhone": "Número que paga",
+    "momoHint": "Receberá um pedido de confirmação neste número.",
+    "wrongOperatorMtn": "Este número é MTN: escolha MTN Mobile Money.",
+    "wrongOperatorOrange": "Este número é Orange: escolha Orange Money."
   }
 }

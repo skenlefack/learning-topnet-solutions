@@ -6,6 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { query, queryOne } from '@topnet-academy/shared';
 import { getAdapter } from '../adapters/registry';
 import { fulfillOrder } from '../services/fulfillment';
+import { markAttemptFailed } from '../services/order-service';
 
 export async function webhookRoutes(app: FastifyInstance) {
 
@@ -58,7 +59,7 @@ export async function webhookRoutes(app: FastifyInstance) {
     );
 
     if (!parsed.isValid) {
-      return reply.code(200).send({ ok: false, error: 'Invalid signature' });
+      return reply.code(401).send({ ok: false, error: 'Invalid signature' });
     }
 
     // 4. Find the order
@@ -80,12 +81,14 @@ export async function webhookRoutes(app: FastifyInstance) {
       return reply.code(200).send({ ok: false, error: 'Order not found' });
     }
 
-    // 5. If completed, verify server-to-server then fulfill
+    // 5. If completed, verify server-to-server then fulfill. The webhook may be
+    // about an earlier attempt than order.provider_ref (payer confirmed late):
+    // verify that transaction, the adapter checks it belongs to this order.
     if (parsed.status === 'completed' && order.status !== 'paid') {
       // Never trust webhook content alone — verify server-to-server
       try {
         const verified = await adapter.verifyPayment({
-          providerRef: order.provider_ref || parsed.providerRef || '',
+          providerRef: parsed.providerRef || order.provider_ref || '',
           orderRef: order.ref,
           expectedAmount: order.amount,
           expectedCurrency: order.currency,
@@ -100,12 +103,18 @@ export async function webhookRoutes(app: FastifyInstance) {
           await fulfillOrder({
             orderRef: order.ref,
             method: adapterName,
-            providerRef: order.provider_ref || parsed.providerRef,
+            providerRef: parsed.providerRef || order.provider_ref,
           });
         }
       } catch (err: any) {
         console.error(`[Webhook] Verify failed for ${order.ref}:`, err.message);
       }
+    }
+
+    // 6. The current attempt failed: the payer can try again
+    if (parsed.status === 'failed' && order.status === 'processing'
+      && parsed.providerRef && parsed.providerRef === order.provider_ref) {
+      await markAttemptFailed(order.id, parsed.providerRef);
     }
 
     return reply.code(200).send({ ok: true });

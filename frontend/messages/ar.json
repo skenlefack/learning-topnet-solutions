@@ -764,7 +764,9 @@
         "currencyRequired": "اختر عملة واحدة على الأقل",
         "secretValueRequired": "أدخل قيمة كل سر جديد",
         "codeTaken": "هذا الرمز مستخدم بالفعل",
-        "saved": "تم حفظ وسيلة الدفع"
+        "saved": "تم حفظ وسيلة الدفع",
+        "nokashPresets": "تعبئة مسبقة باستخدام NOKASH",
+        "nokashHint": "ثم أدخل مفاتيح مساحة Production في nokash.app (iSpaceKey وappSpaceKey)، وفي وضع التكامل قيمة X-NK-Integration (integrationKey). احذف integrationKey بعد الانتقال إلى الإنتاج."
       },
       "coupons": {
         "search": "ابحث عن رمز أو جهة…",
@@ -1038,6 +1040,15 @@
       "rejected": "مرفوض",
       "canceled": "ملغى",
       "refunded": "مسترد"
-    }
+    },
+    "payFailed": "لم يكتمل الدفع (مرفوض أو ملغى أو منتهي الصلاحية). يمكنك المحاولة مجددًا.",
+    "waitingTitle": "في انتظار تأكيد الدفع",
+    "waitingText": "وافق على طلب الدفع الذي وصلك على هاتفك باستخدام رمزك السري. تُحدَّث هذه الصفحة تلقائيًا فور تأكيد الدفع.",
+    "checkNow": "تحقّق الآن",
+    "changeMethod": "تغيير وسيلة الدفع",
+    "momoPhone": "الرقم الذي سيدفع",
+    "momoHint": "ستتلقى طلب تأكيد على هذا الرقم.",
+    "wrongOperatorMtn": "هذا رقم MTN: اختر MTN Mobile Money.",
+    "wrongOperatorOrange": "هذا رقم Orange: اختر Orange Money."
   }
 }

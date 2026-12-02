@@ -6,8 +6,27 @@ import { useTranslations } from 'next-intl';
 import { commerceApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
 import { formatPrice } from '@/lib/cart';
-import { ArrowLeft, ExternalLink, Copy } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Copy, Smartphone, RefreshCw } from 'lucide-react';
 import { ORDER_STATUS, localText, orderTitle } from '../status';
+
+/** Providers ask not to poll a transaction more often (NOKASH: 30 s) */
+const VERIFY_EVERY_MS = 30_000;
+
+/** NOKASH mobile money providers (nokash_mtn, nokash_orange…): the payer confirms on the phone */
+function isPhonePayment(p: any): boolean {
+  return !!p && p.integration_type !== 'manual' && /^nokash/.test(p.adapter_name) && !/card|carte|visa/.test(p.adapter_name);
+}
+
+/** Operator of a Cameroonian number when its prefix says it for sure */
+function cameroonOperator(raw: string): 'mtn' | 'orange' | null {
+  const d = raw.replace(/\D/g, '').replace(/^00/, '').replace(/^237(?=6\d{8}$)/, '');
+  const m = /^6(\d)(\d)\d{6}$/.exec(d);
+  if (!m) return null;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  if (a === 7 || (a === 5 && b <= 4) || (a === 8 && b <= 3)) return 'mtn';
+  if (a === 9 || (a === 5 && b >= 5) || (a === 8 && b >= 6)) return 'orange';
+  return null;
+}
 
 export default function OrderDetailPage() {
   const t = useTranslations('orders');
@@ -21,6 +40,8 @@ export default function OrderDetailPage() {
   const [proofRef, setProofRef] = useState('');
   const [error, setError] = useState('');
   const [payResult, setPayResult] = useState<any>(null);
+  const [changeMethod, setChangeMethod] = useState(false);
+  const [checking, setChecking] = useState(false);
   const router = useRouter();
   const { token } = useAuthStore();
   const lang = useAuthStore((s) => s.language) || 'fr';
@@ -39,6 +60,32 @@ export default function OrderDetailPage() {
 
   useEffect(() => { loadOrder(); }, [loadOrder]);
 
+  const checkPayment = useCallback(async () => {
+    if (!token || !ref) return;
+    setChecking(true);
+    try {
+      const res = await commerceApi.verifyPayment(token, ref) as any;
+      const status = res.data?.status;
+      if (status === 'failed') {
+        setError(t('payFailed'));
+        setPayResult(null);
+      }
+      if (status === 'paid' || status === 'failed') await loadOrder();
+    } catch {
+      /* keep waiting */
+    } finally {
+      setChecking(false);
+    }
+  }, [token, ref, loadOrder, t]);
+
+  // Payment in progress (phone confirmation, card page): poll until final
+  const processing = data?.order?.status === 'processing';
+  useEffect(() => {
+    if (!processing) return;
+    const timer = setInterval(checkPayment, VERIFY_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [processing, checkPayment]);
+
   const handlePay = async () => {
     if (!token || !selectedProvider) return;
     setPayLoading(true);
@@ -56,6 +103,7 @@ export default function OrderDetailPage() {
         return;
       }
       setPayResult(res.data);
+      setChangeMethod(false);
       loadOrder();
     } catch (err: any) {
       setError(err.message);
@@ -85,9 +133,16 @@ export default function OrderDetailPage() {
     );
   }
 
-  const canPay = ['pending', 'awaiting'].includes(order.status);
+  const canPay = ['pending', 'awaiting'].includes(order.status) || (order.status === 'processing' && changeMethod);
   const selectedProviderObj = providers.find((p: any) => p.id === selectedProvider);
   const isManual = selectedProviderObj?.integration_type === 'manual';
+  const phoneRequired = isPhonePayment(selectedProviderObj);
+  const operator = phoneRequired ? cameroonOperator(payerPhone) : null;
+  const providerOperator = !phoneRequired ? null
+    : /orange/.test(selectedProviderObj.adapter_name) ? 'orange'
+    : /mtn|momo/.test(selectedProviderObj.adapter_name) ? 'mtn' : null;
+  const wrongOperator = !!operator && !!providerOperator && operator !== providerOperator;
+  const phoneMissing = phoneRequired && payerPhone.replace(/\D/g, '').length < 9;
   const statusCfg = order.status !== 'pending' ? ORDER_STATUS[order.status] : undefined;
   const StatusIcon = statusCfg?.icon;
   const instructions = localText(selectedProviderObj?.description, lang);
@@ -151,6 +206,36 @@ export default function OrderDetailPage() {
           </div>
         )}
 
+        {/* Payment in progress */}
+        {order.status === 'processing' && !changeMethod && (
+          <div className="border-t border-gray-100 dark:border-gray-700 pt-6 mt-6">
+            <div className="flex items-start gap-4 p-4 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
+                <Smartphone className="w-5 h-5" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-blue-900 dark:text-blue-200">{t('waitingTitle')}</p>
+                <p className="text-sm text-blue-800 dark:text-blue-300 mt-1">{t('waitingText')}</p>
+                <div className="flex flex-wrap gap-2 mt-4">
+                  <button
+                    onClick={checkPayment}
+                    disabled={checking}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-60"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${checking ? 'animate-spin' : ''}`} />{t('checkNow')}
+                  </button>
+                  <button
+                    onClick={() => setChangeMethod(true)}
+                    className="px-4 py-2 rounded-lg border border-blue-300 dark:border-blue-700 text-sm font-medium text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/40"
+                  >
+                    {t('changeMethod')}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Payment form */}
         {canPay && (
           <div className="border-t border-gray-100 dark:border-gray-700 pt-6 mt-6">
@@ -195,11 +280,20 @@ export default function OrderDetailPage() {
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('payerPhone')}</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      {phoneRequired ? `${t('momoPhone')} *` : t('payerPhone')}
+                    </label>
                     <input type="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)}
+                      placeholder={phoneRequired ? '6XX XX XX XX' : undefined}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm" />
                   </div>
                 </div>
+
+                {phoneRequired && (
+                  <p className={`text-xs ${wrongOperator ? 'text-red-600 dark:text-red-400' : 'text-gray-500'}`}>
+                    {wrongOperator ? t(operator === 'mtn' ? 'wrongOperatorMtn' : 'wrongOperatorOrange') : t('momoHint')}
+                  </p>
+                )}
 
                 {isManual && (
                   <div>
@@ -226,7 +320,7 @@ export default function OrderDetailPage() {
 
                 <button
                   onClick={handlePay}
-                  disabled={payLoading || (isManual && proofRef.length < 4)}
+                  disabled={payLoading || (isManual && proofRef.length < 4) || phoneMissing || wrongOperator}
                   className="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {payLoading ? (
