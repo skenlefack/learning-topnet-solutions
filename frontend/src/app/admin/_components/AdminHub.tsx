@@ -321,28 +321,29 @@ export function AdminSectionPage({
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       className="space-y-6 max-w-7xl mx-auto"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-        <button
-          onClick={onBack}
-          className="group inline-flex w-fit items-center gap-2 rounded-full border border-[var(--border)] bg-white dark:bg-surface-dark-card px-4 py-2 text-sm font-medium text-[var(--text-primary)] shadow-sm hover:shadow-md hover:border-brand-navy/30 transition-all"
-        >
-          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5 rtl:rotate-180 rtl:group-hover:translate-x-0.5" />
-          {t('hub.back')}
-        </button>
-
-        <div className="flex items-center gap-3">
-          <div className={clsx('flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg', def.gradient)}>
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className={clsx('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg', def.gradient)}>
             <def.icon className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <nav className="text-xs text-[var(--text-secondary)]">
               <button onClick={onBack} className="hover:text-[var(--text-primary)] hover:underline">{t('title')}</button>
               <span className="mx-1.5">/</span>
               <span>{t(def.titleKey)}</span>
             </nav>
-            <h1 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)]">{t(def.titleKey)}</h1>
+            <h1 className="truncate text-xl sm:text-2xl font-bold text-[var(--text-primary)]">{t(def.titleKey)}</h1>
           </div>
         </div>
+
+        <button
+          onClick={onBack}
+          aria-label={t('hub.back')}
+          className="group inline-flex shrink-0 items-center gap-2 rounded-full border border-[var(--border)] bg-white dark:bg-surface-dark-card px-3 sm:px-4 py-2 text-sm font-medium text-[var(--text-primary)] shadow-sm hover:shadow-md hover:border-brand-navy/30 transition-all"
+        >
+          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5 rtl:rotate-180 rtl:group-hover:translate-x-0.5" />
+          <span className="hidden sm:inline">{t('hub.back')}</span>
+        </button>
       </div>
 
       <p className="-mt-2 text-sm text-[var(--text-secondary)]">{t(`hub.desc.${section}`)}</p>
