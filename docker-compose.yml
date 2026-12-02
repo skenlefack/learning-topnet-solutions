@@ -184,6 +184,9 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-academy_minio}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-academy_minio_secret}
       STORAGE_PUBLIC_URL: ${APP_URL:-https://learning.topnet-solutions.com}/storage
+      POSTMARK_API_TOKEN: ${POSTMARK_API_TOKEN:-}
+      EMAIL_FROM: ${EMAIL_FROM:-noreply@topnet-solutions.com}
+      APP_URL: ${APP_URL:-https://learning.topnet-solutions.com}
     ports:
       - "4002:4002"
     networks:
