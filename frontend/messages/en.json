@@ -965,5 +965,32 @@
     "free": "Free",
     "mustBuy": "This is a paid course: add it to your cart to get access.",
     "buy": "Buy"
+  },
+  "orders": {
+    "title": "My orders",
+    "empty": "No orders yet.",
+    "viewOffers": "View offers",
+    "notFound": "Order not found",
+    "ref": "Ref: {ref}",
+    "discount": "Discount: -{amount}",
+    "installment": "Instalment {no}/{total}",
+    "sponsorLink": "Payment link for a third party (relative, employer):",
+    "copy": "Copy",
+    "choosePayment": "Choose a payment method",
+    "payerName": "Payer name",
+    "payerPhone": "Phone",
+    "proofRef": "Transaction reference / proof of payment",
+    "proofPlaceholder": "E.g. MP261013.1452.A12345",
+    "pay": "Pay {amount}",
+    "adminNote": "Administrator note:",
+    "status": {
+      "pending": "Awaiting payment",
+      "awaiting": "Under review",
+      "processing": "Processing",
+      "paid": "Paid",
+      "rejected": "Rejected",
+      "canceled": "Cancelled",
+      "refunded": "Refunded"
+    }
   }
 }

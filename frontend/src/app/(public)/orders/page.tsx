@@ -2,25 +2,20 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { commerceApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
-import { Package, Clock, CheckCircle, XCircle, AlertCircle, RotateCcw } from 'lucide-react';
-
-const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
-  pending: { label: 'En attente', color: 'text-yellow-600 bg-yellow-50', icon: Clock },
-  awaiting: { label: 'Verification en cours', color: 'text-orange-600 bg-orange-50', icon: AlertCircle },
-  processing: { label: 'Traitement', color: 'text-blue-600 bg-blue-50', icon: Clock },
-  paid: { label: 'Paye', color: 'text-green-600 bg-green-50', icon: CheckCircle },
-  rejected: { label: 'Rejete', color: 'text-red-600 bg-red-50', icon: XCircle },
-  canceled: { label: 'Annule', color: 'text-gray-500 bg-gray-50', icon: XCircle },
-  refunded: { label: 'Rembourse', color: 'text-purple-600 bg-purple-50', icon: RotateCcw },
-};
+import { formatPrice } from '@/lib/cart';
+import { Package } from 'lucide-react';
+import { ORDER_STATUS, orderTitle } from './status';
 
 export default function OrdersPage() {
+  const t = useTranslations('orders');
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const { token } = useAuthStore();
+  const lang = useAuthStore((s) => s.language) || 'fr';
 
   useEffect(() => {
     if (!token) return;
@@ -29,14 +24,6 @@ export default function OrdersPage() {
       .catch(console.error)
       .finally(() => setLoading(false));
   }, [token]);
-
-  const formatPrice = (amount: number, currency: string) => {
-    return new Intl.NumberFormat('fr-FR', {
-      style: 'currency',
-      currency: currency || 'XAF',
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
 
   if (loading) {
     return (
@@ -49,24 +36,25 @@ export default function OrdersPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-        Mes commandes
+        {t('title')}
       </h1>
 
       {orders.length === 0 ? (
         <div className="text-center py-16 text-gray-500">
           <Package className="w-12 h-12 mx-auto mb-4 opacity-50" />
-          <p>Aucune commande pour le moment.</p>
+          <p>{t('empty')}</p>
           <button
             onClick={() => router.push('/shop')}
             className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
           >
-            Voir les offres
+            {t('viewOffers')}
           </button>
         </div>
       ) : (
         <div className="space-y-3">
           {orders.map((order) => {
-            const cfg = statusConfig[order.status] || statusConfig.pending;
+            const status = ORDER_STATUS[order.status] ? order.status : 'pending';
+            const cfg = ORDER_STATUS[status];
             const StatusIcon = cfg.icon;
             return (
               <div
@@ -77,22 +65,20 @@ export default function OrdersPage() {
                 <div className="flex items-center gap-4">
                   <div>
                     <p className="font-semibold text-gray-900 dark:text-white">
-                      {order.offer_name?.fr || order.offer_name?.en
-                || order.items?.map((i: any) => i.title?.fr || i.title?.en).filter(Boolean).join(', ')
-                || order.ref}
+                      {orderTitle(order, lang)}
                     </p>
                     <p className="text-sm text-gray-500">
-                      {order.ref} &middot; {new Date(order.created_at).toLocaleDateString('fr-FR')}
+                      {order.ref} &middot; {new Date(order.created_at).toLocaleDateString(lang)}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
                   <span className="font-semibold text-gray-900 dark:text-white">
-                    {formatPrice(order.amount, order.currency)}
+                    {formatPrice(order.amount, order.currency || 'XAF', lang)}
                   </span>
                   <span className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${cfg.color}`}>
                     <StatusIcon className="w-3.5 h-3.5" />
-                    {cfg.label}
+                    {t(`status.${status}`)}
                   </span>
                 </div>
               </div>

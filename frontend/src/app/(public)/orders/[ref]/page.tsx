@@ -2,11 +2,15 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { commerceApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
-import { ArrowLeft, CheckCircle, ExternalLink, Copy, Clock, XCircle, RotateCcw } from 'lucide-react';
+import { formatPrice } from '@/lib/cart';
+import { ArrowLeft, ExternalLink, Copy } from 'lucide-react';
+import { ORDER_STATUS, localText, orderTitle } from '../status';
 
 export default function OrderDetailPage() {
+  const t = useTranslations('orders');
   const { ref } = useParams<{ ref: string }>();
   const [data, setData] = useState<{ order: any; providers: any[] } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -19,6 +23,7 @@ export default function OrderDetailPage() {
   const [payResult, setPayResult] = useState<any>(null);
   const router = useRouter();
   const { token } = useAuthStore();
+  const lang = useAuthStore((s) => s.language) || 'fr';
 
   const loadOrder = useCallback(async () => {
     if (!token || !ref) return;
@@ -59,11 +64,7 @@ export default function OrderDetailPage() {
     }
   };
 
-  const formatPrice = (amount: number, currency: string) => {
-    return new Intl.NumberFormat('fr-FR', {
-      style: 'currency', currency: currency || 'XAF', minimumFractionDigits: 0,
-    }).format(amount);
-  };
+  const price = (amount: number) => formatPrice(amount, data?.order?.currency || 'XAF', lang);
 
   if (loading) {
     return (
@@ -79,15 +80,17 @@ export default function OrderDetailPage() {
   if (!order) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center text-gray-500">
-        Commande introuvable
+        {t('notFound')}
       </div>
     );
   }
 
-  const isPaid = order.status === 'paid';
   const canPay = ['pending', 'awaiting'].includes(order.status);
   const selectedProviderObj = providers.find((p: any) => p.id === selectedProvider);
   const isManual = selectedProviderObj?.integration_type === 'manual';
+  const statusCfg = order.status !== 'pending' ? ORDER_STATUS[order.status] : undefined;
+  const StatusIcon = statusCfg?.icon;
+  const instructions = localText(selectedProviderObj?.description, lang);
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
@@ -95,7 +98,7 @@ export default function OrderDetailPage() {
         onClick={() => router.push('/orders')}
         className="flex items-center gap-2 text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white mb-6"
       >
-        <ArrowLeft className="w-4 h-4" /> Mes commandes
+        <ArrowLeft className="w-4 h-4 rtl:rotate-180" /> {t('title')}
       </button>
 
       <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-8">
@@ -103,44 +106,27 @@ export default function OrderDetailPage() {
         <div className="flex items-start justify-between mb-6">
           <div>
             <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-              {order.offer_name?.fr || order.offer_name?.en
-                || order.items?.map((i: any) => i.title?.fr || i.title?.en).filter(Boolean).join(', ')
-                || order.ref}
+              {orderTitle(order, lang)}
             </h1>
-            <p className="text-sm text-gray-500 mt-1">Ref: {order.ref}</p>
+            <p className="text-sm text-gray-500 mt-1">{t('ref', { ref: order.ref })}</p>
           </div>
-          {isPaid && (
-            <span className="flex items-center gap-1 px-3 py-1.5 bg-green-50 text-green-600 rounded-full text-sm font-medium">
-              <CheckCircle className="w-4 h-4" /> Paye
-            </span>
-          )}
-          {order.status === 'awaiting' && (
-            <span className="flex items-center gap-1 px-3 py-1.5 bg-orange-50 text-orange-600 rounded-full text-sm font-medium">
-              <Clock className="w-4 h-4" /> En attente de validation
-            </span>
-          )}
-          {order.status === 'rejected' && (
-            <span className="flex items-center gap-1 px-3 py-1.5 bg-red-50 text-red-600 rounded-full text-sm font-medium">
-              <XCircle className="w-4 h-4" /> Rejete
-            </span>
-          )}
-          {order.status === 'refunded' && (
-            <span className="flex items-center gap-1 px-3 py-1.5 bg-purple-50 text-purple-600 rounded-full text-sm font-medium">
-              <RotateCcw className="w-4 h-4" /> Rembourse
+          {statusCfg && StatusIcon && (
+            <span className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-medium ${statusCfg.color}`}>
+              <StatusIcon className="w-4 h-4" /> {t(`status.${order.status}`)}
             </span>
           )}
         </div>
 
         {/* Amount */}
         <div className="text-3xl font-bold text-gray-900 dark:text-white mb-1">
-          {formatPrice(order.amount, order.currency)}
+          {price(order.amount)}
         </div>
         {order.discount > 0 && (
-          <p className="text-sm text-green-600 mb-4">Remise: -{formatPrice(order.discount, order.currency)}</p>
+          <p className="text-sm text-green-600 mb-4">{t('discount', { amount: price(order.discount) })}</p>
         )}
         {order.installments_total > 1 && (
           <p className="text-sm text-gray-500 mb-4">
-            Echeance {order.installment_no}/{order.installments_total}
+            {t('installment', { no: order.installment_no, total: order.installments_total })}
           </p>
         )}
 
@@ -148,7 +134,7 @@ export default function OrderDetailPage() {
         {order.sponsor_token && canPay && (
           <div className="mb-6 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
             <p className="text-sm text-gray-600 dark:text-gray-300 mb-2">
-              Lien de paiement par un tiers (proche, employeur) :
+              {t('sponsorLink')}
             </p>
             <div className="flex items-center gap-2">
               <code className="flex-1 text-xs bg-white dark:bg-gray-800 px-3 py-2 rounded border truncate">
@@ -157,7 +143,7 @@ export default function OrderDetailPage() {
               <button
                 onClick={() => navigator.clipboard.writeText(`${window.location.origin}/sponsor/${order.sponsor_token}`)}
                 className="p-2 text-gray-500 hover:text-gray-700"
-                title="Copier"
+                title={t('copy')}
               >
                 <Copy className="w-4 h-4" />
               </button>
@@ -169,7 +155,7 @@ export default function OrderDetailPage() {
         {canPay && (
           <div className="border-t border-gray-100 dark:border-gray-700 pt-6 mt-6">
             <h2 className="font-semibold text-gray-900 dark:text-white mb-4">
-              Choisir un moyen de paiement
+              {t('choosePayment')}
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
@@ -177,17 +163,17 @@ export default function OrderDetailPage() {
                 <button
                   key={p.id}
                   onClick={() => setSelectedProvider(p.id)}
-                  className={`p-3 rounded-lg border text-left transition-all ${
+                  className={`p-3 rounded-lg border text-start transition-all ${
                     selectedProvider === p.id
                       ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/20'
                       : 'border-gray-200 dark:border-gray-600 hover:border-gray-300'
                   }`}
                 >
                   <p className="font-medium text-sm text-gray-900 dark:text-white">
-                    {p.display_name?.fr || p.display_name?.en || p.adapter_name}
+                    {localText(p.display_name, lang) || p.adapter_name}
                   </p>
-                  {p.description?.fr && (
-                    <p className="text-xs text-gray-500 mt-0.5">{p.description.fr}</p>
+                  {localText(p.description, lang) && (
+                    <p className="text-xs text-gray-500 mt-0.5">{localText(p.description, lang)}</p>
                   )}
                 </button>
               ))}
@@ -196,20 +182,20 @@ export default function OrderDetailPage() {
             {selectedProvider && (
               <div className="space-y-4">
                 {/* Provider instructions */}
-                {isManual && selectedProviderObj?.description?.fr && (
+                {isManual && instructions && (
                   <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg text-sm text-yellow-800 dark:text-yellow-300">
-                    {selectedProviderObj.description.fr}
+                    {instructions}
                   </div>
                 )}
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nom du payeur</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('payerName')}</label>
                     <input type="text" value={payerName} onChange={(e) => setPayerName(e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Telephone</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('payerPhone')}</label>
                     <input type="tel" value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm" />
                   </div>
@@ -218,10 +204,10 @@ export default function OrderDetailPage() {
                 {isManual && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Reference de la transaction / preuve de paiement *
+                      {t('proofRef')} *
                     </label>
                     <input type="text" value={proofRef} onChange={(e) => setProofRef(e.target.value)}
-                      placeholder="Ex: MP261013.1452.A12345"
+                      placeholder={t('proofPlaceholder')}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-sm" />
                   </div>
                 )}
@@ -248,7 +234,7 @@ export default function OrderDetailPage() {
                   ) : (
                     <>
                       <ExternalLink className="w-4 h-4" />
-                      Payer {formatPrice(order.amount, order.currency)}
+                      {t('pay', { amount: price(order.amount) })}
                     </>
                   )}
                 </button>
@@ -259,7 +245,7 @@ export default function OrderDetailPage() {
 
         {order.admin_note && (
           <div className="mt-6 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg text-sm text-gray-600 dark:text-gray-300">
-            <strong>Note admin :</strong> {order.admin_note}
+            <strong>{t('adminNote')}</strong> {order.admin_note}
           </div>
         )}
       </div>

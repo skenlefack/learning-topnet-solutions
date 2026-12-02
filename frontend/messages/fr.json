@@ -965,5 +965,32 @@
     "free": "Gratuit",
     "mustBuy": "Ce cours est payant : ajoutez-le au panier pour y accéder.",
     "buy": "Acheter"
+  },
+  "orders": {
+    "title": "Mes commandes",
+    "empty": "Aucune commande pour le moment.",
+    "viewOffers": "Voir les offres",
+    "notFound": "Commande introuvable",
+    "ref": "Réf. : {ref}",
+    "discount": "Remise : -{amount}",
+    "installment": "Échéance {no}/{total}",
+    "sponsorLink": "Lien de paiement par un tiers (proche, employeur) :",
+    "copy": "Copier",
+    "choosePayment": "Choisir un moyen de paiement",
+    "payerName": "Nom du payeur",
+    "payerPhone": "Téléphone",
+    "proofRef": "Référence de la transaction / preuve de paiement",
+    "proofPlaceholder": "Ex. : MP261013.1452.A12345",
+    "pay": "Payer {amount}",
+    "adminNote": "Note de l’administrateur :",
+    "status": {
+      "pending": "En attente de paiement",
+      "awaiting": "Vérification en cours",
+      "processing": "En cours de traitement",
+      "paid": "Payée",
+      "rejected": "Rejetée",
+      "canceled": "Annulée",
+      "refunded": "Remboursée"
+    }
   }
 }

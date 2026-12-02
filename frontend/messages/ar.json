@@ -965,5 +965,32 @@
     "free": "مجاني",
     "mustBuy": "هذه دورة مدفوعة: أضفها إلى السلة للوصول إليها.",
     "buy": "شراء"
+  },
+  "orders": {
+    "title": "طلباتي",
+    "empty": "لا توجد طلبات حتى الآن.",
+    "viewOffers": "عرض العروض",
+    "notFound": "الطلب غير موجود",
+    "ref": "المرجع: {ref}",
+    "discount": "خصم: ‎-{amount}",
+    "installment": "القسط {no}/{total}",
+    "sponsorLink": "رابط دفع لطرف ثالث (قريب، صاحب عمل):",
+    "copy": "نسخ",
+    "choosePayment": "اختر وسيلة الدفع",
+    "payerName": "اسم الدافع",
+    "payerPhone": "الهاتف",
+    "proofRef": "مرجع المعاملة / إثبات الدفع",
+    "proofPlaceholder": "مثال: MP261013.1452.A12345",
+    "pay": "ادفع {amount}",
+    "adminNote": "ملاحظة المسؤول:",
+    "status": {
+      "pending": "في انتظار الدفع",
+      "awaiting": "قيد المراجعة",
+      "processing": "قيد المعالجة",
+      "paid": "مدفوع",
+      "rejected": "مرفوض",
+      "canceled": "ملغى",
+      "refunded": "مسترد"
+    }
   }
 }

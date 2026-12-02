@@ -965,5 +965,32 @@
     "free": "Gratuito",
     "mustBuy": "Este curso é pago: adicione-o ao carrinho para aceder.",
     "buy": "Comprar"
+  },
+  "orders": {
+    "title": "As minhas encomendas",
+    "empty": "Ainda não tem encomendas.",
+    "viewOffers": "Ver as ofertas",
+    "notFound": "Encomenda não encontrada",
+    "ref": "Ref.: {ref}",
+    "discount": "Desconto: -{amount}",
+    "installment": "Prestação {no}/{total}",
+    "sponsorLink": "Link de pagamento por terceiros (familiar, empregador):",
+    "copy": "Copiar",
+    "choosePayment": "Escolha um meio de pagamento",
+    "payerName": "Nome do pagador",
+    "payerPhone": "Telefone",
+    "proofRef": "Referência da transação / comprovativo de pagamento",
+    "proofPlaceholder": "Ex.: MP261013.1452.A12345",
+    "pay": "Pagar {amount}",
+    "adminNote": "Nota do administrador:",
+    "status": {
+      "pending": "A aguardar pagamento",
+      "awaiting": "Em verificação",
+      "processing": "Em processamento",
+      "paid": "Paga",
+      "rejected": "Rejeitada",
+      "canceled": "Cancelada",
+      "refunded": "Reembolsada"
+    }
   }
 }
