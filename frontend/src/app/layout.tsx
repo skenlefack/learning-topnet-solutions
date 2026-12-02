@@ -43,7 +43,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="Topnet Academy" />
-        <link rel="apple-touch-icon" href="/icon-192.png" />
       </head>
       <body className={`font-sans antialiased ${notoSansArabic.variable}`}>
         <NextIntlClientProvider messages={messages}>
