@@ -866,6 +866,53 @@
         "codeTaken": "This offer code already exists",
         "saved": "Offer saved"
       }
+    },
+    "hub": {
+      "greeting": "Hello {name}, here is your platform at a glance. Pick a section to manage it.",
+      "back": "Administration",
+      "loadError": "Could not load the statistics.",
+      "kpiUsers": "Users",
+      "kpiCourses": "Published courses",
+      "kpiRevenue": "Revenue this month",
+      "kpiCompletion": "Completion rate",
+      "alertOrders": "{count, plural, one {# order to validate} other {# orders to validate}}",
+      "alertLive": "{count, plural, one {# live session} other {# live sessions}}",
+      "groups": {
+        "catalog": "Catalogue",
+        "people": "Learners & training",
+        "commerce": "Sales",
+        "insights": "Insights"
+      },
+      "published": "{count} published",
+      "drafts": "{count} drafts",
+      "inCatalog": "in the catalogue",
+      "questions": "{count} questions",
+      "active": "{count} active",
+      "newThisMonth": "+{count} this month",
+      "upcoming": "upcoming",
+      "liveNow": "{count} live",
+      "issued": "issued",
+      "thisMonth": "+{count} this month",
+      "toValidate": "{count} to validate",
+      "revenueMonth": "{amount} this month",
+      "providers": "active payment methods",
+      "couponsOffers": "{coupons} coupons · {offers} offers",
+      "completion": "completion",
+      "enrollments": "{count} enrolments",
+      "countries": "{count} countries",
+      "desc": {
+        "categories": "Organise the catalogue by topic, with colours and icons.",
+        "courses": "Create, edit and publish courses, and track how they perform.",
+        "paths": "Combine courses into coherent learning paths.",
+        "quiz": "Build assessments and manage the question bank.",
+        "users": "Manage accounts, roles and user imports.",
+        "sessions": "Schedule and follow live training sessions.",
+        "certificates": "View, issue and revoke certificates.",
+        "orders": "Validate payments, track orders and handle refunds.",
+        "payments": "Configure payment methods, coupons and offers.",
+        "analytics": "Analyse learner engagement, progress and success.",
+        "tenants": "Compare activity across organisations and countries."
+      }
     }
   },
   "levels": {

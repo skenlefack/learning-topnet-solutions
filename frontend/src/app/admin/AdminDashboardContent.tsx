@@ -1,21 +1,16 @@
 'use client';
 // ============================================================================
 // Topnet Solutions Academy — Admin Dashboard Content (lazy-loaded)
-// Stats, recharts, CRUD tables, session planning, role-scoped
+// Section hub, CRUD tables, session planning, role-scoped
 // ============================================================================
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
-  Users, BookOpen, Award, Video, TrendingUp,
-  Search, Plus, Edit3, Trash2, ChevronLeft, ChevronRight,
-  ToggleLeft, ToggleRight, Upload, Download,
-  Calendar, ArrowUpDown, X, Check, Palette, Route, ListChecks, BarChart3, ShoppingCart, CreditCard,
+  TrendingUp, Search, Plus, Edit3, Trash2, ChevronLeft, ChevronRight,
+  ToggleLeft, ToggleRight, Upload, Download, ArrowUpDown, X, Check,
 } from 'lucide-react';
 import clsx from 'clsx';
-import {
-  BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
-} from 'recharts';
 import { useAuth } from '@/hooks/useAuth';
 import { courseApi, liveApi, adminApi, assessmentApi } from '@/lib/api';
 import toast from 'react-hot-toast';
@@ -36,24 +31,20 @@ import {
   PaymentSettings,
 } from './_components/lazy';
 import { ConfirmProvider, useConfirm } from './_components/ConfirmDialog';
+import { AdminHub, AdminSectionPage, SECTION_KEYS, type AdminSection } from './_components/AdminHub';
 
 // ---------------------------------------------------------------------------
 // Animation
 // ---------------------------------------------------------------------------
 
-const containerVariants = { hidden: {}, visible: { transition: { staggerChildren: 0.06 } } };
 const fadeUp = {
   hidden: { opacity: 0, y: 16 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } },
 };
 
 // ---------------------------------------------------------------------------
-// Types
+// Helpers
 // ---------------------------------------------------------------------------
-
-type AdminTab = 'dashboard' | 'categories' | 'courses' | 'paths' | 'quiz' | 'users' | 'sessions' | 'certificates' | 'orders' | 'payments' | 'analytics' | 'tenants';
-
-const CHART_COLORS = ['#2E7D32', '#00B341', '#A09060', '#a855f7', '#ef4444', '#3b82f6'];
 
 function getLocalizedText(text: Record<string, string> | string | undefined): string {
   if (!text) return '';
@@ -62,254 +53,41 @@ function getLocalizedText(text: Record<string, string> | string | undefined): st
 }
 
 // ---------------------------------------------------------------------------
-// Component
+// Component — hub of section cards; each card opens a sub-page (?section=…)
 // ---------------------------------------------------------------------------
 
 export default function AdminDashboardContent() {
-  const { user, token } = useAuth();
-  const [tab, setTab] = useState<AdminTab>('dashboard');
-  const t = useTranslations('admin');
-  const t_roles = useTranslations('roles');
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const param = searchParams.get('section') || '';
+  const section = (SECTION_KEYS as string[]).includes(param) ? (param as AdminSection) : null;
 
-  const scopeLabel = user?.tenantLevel === 'continental' ? t('scopeContinental')
-    : user?.tenantLevel === 'rec' ? t('scopeRec')
-      : t('scopeCountry');
-
-  const TABS: { key: AdminTab; label: string; icon: typeof Users }[] = [
-    { key: 'dashboard', label: t('tabDashboard'), icon: TrendingUp },
-    { key: 'categories', label: t('tabCategories'), icon: Palette },
-    { key: 'courses', label: t('tabCourses'), icon: BookOpen },
-    { key: 'paths', label: t('tabPaths'), icon: Route },
-    { key: 'quiz', label: t('tabQuiz'), icon: ListChecks },
-    { key: 'users', label: t('tabUsers'), icon: Users },
-    { key: 'sessions', label: t('tabSessions'), icon: Video },
-    { key: 'certificates', label: t('tabCertificates'), icon: Award },
-    { key: 'orders', label: t('tabOrders'), icon: ShoppingCart },
-    { key: 'payments', label: t('tabPayments'), icon: CreditCard },
-    { key: 'analytics', label: t('tabAnalyticsFull'), icon: BarChart3 },
-    { key: 'tenants', label: t('tabTenants'), icon: Users },
-  ];
+  const open = (key: AdminSection) => {
+    router.push(`/admin?section=${key}`, { scroll: false });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const back = () => router.push('/admin', { scroll: false });
 
   return (
     <ConfirmProvider>
-      <motion.div
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-        className="space-y-6 max-w-7xl mx-auto"
-      >
-        {/* Header */}
-        <motion.div variants={fadeUp} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('title')}</h1>
-            <p className="text-sm text-[var(--text-secondary)]">
-              {t('scope')} : <span className="font-medium text-brand-navy dark:text-brand-gold">{scopeLabel}</span>
-            </p>
-          </div>
-        </motion.div>
-
-        {/* Tabs */}
-        <motion.div variants={fadeUp} className="flex gap-1 overflow-x-auto border-b border-[var(--border)] pb-px">
-          {TABS.map(tb => (
-            <button
-              key={tb.key}
-              onClick={() => setTab(tb.key)}
-              className={clsx(
-                'flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
-                tab === tb.key
-                  ? 'border-brand-navy dark:border-brand-gold text-brand-navy dark:text-brand-gold'
-                  : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-              )}
-            >
-              <tb.icon className="w-4 h-4" />
-              {tb.label}
-            </button>
-          ))}
-        </motion.div>
-
-        {/* Tab content */}
-        {tab === 'dashboard' && <DashboardTab />}
-        {tab === 'categories' && <CategoryManager />}
-        {tab === 'courses' && <CoursesTab />}
-        {tab === 'paths' && <PathManager />}
-        {tab === 'quiz' && <QuizBuilder />}
-        {tab === 'users' && <UsersTab />}
-        {tab === 'sessions' && <SessionsTab />}
-        {tab === 'certificates' && <CertificateManager />}
-        {tab === 'orders' && <OrderManager />}
-        {tab === 'payments' && <PaymentSettings />}
-        {tab === 'analytics' && <AnalyticsDashboard />}
-        {tab === 'tenants' && <TenantComparison />}
-      </motion.div>
+      {section ? (
+        <AdminSectionPage key={section} section={section} onBack={back}>
+          {section === 'categories' && <CategoryManager />}
+          {section === 'courses' && <CoursesTab />}
+          {section === 'paths' && <PathManager />}
+          {section === 'quiz' && <QuizBuilder />}
+          {section === 'users' && <UsersTab />}
+          {section === 'sessions' && <SessionsTab />}
+          {section === 'certificates' && <CertificateManager />}
+          {section === 'orders' && <OrderManager />}
+          {section === 'payments' && <PaymentSettings />}
+          {section === 'analytics' && <AnalyticsDashboard />}
+          {section === 'tenants' && <TenantComparison />}
+        </AdminSectionPage>
+      ) : (
+        <AdminHub onOpen={open} />
+      )}
     </ConfirmProvider>
-  );
-}
-
-// ===========================================================================
-// DASHBOARD TAB — Stats + Charts
-// ===========================================================================
-
-function DashboardTab() {
-  const { token } = useAuth();
-  const t = useTranslations('admin');
-  const tCommon = useTranslations('common');
-  const [stats, setStats] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-
-  useEffect(() => {
-    if (!token) return;
-    setLoadError(false);
-    adminApi.stats(token)
-      .then((res: any) => setStats(res.data || res))
-      .catch(() => setLoadError(true))
-      .finally(() => setLoading(false));
-  }, [token]);
-
-  if (loadError) {
-    return (
-      <div className="rounded-xl p-6 bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/40 text-sm text-red-600 dark:text-red-400">
-        {tCommon('error')}
-      </div>
-    );
-  }
-
-  if (loading || !stats) {
-    return (
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[1, 2, 3, 4].map(i => (
-          <div key={i} className="h-24 rounded-xl bg-white dark:bg-surface-dark-card border border-[var(--border)] animate-pulse" />
-        ))}
-      </div>
-    );
-  }
-
-  const statCards = [
-    { label: t('learners'), value: stats.totalLearners?.toLocaleString(), icon: Users, color: 'text-brand-navy dark:text-green-400', bg: 'bg-brand-navy/5 dark:bg-green-900/20' },
-    { label: t('courses'), value: stats.totalCourses, icon: BookOpen, color: 'text-brand-accent', bg: 'bg-emerald-50 dark:bg-emerald-900/20' },
-    { label: t('certifications'), value: stats.totalCertifications, icon: Award, color: 'text-brand-gold', bg: 'bg-brand-gold-pale dark:bg-yellow-900/20' },
-    { label: t('liveSessions'), value: stats.totalSessions, icon: Video, color: 'text-purple-600 dark:text-purple-400', bg: 'bg-purple-50 dark:bg-purple-900/20' },
-  ];
-
-  return (
-    <div className="space-y-6">
-      {/* Stats grid */}
-      <motion.div variants={fadeUp} className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
-        {statCards.map(stat => {
-          const Icon = stat.icon;
-          return (
-            <div
-              key={stat.label}
-              className={clsx(
-                'card-hover rounded-xl p-4',
-                'bg-white dark:bg-surface-dark-card',
-                'border border-[var(--border)]',
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <div className={clsx('w-10 h-10 rounded-lg flex items-center justify-center', stat.bg)}>
-                  <Icon className={clsx('w-5 h-5', stat.color)} />
-                </div>
-                <div>
-                  <div className="text-xl font-bold text-[var(--text-primary)]">{stat.value}</div>
-                  <div className="text-xs text-[var(--text-secondary)]">{stat.label}</div>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </motion.div>
-
-      {/* Charts row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Enrollments by month */}
-        <motion.div
-          variants={fadeUp}
-          className={clsx('rounded-xl p-5', 'bg-white dark:bg-surface-dark-card border border-[var(--border)]')}
-        >
-          <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-4">{t('enrollmentsByMonth')}</h3>
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={stats.enrollmentsByMonth}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis dataKey="month" tick={{ fontSize: 12, fill: 'var(--text-secondary)' }} />
-              <YAxis tick={{ fontSize: 12, fill: 'var(--text-secondary)' }} />
-              <Tooltip
-                contentStyle={{
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 8,
-                  fontSize: 12,
-                }}
-              />
-              <Bar dataKey="count" fill="#2E7D32" radius={[4, 4, 0, 0]} name={t('enrollmentsByMonth')} />
-            </BarChart>
-          </ResponsiveContainer>
-        </motion.div>
-
-        {/* Completion by course */}
-        <motion.div
-          variants={fadeUp}
-          className={clsx('rounded-xl p-5', 'bg-white dark:bg-surface-dark-card border border-[var(--border)]')}
-        >
-          <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-4">{t('completionByCourse')}</h3>
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={stats.completionByCourse} layout="vertical">
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 12, fill: 'var(--text-secondary)' }} unit="%" />
-              <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} width={120} />
-              <Tooltip
-                contentStyle={{
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 8,
-                  fontSize: 12,
-                }}
-                formatter={(v: number) => [`${v}%`, t('completion')]}
-              />
-              <Bar dataKey="rate" fill="#00B341" radius={[0, 4, 4, 0]} name={t('rate')} />
-            </BarChart>
-          </ResponsiveContainer>
-        </motion.div>
-      </div>
-
-      {/* Pie chart — by country */}
-      <motion.div
-        variants={fadeUp}
-        className={clsx('rounded-xl p-5', 'bg-white dark:bg-surface-dark-card border border-[var(--border)]')}
-      >
-        <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-4">{t('distributionByCountry')}</h3>
-        <div className="flex flex-col md:flex-row items-center gap-6">
-          <ResponsiveContainer width="100%" height={240}>
-            <PieChart>
-              <Pie
-                data={stats.byCountry}
-                cx="50%"
-                cy="50%"
-                outerRadius={90}
-                innerRadius={45}
-                dataKey="value"
-                nameKey="name"
-                label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
-                labelLine={false}
-                fontSize={10}
-              >
-                {stats.byCountry?.map((_: any, i: number) => (
-                  <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip
-                contentStyle={{
-                  background: 'var(--bg-surface)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 8,
-                  fontSize: 12,
-                }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-      </motion.div>
-    </div>
   );
 }
 

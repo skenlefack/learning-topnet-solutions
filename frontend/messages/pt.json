@@ -866,6 +866,53 @@
         "codeTaken": "Este código de oferta já existe",
         "saved": "Oferta guardada"
       }
+    },
+    "hub": {
+      "greeting": "Olá {name}, eis o essencial da sua plataforma. Escolha uma secção para a gerir.",
+      "back": "Administração",
+      "loadError": "Não foi possível carregar as estatísticas.",
+      "kpiUsers": "Utilizadores",
+      "kpiCourses": "Cursos publicados",
+      "kpiRevenue": "Receitas do mês",
+      "kpiCompletion": "Taxa de conclusão",
+      "alertOrders": "{count, plural, one {# encomenda por validar} other {# encomendas por validar}}",
+      "alertLive": "{count, plural, one {# sessão em direto} other {# sessões em direto}}",
+      "groups": {
+        "catalog": "Catálogo",
+        "people": "Formandos e formação",
+        "commerce": "Vendas",
+        "insights": "Gestão"
+      },
+      "published": "{count} publicados",
+      "drafts": "{count} rascunhos",
+      "inCatalog": "no catálogo",
+      "questions": "{count} perguntas",
+      "active": "{count} ativos",
+      "newThisMonth": "+{count} este mês",
+      "upcoming": "próximas",
+      "liveNow": "{count} em direto",
+      "issued": "emitidos",
+      "thisMonth": "+{count} este mês",
+      "toValidate": "{count} por validar",
+      "revenueMonth": "{amount} este mês",
+      "providers": "meios de pagamento ativos",
+      "couponsOffers": "{coupons} cupões · {offers} ofertas",
+      "completion": "de conclusão",
+      "enrollments": "{count} inscrições",
+      "countries": "{count} países",
+      "desc": {
+        "categories": "Organize o catálogo por temas, com cores e ícones.",
+        "courses": "Crie, edite e publique cursos e acompanhe o seu desempenho.",
+        "paths": "Reúna cursos em percursos de formação coerentes.",
+        "quiz": "Construa avaliações e gira o banco de perguntas.",
+        "users": "Gira contas, funções e importações de utilizadores.",
+        "sessions": "Planeie e acompanhe as sessões de formação em direto.",
+        "certificates": "Consulte, emita e revogue certificados.",
+        "orders": "Valide pagamentos, acompanhe encomendas e gira reembolsos.",
+        "payments": "Configure meios de pagamento, cupões e ofertas.",
+        "analytics": "Analise o envolvimento, o progresso e o sucesso dos formandos.",
+        "tenants": "Compare a atividade entre organizações e países."
+      }
     }
   },
   "levels": {

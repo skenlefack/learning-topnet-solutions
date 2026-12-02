@@ -1,6 +1,7 @@
 // ============================================================================
 // Topnet Solutions Academy — Admin Routes
 // GET  /admin/stats                          — aggregate statistics
+// GET  /admin/overview                       — per-section counters (admin hub)
 // GET  /admin/users                          — list users (paginated, filtered)
 // POST /admin/users                          — create user
 // PUT  /admin/users/:id                      — update user
@@ -135,6 +136,91 @@ export default async function adminRoutes(app: FastifyInstance) {
           },
         });
       }
+    },
+  );
+
+  // -------------------------------------------------------------------------
+  // GET /admin/overview — one figure set per admin section (hub cards)
+  // Catalogue content is global; people, sessions, sales are tenant-scoped.
+  // -------------------------------------------------------------------------
+  app.get(
+    '/admin/overview',
+    {
+      schema: {
+        summary: 'Per-section counters for the admin hub',
+        tags: ['Admin'],
+        security: BearerSecurity,
+      },
+      preHandler: adminGuard(app),
+    },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const { clause, params } = req.tenantFilter();
+      const scoped = (alias: string, column = 'tenant_id') => clause.replace('tenant_id', `${alias}.${column}`);
+
+      const [o, revenue] = await Promise.all([
+        queryOne<Record<string, number>>(`
+          SELECT
+            (SELECT COUNT(*)::int FROM academy_core.course_categories) AS categories,
+            (SELECT COUNT(*)::int FROM academy_core.courses) AS courses,
+            (SELECT COUNT(*)::int FROM academy_core.courses WHERE status = 'published') AS courses_published,
+            (SELECT COUNT(*)::int FROM academy_core.courses WHERE status = 'draft') AS courses_draft,
+            (SELECT COUNT(*)::int FROM academy_core.learning_paths) AS paths,
+            (SELECT COUNT(*)::int FROM academy_core.learning_paths WHERE is_published) AS paths_published,
+            (SELECT COUNT(*)::int FROM academy_core.assessments) AS assessments,
+            (SELECT COUNT(*)::int FROM academy_core.questions) AS questions,
+            (SELECT COUNT(*)::int FROM academy_core.users u WHERE ${scoped('u')}) AS users,
+            (SELECT COUNT(*)::int FROM academy_core.users u WHERE u.is_active AND ${scoped('u')}) AS users_active,
+            (SELECT COUNT(*)::int FROM academy_core.users u
+              WHERE u.created_at >= date_trunc('month', NOW()) AND ${scoped('u')}) AS users_month,
+            (SELECT COUNT(*)::int FROM academy_core.live_sessions s
+              WHERE s.status = 'scheduled' AND s.scheduled_at > NOW() AND ${scoped('s')}) AS sessions_upcoming,
+            (SELECT COUNT(*)::int FROM academy_core.live_sessions s
+              WHERE s.status = 'live' AND ${scoped('s')}) AS sessions_live,
+            (SELECT COUNT(*)::int FROM academy_core.certifications c
+              JOIN academy_core.users u ON u.id = c.user_id
+              WHERE c.status = 'issued' AND ${scoped('u')}) AS certificates,
+            (SELECT COUNT(*)::int FROM academy_core.certifications c
+              JOIN academy_core.users u ON u.id = c.user_id
+              WHERE c.status = 'issued' AND c.created_at >= date_trunc('month', NOW()) AND ${scoped('u')}) AS certificates_month,
+            (SELECT COUNT(*)::int FROM academy_core.orders o WHERE ${scoped('o')}) AS orders,
+            (SELECT COUNT(*)::int FROM academy_core.orders o WHERE o.status = 'awaiting' AND ${scoped('o')}) AS orders_awaiting,
+            (SELECT COUNT(*)::int FROM academy_core.payment_providers p WHERE p.is_active AND ${scoped('p')}) AS providers_active,
+            (SELECT COUNT(*)::int FROM academy_core.coupons c
+              WHERE c.is_active AND (c.expires_at IS NULL OR c.expires_at > NOW()) AND ${scoped('c')}) AS coupons_active,
+            (SELECT COUNT(*)::int FROM academy_core.offers f WHERE f.is_active AND ${scoped('f')}) AS offers_active,
+            (SELECT COUNT(*)::int FROM academy_core.enrollments e
+              JOIN academy_core.users u ON u.id = e.user_id WHERE ${scoped('u')}) AS enrollments,
+            (SELECT COUNT(*)::int FROM academy_core.enrollments e
+              JOIN academy_core.users u ON u.id = e.user_id
+              WHERE e.status = 'completed' AND ${scoped('u')}) AS enrollments_completed,
+            (SELECT COUNT(*)::int FROM academy_core.tenants t WHERE ${scoped('t', 'id')}) AS tenants,
+            (SELECT COUNT(*)::int FROM academy_core.tenants t WHERE t.level = 'country' AND ${scoped('t', 'id')}) AS tenants_countries
+        `, params),
+        // Paid revenue this month, in the currency that weighs the most
+        queryOne<{ amount: number; currency: string }>(`
+          SELECT SUM(o.amount)::bigint AS amount, o.currency
+          FROM academy_core.orders o
+          WHERE o.status = 'paid' AND o.paid_at >= date_trunc('month', NOW()) AND ${scoped('o')}
+          GROUP BY o.currency
+          ORDER BY SUM(o.amount) DESC
+          LIMIT 1
+        `, params),
+      ]);
+
+      const counts = o || {};
+      const completionRate = counts.enrollments
+        ? Math.round((counts.enrollments_completed / counts.enrollments) * 100)
+        : 0;
+
+      return reply.send({
+        success: true,
+        data: {
+          ...counts,
+          completion_rate: completionRate,
+          revenue_month: Number(revenue?.amount || 0),
+          revenue_currency: revenue?.currency || 'XAF',
+        },
+      });
     },
   );
 

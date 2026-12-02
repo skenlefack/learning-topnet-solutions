@@ -866,6 +866,53 @@
         "codeTaken": "Ce code d'offre existe déjà",
         "saved": "Offre enregistrée"
       }
+    },
+    "hub": {
+      "greeting": "Bonjour {name}, voici l’essentiel de votre plateforme. Choisissez une rubrique pour la gérer.",
+      "back": "Administration",
+      "loadError": "Impossible de charger les statistiques.",
+      "kpiUsers": "Utilisateurs",
+      "kpiCourses": "Cours publiés",
+      "kpiRevenue": "Revenus du mois",
+      "kpiCompletion": "Taux de complétion",
+      "alertOrders": "{count, plural, one {# commande à valider} other {# commandes à valider}}",
+      "alertLive": "{count, plural, one {# session en direct} other {# sessions en direct}}",
+      "groups": {
+        "catalog": "Catalogue",
+        "people": "Apprenants & formation",
+        "commerce": "Ventes",
+        "insights": "Pilotage"
+      },
+      "published": "{count} publiés",
+      "drafts": "{count} brouillons",
+      "inCatalog": "dans le catalogue",
+      "questions": "{count} questions",
+      "active": "{count} actifs",
+      "newThisMonth": "+{count} ce mois",
+      "upcoming": "à venir",
+      "liveNow": "{count} en direct",
+      "issued": "délivrés",
+      "thisMonth": "+{count} ce mois",
+      "toValidate": "{count} à valider",
+      "revenueMonth": "{amount} ce mois",
+      "providers": "moyens de paiement actifs",
+      "couponsOffers": "{coupons} coupons · {offers} offres",
+      "completion": "de complétion",
+      "enrollments": "{count} inscriptions",
+      "countries": "{count} pays",
+      "desc": {
+        "categories": "Organisez le catalogue par thématiques, avec couleurs et icônes.",
+        "courses": "Créez, modifiez et publiez les cours, et suivez leurs performances.",
+        "paths": "Assemblez des cours en parcours de formation cohérents.",
+        "quiz": "Construisez les évaluations et gérez la banque de questions.",
+        "users": "Gérez les comptes, les rôles et les imports d’utilisateurs.",
+        "sessions": "Planifiez et suivez les sessions de formation en direct.",
+        "certificates": "Consultez, délivrez et révoquez les certificats.",
+        "orders": "Validez les paiements, suivez les commandes et gérez les remboursements.",
+        "payments": "Configurez les moyens de paiement, les coupons et les offres.",
+        "analytics": "Analysez l’engagement, la progression et la réussite des apprenants.",
+        "tenants": "Comparez l’activité entre les organisations et les pays."
+      }
     }
   },
   "levels": {

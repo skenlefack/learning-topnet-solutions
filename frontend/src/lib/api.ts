@@ -416,6 +416,8 @@ export const commerceApi = {
 export const adminApi = {
   stats: (token: string) =>
     apiFetch('/api/learning/admin/stats', { token }),
+  overview: (token: string) =>
+    apiFetch('/api/learning/admin/overview', { token }),
   users: (token: string, params?: { page?: number; limit?: number; search?: string; role?: string }) =>
     apiFetch('/api/learning/admin/users', { token, params }),
   createUser: (token: string, data: any) =>

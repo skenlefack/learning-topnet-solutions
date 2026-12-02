@@ -162,6 +162,52 @@ describe('Admin Routes — API (Fastify inject)', () => {
   });
 
   // =========================================================================
+  // GET /admin/overview
+  // =========================================================================
+
+  describe('GET /admin/overview', () => {
+    it('should return counters with completion rate and revenue', async () => {
+      mockQueryOne
+        .mockResolvedValueOnce({ courses: 4, enrollments: 8, enrollments_completed: 2 })
+        .mockResolvedValueOnce({ amount: '150000', currency: 'XAF' });
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/admin/overview',
+        headers: { authorization: `Bearer ${signToken()}` },
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json().data).toMatchObject({
+        courses: 4, completion_rate: 25, revenue_month: 150000, revenue_currency: 'XAF',
+      });
+    });
+
+    it('should default revenue when nothing was paid this month', async () => {
+      mockQueryOne.mockResolvedValueOnce({ enrollments: 0 }).mockResolvedValueOnce(null);
+
+      const res = await app.inject({
+        method: 'GET',
+        url: '/admin/overview',
+        headers: { authorization: `Bearer ${signToken()}` },
+      });
+
+      expect(res.json().data).toMatchObject({ completion_rate: 0, revenue_month: 0, revenue_currency: 'XAF' });
+    });
+
+    it('should return 403 for learner', async () => {
+      const res = await app.inject({
+        method: 'GET',
+        url: '/admin/overview',
+        headers: {
+          authorization: `Bearer ${signToken({ role: 'learner', tenantLevel: 'country', tenantId: 'kenya' })}`,
+        },
+      });
+      expect(res.statusCode).toBe(403);
+    });
+  });
+
+  // =========================================================================
   // GET /admin/users — list users
   // =========================================================================
 
