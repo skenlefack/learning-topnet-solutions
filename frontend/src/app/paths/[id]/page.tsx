@@ -113,10 +113,12 @@ export default function PathDetailPage() {
   const meta = lvlKey ? LEVEL_META[lvlKey] : PATH_META;
   const courses = path.courses || [];
   const statusOf = (courseId: string) => me?.courses?.find((c: any) => c.courseId === courseId);
-  // The offer that sells every required course of the path (cheapest first)
+  // The offer that sells every paid required course of the path (cheapest
+  // first); free courses stay outside offers, anyone can enroll in them
   const requiredIds: string[] = courses.filter((c: any) => c.is_required).map((c: any) => c.id);
-  const pathOffer = requiredIds.length
-    ? offers.filter((o: any) => requiredIds.every((id) => (o.course_ids || []).includes(id))).sort((a: any, b: any) => a.price - b.price)[0]
+  const paidIds: string[] = courses.filter((c: any) => c.is_required && c.is_paid !== false).map((c: any) => c.id);
+  const pathOffer = paidIds.length
+    ? offers.filter((o: any) => paidIds.every((id) => (o.course_ids || []).includes(id))).sort((a: any, b: any) => a.price - b.price)[0]
     : null;
   const ownsAll = !!me && requiredIds.every((id) => statusOf(id)?.status);
   const redirect = encodeURIComponent(`/paths/${slug}`);

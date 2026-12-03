@@ -72,7 +72,7 @@ export async function pathRoutes(app: FastifyInstance) {
     if (!path) return reply.code(404).send({ success: false, error: 'Path not found' });
 
     const courses = await query(
-      `SELECT lpc.sort_order, lpc.is_required, c.id, c.title, c.slug, c.level, c.estimated_hours, c.thumbnail_url,
+      `SELECT lpc.sort_order, lpc.is_required, c.id, c.title, c.slug, c.level, c.estimated_hours, c.thumbnail_url, c.is_paid,
         (SELECT COUNT(*) FROM academy_core.modules m WHERE m.course_id = c.id) AS module_count
        FROM academy_core.learning_path_courses lpc
        JOIN academy_core.courses c ON c.id = lpc.course_id
