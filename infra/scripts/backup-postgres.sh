@@ -154,6 +154,13 @@ if [ ! -s "$BACKUP_PATH" ]; then
     exit 1
 fi
 
+# Verify the archive is readable (a truncated gzip would fail at restore time)
+if ! gzip -t "$BACKUP_PATH" 2>>"$LOG_FILE"; then
+    log "ERROR: Backup archive is corrupt, removing"
+    rm -f "$BACKUP_PATH"
+    exit 1
+fi
+
 # ---------------------------------------------------------------------------
 # Symlink for weekly/monthly retention
 # ---------------------------------------------------------------------------

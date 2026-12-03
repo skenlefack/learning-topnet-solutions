@@ -6,6 +6,21 @@
 
 name: topnet-academy
 
+# The VM has a single vCPU and 2 GB of RAM: keep logs bounded and health
+# checks cheap (busybox wget instead of starting node every 30 s)
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-node-healthcheck: &node-healthcheck
+  test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:$${SERVICE_PORT}/health || exit 1"]
+  interval: 30s
+  timeout: 5s
+  start_period: 15s
+  retries: 3
+
 services:
   # =========================================================================
   # INFRASTRUCTURE
@@ -14,6 +29,7 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: academy-postgres
+    logging: *default-logging
     restart: unless-stopped
     environment:
       POSTGRES_DB: academy
@@ -37,6 +53,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: academy-redis
+    logging: *default-logging
     restart: unless-stopped
     command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
     volumes:
@@ -54,6 +71,7 @@ services:
   kafka:
     image: apache/kafka:latest
     container_name: academy-kafka
+    logging: *default-logging
     # The healthcheck spawns a JVM every run; without an init process the
     # broker (PID 1) never reaps them and the container hits its pid limit
     init: true
@@ -75,6 +93,8 @@ services:
       # Must match the volume mount below: the image default (/tmp/kafka-logs)
       # lives in the container layer and is lost when the container is recreated
       KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+      # Image default is -Xmx1G -Xms1G, half of the 2 GB VM
+      KAFKA_HEAP_OPTS: "-Xmx384M -Xms384M"
     volumes:
       - kafka_data:/tmp/kraft-combined-logs
     ports:
@@ -93,6 +113,7 @@ services:
   kafka-init:
     image: apache/kafka:latest
     container_name: academy-kafka-init
+    logging: *default-logging
     restart: "no"
     entrypoint: ["/bin/bash", "/scripts/init-kafka-topics.sh"]
     environment:
@@ -113,6 +134,7 @@ services:
   migrate:
     image: node:20-alpine
     container_name: academy-migrate
+    logging: *default-logging
     restart: "no"
     working_dir: /app
     command: npx node-pg-migrate up --migrations-dir migrations --migration-file-language sql
@@ -138,6 +160,8 @@ services:
       args:
         SERVICE_NAME: academy-course
     container_name: academy-course
+    logging: *default-logging
+    healthcheck: *node-healthcheck
     restart: unless-stopped
     environment:
       SERVICE_NAME: academy-course
@@ -172,6 +196,8 @@ services:
       args:
         SERVICE_NAME: academy-learning
     container_name: academy-learning
+    logging: *default-logging
+    healthcheck: *node-healthcheck
     restart: unless-stopped
     environment:
       SERVICE_NAME: academy-learning
@@ -208,6 +234,8 @@ services:
       args:
         SERVICE_NAME: academy-assessment
     container_name: academy-assessment
+    logging: *default-logging
+    healthcheck: *node-healthcheck
     restart: unless-stopped
     environment:
       SERVICE_NAME: academy-assessment
@@ -240,6 +268,8 @@ services:
       args:
         SERVICE_NAME: academy-live
     container_name: academy-live
+    logging: *default-logging
+    healthcheck: *node-healthcheck
     restart: unless-stopped
     environment:
       SERVICE_NAME: academy-live
@@ -277,6 +307,8 @@ services:
       args:
         SERVICE_NAME: academy-commerce
     container_name: academy-commerce
+    logging: *default-logging
+    healthcheck: *node-healthcheck
     restart: unless-stopped
     environment:
       SERVICE_NAME: academy-commerce
@@ -309,6 +341,14 @@ services:
       context: ./frontend
       dockerfile: ../infra/docker/Dockerfile.frontend
     container_name: academy-frontend
+    logging: *default-logging
+    healthcheck:
+      # Static file: GET / rendered the home page every 30 s
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3000/manifest.json || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080/api}
@@ -333,6 +373,7 @@ services:
   traefik:
     image: traefik:v3.3
     container_name: academy-traefik
+    logging: *default-logging
     restart: unless-stopped
     command:
       - "--api.insecure=true"
@@ -366,6 +407,7 @@ services:
     # of the upstream binary (RELEASE.2026-11-23), pinned by digest
     image: cgr.dev/chainguard/minio@sha256:fdbc0d5b977a24ad86a8525f49c6bec64fe869742f92b9009957e67f80729ae4
     container_name: academy-minio
+    logging: *default-logging
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -387,6 +429,7 @@ services:
   minio-init:
     image: cgr.dev/chainguard/minio@sha256:fdbc0d5b977a24ad86a8525f49c6bec64fe869742f92b9009957e67f80729ae4  # ships mc + sh
     container_name: academy-minio-init
+    logging: *default-logging
     restart: "no"
     depends_on:
       minio:
@@ -410,6 +453,7 @@ services:
       context: .
       dockerfile: infra/docker/Dockerfile.converter
     container_name: academy-converter
+    logging: *default-logging
     restart: unless-stopped
     networks:
       - academy-net
