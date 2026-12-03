@@ -30,6 +30,7 @@ import { serviceRoutes } from './routes/services';
 import { adminStatsRoutes } from './routes/admin-stats';
 import { providerRoutes } from './routes/providers';
 import { initConsumers } from './consumers';
+import { startPaymentReconciler } from './services/payment-check';
 
 const SERVICE_NAME = 'academy-commerce';
 const PORT = parseInt(process.env.SERVICE_PORT || '4005', 10);
@@ -113,6 +114,9 @@ async function bootstrap() {
     app.log.error(err);
     process.exit(1);
   }
+
+  // Settle payments whose callback never came (page closed, callback lost)
+  startPaymentReconciler();
 
   // --- Non-blocking init (Kafka) ---
   try {

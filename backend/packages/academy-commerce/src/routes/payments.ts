@@ -8,22 +8,8 @@ import {
 } from '@topnet-academy/shared';
 import { getAdapter } from '../adapters/registry';
 import { fulfillOrder } from '../services/fulfillment';
-import { markAttemptFailed } from '../services/order-service';
+import { checkOrderPayment } from '../services/payment-check';
 import { randomUUID } from 'crypto';
-
-/** Providers ask not to poll a transaction more than every 30 s (NOKASH Check Status 611) */
-const VERIFY_INTERVAL_MS = 30_000;
-const lastVerify = new Map<string, number>();
-
-function verifyAllowed(providerRef: string, now = Date.now()): boolean {
-  const last = lastVerify.get(providerRef);
-  if (last && now - last < VERIFY_INTERVAL_MS) return false;
-  lastVerify.set(providerRef, now);
-  if (lastVerify.size > 5000) {
-    for (const [k, t] of lastVerify) if (now - t >= VERIFY_INTERVAL_MS) lastVerify.delete(k);
-  }
-  return true;
-}
 
 const initiatePaymentSchema = z.object({
   providerId: z.string().uuid(),
@@ -221,54 +207,7 @@ export async function paymentRoutes(app: FastifyInstance) {
       [req.params.orderRef, req.user.sub],
     );
     if (!order) return reply.code(404).send({ success: false, error: 'Order not found' });
-    if (order.status === 'paid') return reply.send({ success: true, data: { status: 'paid' } });
-    if (!order.provider_id || !order.provider_ref) {
-      return reply.send({ success: true, data: { status: order.status } });
-    }
-
-    const provider = await queryOne<any>(
-      `SELECT * FROM academy_core.payment_providers WHERE id = $1`,
-      [order.provider_id],
-    );
-    if (!provider) return reply.send({ success: true, data: { status: order.status } });
-
-    const adapter = getAdapter(provider.adapter_name, provider.integration_type);
-    if (adapter.integrationType === 'manual' || !verifyAllowed(order.provider_ref)) {
-      return reply.send({ success: true, data: { status: order.status } });
-    }
-
-    try {
-      const result = await adapter.verifyPayment({
-        providerRef: order.provider_ref,
-        orderRef: order.ref,
-        expectedAmount: order.amount,
-        expectedCurrency: order.currency,
-        provider: {
-          id: provider.id,
-          adapterName: provider.adapter_name,
-          config: provider.config,
-        },
-      });
-
-      if (result.status === 'completed') {
-        await fulfillOrder({
-          orderRef: order.ref,
-          method: provider.adapter_name,
-          providerRef: order.provider_ref,
-        });
-        return reply.send({ success: true, data: { status: 'paid' } });
-      }
-
-      if ((result.status === 'failed' || result.status === 'expired') && order.status === 'processing') {
-        req.log.info({ orderRef: order.ref, providerRef: order.provider_ref, status: result.status, reason: result.reason },
-          `[Verify] ${order.ref} ${result.status}${result.reason ? ` (${result.reason})` : ''}`);
-        await markAttemptFailed(order.id, order.provider_ref, result.reason);
-        return reply.send({ success: true, data: { status: 'failed', reason: result.reason ?? null } });
-      }
-
-      return reply.send({ success: true, data: { status: order.status } });
-    } catch (err: any) {
-      return reply.send({ success: true, data: { status: order.status } });
-    }
+    const { status, reason } = await checkOrderPayment(order);
+    return reply.send({ success: true, data: status === 'failed' ? { status, reason: reason ?? null } : { status } });
   });
 }
