@@ -7,7 +7,9 @@
 name: topnet-academy
 
 # The VM has a single vCPU and 2 GB of RAM: keep logs bounded and health
-# checks cheap (busybox wget instead of starting node every 30 s)
+# checks cheap (busybox wget instead of starting node every 30 s).
+# 127.0.0.1, not localhost: busybox resolves localhost to ::1 first and the
+# services only listen on IPv4
 x-logging: &default-logging
   driver: json-file
   options:
@@ -15,7 +17,7 @@ x-logging: &default-logging
     max-file: "3"
 
 x-node-healthcheck: &node-healthcheck
-  test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:$${SERVICE_PORT}/health || exit 1"]
+  test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${SERVICE_PORT}/health || exit 1"]
   interval: 30s
   timeout: 5s
   start_period: 15s
@@ -344,7 +346,7 @@ services:
     logging: *default-logging
     healthcheck:
       # Static file: GET / rendered the home page every 30 s
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:3000/manifest.json || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/manifest.json || exit 1"]
       interval: 30s
       timeout: 5s
       start_period: 15s
