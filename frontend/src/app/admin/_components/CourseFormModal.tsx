@@ -224,7 +224,8 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                 lessons: (m.lessons || []).map((l: any, li: number) => ({
                   id: l.id,
                   title: l.title || {},
-                  type: l.type || 'text',
+                  // Documents are stored as 'text' lessons carrying a documentUrl
+                  type: l.content?.documentUrl ? 'document' : (l.type || 'text'),
                   content: typeof l.content === 'object' ? (l.content?.text || l.content?.body || l.content?.description || '') : (l.content || ''),
                   quiz: l.type === 'quiz' ? toLessonQuiz(l.content) : undefined,
                   videoUrl: l.video_url || l.videoUrl || '',

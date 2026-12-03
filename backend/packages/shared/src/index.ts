@@ -23,6 +23,9 @@ export * from './utils/email';
 // Crypto (payment provider secret encryption)
 export * from './utils/crypto';
 
+// Lesson content access and quiz scoring
+export * from './utils/lesson-access';
+
 // Fastify plugins (register with fastify.register())
 export { default as authPlugin } from './plugins/auth';
 export { default as tenantScopePlugin } from './plugins/tenant-scope';

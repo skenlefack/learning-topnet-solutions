@@ -113,7 +113,10 @@
     "next": "Next lesson",
     "modules": "Modules",
     "markCompleted": "Mark as completed",
-    "markAsRead": "Mark as read"
+    "markAsRead": "Mark as read",
+    "lockedTitle": "Restricted content",
+    "lockedText": "This lesson belongs to a paid course. Buy it to get access.",
+    "lockedCta": "See the course"
   },
   "quiz": {
     "questionProgress": "Question {current}/{total}",
@@ -124,7 +127,14 @@
     "failedMessage": "Your score: {score}% — minimum required: {passingScore}%.",
     "restart": "Restart",
     "seeResult": "See result",
-    "next": "Next"
+    "next": "Next",
+    "notEnrolled": "Enroll in the course to take this quiz.",
+    "submitError": "Your answers could not be sent. Please try again.",
+    "correctCount": "{correct} right answer(s) out of {total}",
+    "review": "Review",
+    "yourAnswer": "your answer",
+    "previous": "Previous",
+    "submit": "Submit the quiz ({answered}/{total})"
   },
   "video": {
     "notSupported": "Your browser does not support video playback."

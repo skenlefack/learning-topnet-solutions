@@ -17,6 +17,7 @@ import {
   UuidParamNamed,
   MultiLangTextSchema,
   BearerSecurity,
+  isStaffRole,
 } from '@topnet-academy/shared';
 import { invalidateResolvedCache } from '../services/course-resolver';
 
@@ -66,20 +67,25 @@ export async function moduleRoutes(app: FastifyInstance): Promise<void> {
   }, async (request, reply) => {
     validateBody(uuidSchema, request.params.courseId);
 
+    // Staff edit the lessons, so they get their content (text, video, quiz);
+    // learners only get the outline (content goes through access checks)
+    const withContent = isStaffRole((request as any).user?.role);
     const modules = await query(
       `SELECT m.*,
-         json_agg(
-           json_build_object(
+         jsonb_agg(
+           jsonb_build_object(
              'id', l.id, 'title', l.title, 'type', l.type,
              'sortOrder', l.sort_order, 'durationMinutes', l.duration_minutes
-           ) ORDER BY l.sort_order
+           ) || CASE WHEN $2 THEN jsonb_build_object('content', l.content, 'videoUrl', l.video_url)
+                     ELSE '{}'::jsonb END
+           ORDER BY l.sort_order
          ) FILTER (WHERE l.id IS NOT NULL) AS lessons
        FROM academy_core.modules m
        LEFT JOIN academy_core.lessons l ON l.module_id = m.id
        WHERE m.course_id = $1
        GROUP BY m.id
        ORDER BY m.sort_order`,
-      [request.params.courseId],
+      [request.params.courseId, withContent],
     );
 
     return reply.send({ success: true, data: modules });

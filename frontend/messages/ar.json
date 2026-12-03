@@ -113,7 +113,10 @@
     "next": "الدرس التالي",
     "modules": "الوحدات",
     "markCompleted": "وضع علامة مكتمل",
-    "markAsRead": "وضع علامة مقروء"
+    "markAsRead": "وضع علامة مقروء",
+    "lockedTitle": "محتوى محجوز",
+    "lockedText": "هذا الدرس جزء من دورة مدفوعة. اشترِها للوصول إليه.",
+    "lockedCta": "عرض الدورة"
   },
   "quiz": {
     "questionProgress": "السؤال {current}/{total}",
@@ -124,7 +127,14 @@
     "failedMessage": "درجتك: {score}% — الحد الأدنى المطلوب: {passingScore}%.",
     "restart": "إعادة",
     "seeResult": "عرض النتيجة",
-    "next": "التالي"
+    "next": "التالي",
+    "notEnrolled": "سجّل في الدورة لإجراء هذا الاختبار.",
+    "submitError": "تعذّر إرسال إجاباتك. حاول مرة أخرى.",
+    "correctCount": "{correct} إجابة صحيحة من {total}",
+    "review": "التصحيح",
+    "yourAnswer": "إجابتك",
+    "previous": "السابق",
+    "submit": "تأكيد الاختبار ({answered}/{total})"
   },
   "video": {
     "notSupported": "متصفحك لا يدعم تشغيل الفيديو."

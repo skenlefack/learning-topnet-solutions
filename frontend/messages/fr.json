@@ -113,7 +113,10 @@
     "next": "Leçon suivante",
     "modules": "Modules",
     "markCompleted": "Marquer comme terminé",
-    "markAsRead": "Marquer comme lu"
+    "markAsRead": "Marquer comme lu",
+    "lockedTitle": "Contenu réservé",
+    "lockedText": "Cette leçon fait partie d’une formation payante. Achetez-la pour y accéder.",
+    "lockedCta": "Voir la formation"
   },
   "quiz": {
     "questionProgress": "Question {current}/{total}",
@@ -124,7 +127,14 @@
     "failedMessage": "Votre score : {score}% — score minimum requis : {passingScore}%.",
     "restart": "Recommencer",
     "seeResult": "Voir le résultat",
-    "next": "Suivant"
+    "next": "Suivant",
+    "notEnrolled": "Inscrivez-vous au cours pour passer ce quiz.",
+    "submitError": "Impossible d’envoyer vos réponses. Réessayez.",
+    "correctCount": "{correct} bonne(s) réponse(s) sur {total}",
+    "review": "Correction",
+    "yourAnswer": "votre réponse",
+    "previous": "Précédent",
+    "submit": "Valider le quiz ({answered}/{total})"
   },
   "video": {
     "notSupported": "Votre navigateur ne supporte pas la lecture vidéo."

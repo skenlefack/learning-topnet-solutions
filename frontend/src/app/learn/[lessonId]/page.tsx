@@ -24,6 +24,7 @@ import {
   Clock,
   AlertCircle,
   Loader2,
+  Lock,
 } from 'lucide-react';
 import clsx from 'clsx';
 import Link from 'next/link';
@@ -39,12 +40,28 @@ import DocumentViewer from '../_components/DocumentViewer';
 // Types
 // ---------------------------------------------------------------------------
 
+/** Quiz as sent to the player: no right answers, no explanations */
 interface QuizQuestion {
   id: string;
   text: Record<string, string> | string;
-  options: { id: string; text: Record<string, string> | string; isCorrect?: boolean }[];
-  explanation?: Record<string, string> | string;
+  options: { id: string; text: Record<string, string> | string }[];
   timeLimit?: number;
+}
+
+/** Server-side scoring (POST /lessons/:id/quiz/submit) */
+interface QuizResult {
+  score: number;
+  passed: boolean;
+  passingScore: number;
+  correctCount: number;
+  total: number;
+  results: {
+    questionId: string;
+    chosenOptionId: string | null;
+    correct: boolean;
+    correctOptionId: string | null;
+    explanation?: Record<string, string> | string;
+  }[];
 }
 
 // ---------------------------------------------------------------------------
@@ -221,7 +238,25 @@ export default function LessonPlayerPage() {
               </div>
             )}
 
+            {/* Paid course without enrollment: the API sends no content */}
+            {lesson.locked && (
+              <div className="rounded-xl bg-white dark:bg-surface-dark-card border border-[var(--border)] p-8 text-center">
+                <Lock className="w-10 h-10 mx-auto text-brand-navy dark:text-brand-gold mb-3" />
+                <p className="font-semibold text-[var(--text-primary)]">{t_lesson('lockedTitle')}</p>
+                <p className="text-sm text-[var(--text-secondary)] mt-1">{t_lesson('lockedText')}</p>
+                {course && (
+                  <Link
+                    href={`/courses/${course.id}`}
+                    className="inline-flex mt-4 px-5 py-2.5 rounded-lg text-sm font-semibold bg-brand-navy text-white hover:bg-brand-navy-deep dark:bg-brand-gold dark:text-gray-900"
+                  >
+                    {t_lesson('lockedCta')}
+                  </Link>
+                )}
+              </div>
+            )}
+
             {/* Render by type */}
+            {!lesson.locked && (<>
             {lesson.type === 'video' && (
               <VideoPlayer
                 lesson={lesson}
@@ -263,10 +298,8 @@ export default function LessonPlayerPage() {
               <QuizEngine
                 lesson={lesson}
                 lang={language}
-                progress={progress}
-                enrollment={enrollment}
                 token={token!}
-                onComplete={markComplete}
+                onSubmitted={() => mutateCtx()}
               />
             )}
             {lesson.type === 'practical' && (
@@ -285,6 +318,7 @@ export default function LessonPlayerPage() {
                 )}
               </div>
             )}
+            </>)}
 
             {/* Next lesson CTA */}
             {isCompleted && nextId && (
@@ -589,101 +623,66 @@ function TextRenderer({
 }
 
 // ===========================================================================
-// QUIZ ENGINE — one question at a time, timer, immediate feedback, score
+// QUIZ ENGINE — one question at a time, answers scored by the server
+// (the player never receives the right answers), then a full review
 // ===========================================================================
 
 function QuizEngine({
   lesson,
   lang,
-  progress,
-  enrollment,
   token,
-  onComplete,
+  onSubmitted,
 }: {
   lesson: any;
   lang: string;
-  progress: any;
-  enrollment: any;
   token: string;
-  onComplete: () => void;
+  onSubmitted: () => void;
 }) {
   const questions: QuizQuestion[] = lesson.content?.questions ?? [];
-  const passingScore = lesson.content?.passingScore ?? 70;
   const totalTime = lesson.content?.totalTime ?? null; // seconds
   const t_quiz = useTranslations('quiz');
 
   const [current, setCurrent] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [selected, setSelected] = useState<string | null>(null);
-  const [showFeedback, setShowFeedback] = useState(false);
-  const [finished, setFinished] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(totalTime);
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState<QuizResult | null>(null);
+  const [error, setError] = useState('');
 
   const q = questions[current];
+  const isLast = current + 1 >= questions.length;
+  const answeredCount = questions.filter((question) => answers[question.id]).length;
 
-  // Global timer countdown
-  useEffect(() => {
-    if (timeLeft === null || timeLeft <= 0 || finished) return;
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev === null) return null;
-        if (prev <= 1) {
-          clearInterval(timer);
-          setFinished(true);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [timeLeft, finished]);
-
-  // Submit answer for current question
-  const handleAnswer = useCallback((optionId: string) => {
-    if (showFeedback) return;
-    setSelected(optionId);
-    setShowFeedback(true);
-    setAnswers((prev) => ({ ...prev, [q.id]: optionId }));
-  }, [showFeedback, q]);
-
-  // Next question
-  const handleNext = useCallback(() => {
-    setSelected(null);
-    setShowFeedback(false);
-    if (current + 1 >= questions.length) {
-      setFinished(true);
-    } else {
-      setCurrent((c) => c + 1);
+  const submit = useCallback(async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      const res = await learningApi.submitQuiz(token, lesson.id, answers) as any;
+      setResult(res.data);
+      onSubmitted();
+    } catch (err: any) {
+      setError(err.code === 'NOT_ENROLLED' ? t_quiz('notEnrolled') : (err.message || t_quiz('submitError')));
+    } finally {
+      setSubmitting(false);
     }
-  }, [current, questions.length]);
+  }, [submitting, token, lesson.id, answers, onSubmitted, t_quiz]);
 
-  // Score calculation
-  const score = useMemo(() => {
-    if (!finished) return 0;
-    let correct = 0;
-    questions.forEach((q) => {
-      const chosen = answers[q.id];
-      const correctOption = q.options.find((o) => o.isCorrect);
-      if (chosen && correctOption && chosen === correctOption.id) correct++;
-    });
-    return questions.length > 0 ? Math.round((correct / questions.length) * 100) : 0;
-  }, [finished, answers, questions]);
-
-  const passed = score >= passingScore;
-
-  // Mark complete when passed
+  // Global timer: time up submits the answers given so far
   useEffect(() => {
-    if (finished && passed && !progress?.is_completed) {
-      onComplete();
-      // Also persist score
-      learningApi.updateProgress(token, {
-        lessonId: lesson.id,
-        enrollmentId: enrollment?.id,
-        isCompleted: true,
-        score,
-      }).catch(() => {});
-    }
-  }, [finished, passed, progress, onComplete, token, lesson.id, enrollment, score]);
+    if (timeLeft === null || result) return;
+    if (timeLeft <= 0) { submit(); return; }
+    const timer = setTimeout(() => setTimeLeft((prev) => (prev === null ? null : prev - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [timeLeft, result, submit]);
+
+  const restart = () => {
+    setCurrent(0);
+    setAnswers({});
+    setResult(null);
+    setError('');
+    setTimeLeft(totalTime);
+  };
 
   // ---- No questions ----
   if (questions.length === 0) {
@@ -695,50 +694,92 @@ function QuizEngine({
     );
   }
 
-  // ---- Finished / Score screen ----
-  if (finished) {
+  // ---- Result + review ----
+  if (result) {
+    const byId = new Map(result.results.map((r) => [r.questionId, r]));
     return (
-      <div className="rounded-xl bg-white dark:bg-surface-dark-card border border-[var(--border)] p-6 text-center space-y-4">
-        <div
-          className={clsx(
-            'w-20 h-20 rounded-full mx-auto flex items-center justify-center text-2xl font-bold',
-            passed
-              ? 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400'
-              : 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400',
-          )}
-        >
-          {score}%
-        </div>
-        <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-          {passed ? t_quiz('congratulations') : t_quiz('tryAgain')}
-        </h2>
-        <p className="text-sm text-[var(--text-secondary)]">
-          {passed
-            ? t_quiz('passedMessage', { score, passingScore })
-            : t_quiz('failedMessage', { score, passingScore })}
-        </p>
-        {!passed && (
-          <button
-            onClick={() => {
-              setCurrent(0);
-              setAnswers({});
-              setSelected(null);
-              setShowFeedback(false);
-              setFinished(false);
-              setTimeLeft(totalTime);
-            }}
-            className="px-6 py-2 rounded-lg text-sm font-semibold bg-brand-navy text-white hover:bg-brand-navy-deep dark:bg-brand-gold dark:text-gray-900 dark:hover:bg-brand-gold-dark"
+      <div className="space-y-4">
+        <div className="rounded-xl bg-white dark:bg-surface-dark-card border border-[var(--border)] p-6 text-center space-y-3">
+          <div
+            className={clsx(
+              'w-20 h-20 rounded-full mx-auto flex items-center justify-center text-2xl font-bold',
+              result.passed
+                ? 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400'
+                : 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400',
+            )}
           >
-            {t_quiz('restart')}
-          </button>
-        )}
+            {result.score}%
+          </div>
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+            {result.passed ? t_quiz('congratulations') : t_quiz('tryAgain')}
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)]">
+            {result.passed
+              ? t_quiz('passedMessage', { score: result.score, passingScore: result.passingScore })
+              : t_quiz('failedMessage', { score: result.score, passingScore: result.passingScore })}
+          </p>
+          <p className="text-xs text-[var(--text-secondary)]">
+            {t_quiz('correctCount', { correct: result.correctCount, total: result.total })}
+          </p>
+          {!result.passed && (
+            <button
+              onClick={restart}
+              className="px-6 py-2 rounded-lg text-sm font-semibold bg-brand-navy text-white hover:bg-brand-navy-deep dark:bg-brand-gold dark:text-gray-900 dark:hover:bg-brand-gold-dark"
+            >
+              {t_quiz('restart')}
+            </button>
+          )}
+        </div>
+
+        <div className="rounded-xl bg-white dark:bg-surface-dark-card border border-[var(--border)] divide-y divide-[var(--border)]">
+          <h3 className="px-5 py-3 text-sm font-semibold text-[var(--text-primary)]">{t_quiz('review')}</h3>
+          {questions.map((question, i) => {
+            const r = byId.get(question.id);
+            return (
+              <div key={question.id} className="px-5 py-4 space-y-2">
+                <p className="text-sm font-medium text-[var(--text-primary)] flex items-start gap-2">
+                  <span className={clsx(
+                    'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white',
+                    r?.correct ? 'bg-green-500' : 'bg-red-500',
+                  )}>
+                    {r?.correct ? '✓' : '✗'}
+                  </span>
+                  <span>{i + 1}. {t(question.text, lang)}</span>
+                </p>
+                <ul className="space-y-1 ps-7">
+                  {question.options.map((opt) => {
+                    const isRight = r?.correctOptionId === opt.id;
+                    const isChosen = r?.chosenOptionId === opt.id;
+                    return (
+                      <li
+                        key={opt.id}
+                        className={clsx(
+                          'text-sm px-3 py-1.5 rounded-lg',
+                          isRight && 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400 font-medium',
+                          isChosen && !isRight && 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400 line-through',
+                          !isRight && !isChosen && 'text-[var(--text-secondary)]',
+                        )}
+                      >
+                        {t(opt.text, lang)}
+                        {isChosen && <span className="ms-2 text-[11px] font-normal opacity-80">({t_quiz('yourAnswer')})</span>}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {r?.explanation && (
+                  <p className="ms-7 p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-xs text-blue-700 dark:text-blue-300">
+                    {t(r.explanation as any, lang)}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
     );
   }
 
   // ---- Question display ----
-  const correctOption = q.options.find((o) => o.isCorrect);
-
   return (
     <div className="rounded-xl bg-white dark:bg-surface-dark-card border border-[var(--border)] overflow-hidden">
       {/* Progress + Timer bar */}
@@ -747,75 +788,61 @@ function QuizEngine({
           {t_quiz('questionProgress', { current: current + 1, total: questions.length })}
         </span>
         <div className="flex items-center gap-3">
-          {/* Progress dots */}
           <div className="flex gap-1">
-            {questions.map((_, i) => (
-              <div
-                key={i}
+            {questions.map((question, i) => (
+              <button
+                key={question.id}
+                type="button"
+                onClick={() => setCurrent(i)}
+                aria-label={t_quiz('questionProgress', { current: i + 1, total: questions.length })}
                 className={clsx(
-                  'w-1.5 h-1.5 rounded-full',
-                  i < current ? 'bg-brand-navy dark:bg-brand-gold' :
-                  i === current ? 'bg-brand-navy dark:bg-brand-gold scale-125' :
-                  'bg-gray-200 dark:bg-gray-700',
+                  'w-2 h-2 rounded-full transition-transform',
+                  i === current ? 'bg-brand-navy dark:bg-brand-gold scale-125'
+                    : answers[question.id] ? 'bg-brand-navy/50 dark:bg-brand-gold/50'
+                    : 'bg-gray-200 dark:bg-gray-700',
                 )}
               />
             ))}
           </div>
-          {/* Timer */}
           {timeLeft !== null && (
             <span className={clsx(
               'flex items-center gap-1 text-xs font-mono font-medium',
               timeLeft < 30 ? 'text-red-500' : 'text-[var(--text-secondary)]',
             )}>
               <Clock className="w-3 h-3" />
-              {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}
+              {Math.floor(Math.max(0, timeLeft) / 60)}:{String(Math.max(0, timeLeft) % 60).padStart(2, '0')}
             </span>
           )}
         </div>
       </div>
 
-      {/* Question */}
       <div className="p-5 lg:p-6 space-y-4">
         <h3 className="text-base font-semibold text-[var(--text-primary)]">
           {t(q.text, lang)}
         </h3>
 
-        {/* Options */}
-        <div className="space-y-2">
+        <div className="space-y-2" role="radiogroup">
           {q.options.map((opt) => {
-            const isChosen = selected === opt.id;
-            const isCorrectOpt = opt.isCorrect;
-            const showCorrect = showFeedback && isCorrectOpt;
-            const showWrong = showFeedback && isChosen && !isCorrectOpt;
-
+            const isChosen = answers[q.id] === opt.id;
             return (
               <button
                 key={opt.id}
-                onClick={() => handleAnswer(opt.id)}
-                disabled={showFeedback}
+                role="radio"
+                aria-checked={isChosen}
+                onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: opt.id }))}
                 className={clsx(
                   'w-full text-left px-4 py-3 rounded-xl border text-sm font-medium transition-all',
-                  !showFeedback && 'hover:border-brand-navy/30 dark:hover:border-brand-gold/30 hover:bg-brand-navy/5 dark:hover:bg-brand-gold/5',
-                  showCorrect && 'border-green-400 bg-green-50 text-green-700 dark:border-green-500/50 dark:bg-green-900/20 dark:text-green-400',
-                  showWrong && 'border-red-400 bg-red-50 text-red-700 dark:border-red-500/50 dark:bg-red-900/20 dark:text-red-400',
-                  !showFeedback && isChosen && 'border-brand-navy dark:border-brand-gold',
-                  !showCorrect && !showWrong && 'border-[var(--border)] text-[var(--text-primary)]',
-                  showFeedback && !showCorrect && !showWrong && 'opacity-50',
+                  isChosen
+                    ? 'border-brand-navy bg-brand-navy/5 dark:border-brand-gold dark:bg-brand-gold/10 text-[var(--text-primary)]'
+                    : 'border-[var(--border)] text-[var(--text-primary)] hover:border-brand-navy/30 dark:hover:border-brand-gold/30 hover:bg-brand-navy/5 dark:hover:bg-brand-gold/5',
                 )}
               >
                 <div className="flex items-center gap-3">
                   <div className={clsx(
                     'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
-                    showCorrect ? 'border-green-500 bg-green-500' :
-                    showWrong ? 'border-red-500 bg-red-500' :
-                    isChosen ? 'border-brand-navy dark:border-brand-gold' :
-                    'border-gray-300 dark:border-gray-600',
+                    isChosen ? 'border-brand-navy dark:border-brand-gold' : 'border-gray-300 dark:border-gray-600',
                   )}>
-                    {(showCorrect || showWrong) && (
-                      <span className="text-white text-[10px] font-bold">
-                        {showCorrect ? '✓' : '✗'}
-                      </span>
-                    )}
+                    {isChosen && <span className="w-2.5 h-2.5 rounded-full bg-brand-navy dark:bg-brand-gold" />}
                   </div>
                   {t(opt.text, lang)}
                 </div>
@@ -824,33 +851,37 @@ function QuizEngine({
           })}
         </div>
 
-        {/* Explanation after feedback */}
-        {showFeedback && q.explanation && (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="p-4 rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/40 text-sm text-blue-700 dark:text-blue-300"
-          >
-            {t(q.explanation, lang)}
-          </motion.div>
+        {error && (
+          <p role="alert" className="p-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-sm text-red-700 dark:text-red-400">{error}</p>
         )}
 
-        {/* Next button */}
-        {showFeedback && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex justify-end"
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <button
+            onClick={() => setCurrent((c) => Math.max(0, c - 1))}
+            disabled={current === 0}
+            className="px-4 py-2 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-30"
           >
+            {t_quiz('previous')}
+          </button>
+          {isLast ? (
             <button
-              onClick={handleNext}
+              onClick={submit}
+              disabled={submitting || answeredCount === 0}
+              className="flex items-center gap-1.5 px-5 py-2 rounded-lg text-sm font-semibold bg-[#00B341] text-white hover:bg-[#009936] disabled:opacity-50 transition-colors"
+            >
+              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+              {t_quiz('submit', { answered: answeredCount, total: questions.length })}
+            </button>
+          ) : (
+            <button
+              onClick={() => setCurrent((c) => c + 1)}
               className="flex items-center gap-1.5 px-5 py-2 rounded-lg text-sm font-semibold bg-brand-navy text-white hover:bg-brand-navy-deep dark:bg-brand-gold dark:text-gray-900 dark:hover:bg-brand-gold-dark transition-colors"
             >
-              {current + 1 >= questions.length ? t_quiz('seeResult') : t_quiz('next')}
+              {t_quiz('next')}
               <ChevronRight className="w-4 h-4" />
             </button>
-          </motion.div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

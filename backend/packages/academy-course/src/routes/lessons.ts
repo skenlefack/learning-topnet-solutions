@@ -20,6 +20,9 @@ import {
   UuidParamNamed,
   MultiLangTextSchema,
   BearerSecurity,
+  isStaffRole,
+  canReadCourseContent,
+  lessonForViewer,
 } from '@topnet-academy/shared';
 import { uploadFile, BUCKETS } from '../services/minio';
 import { invalidateResolvedCache } from '../services/course-resolver';
@@ -134,14 +137,30 @@ export async function lessonRoutes(app: FastifyInstance): Promise<void> {
   }, async (request, reply) => {
     validateBody(uuidSchema, request.params.id);
 
-    const lesson = await queryOne(
-      'SELECT * FROM academy_core.lessons WHERE id = $1',
+    const lesson = await queryOne<any>(
+      `SELECT l.*, c.id AS course_id, c.is_paid AS course_is_paid, c.created_by AS course_created_by
+       FROM academy_core.lessons l
+       JOIN academy_core.modules m ON m.id = l.module_id
+       JOIN academy_core.courses c ON c.id = m.course_id
+       WHERE l.id = $1`,
       [request.params.id],
     );
     if (!lesson) {
       return reply.code(404).send({ success: false, error: 'Lesson not found' });
     }
-    return reply.send({ success: true, data: lesson });
+
+    const { course_is_paid, course_created_by, ...row } = lesson;
+    const user = (request as any).user;
+    const staff = isStaffRole(user.role);
+    const enrolled = !staff && !!(await queryOne(
+      `SELECT 1 FROM academy_core.enrollments
+       WHERE user_id = $1 AND course_id = $2 AND status IN ('active', 'paused', 'completed')`,
+      [user.sub, lesson.course_id],
+    ));
+    const canRead = canReadCourseContent({
+      userId: user.sub, role: user.role, course: { is_paid: course_is_paid, created_by: course_created_by }, enrolled,
+    });
+    return reply.send({ success: true, data: lessonForViewer(row, { canRead, staff }) });
   });
 
   // =========================================================================

@@ -4,6 +4,8 @@
 // POST /progress                 — update lesson progress (standard)
 // POST /progress/video-heartbeat — high-frequency video position (Redis buffer)
 // GET  /progress/resume/:lessonId — last video playback position
+// GET  /lessons/:lessonId/context — lesson player data (content gated)
+// POST /lessons/:lessonId/quiz/submit — server-side quiz scoring
 // ============================================================================
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
@@ -11,6 +13,7 @@ import {
   query, queryOne, publishEvent, TOPICS,
   getRedis, validateBody, uuidSchema,
   UuidParamNamed, BearerSecurity,
+  isStaffRole, canReadCourseContent, lessonForViewer, scoreQuiz,
 } from '@topnet-academy/shared';
 import { recalculateProgress, updateStreak } from '../services/progression-engine';
 
@@ -26,6 +29,14 @@ const progressBodySchema = z.object({
   isCompleted: z.boolean().optional(),
   score: z.number().min(0).max(100).optional(),
 });
+
+const quizSubmitSchema = z.object({
+  // { questionId: chosen optionId }
+  answers: z.record(z.string().max(100)),
+});
+
+/** Enrollments that give access to a course's content */
+const ACCESS_STATUSES = ['active', 'paused', 'completed'];
 
 const heartbeatBodySchema = z.object({
   lessonId: uuidSchema,
@@ -101,6 +112,23 @@ export default async function progressRoutes(app: FastifyInstance) {
     },
     async (req: FastifyRequest, reply: FastifyReply) => {
       const body = validateBody(progressBodySchema, req.body);
+
+      const target = await queryOne<{ type: string }>(
+        `SELECT l.type
+         FROM academy_core.enrollments e
+         JOIN academy_core.modules m ON m.course_id = e.course_id
+         JOIN academy_core.lessons l ON l.module_id = m.id
+         WHERE e.id = $1 AND e.user_id = $2 AND l.id = $3`,
+        [body.enrollmentId, req.user.sub, body.lessonId],
+      );
+      if (!target) {
+        return reply.code(404).send({ success: false, error: 'Enrollment or lesson not found' });
+      }
+      // A quiz is completed (and scored) only by POST /lessons/:id/quiz/submit
+      if (target.type === 'quiz') {
+        body.isCompleted = undefined;
+        body.score = undefined;
+      }
 
       const progress = await queryOne(`
         INSERT INTO academy_core.progress_tracking
@@ -320,10 +348,96 @@ export default async function progressRoutes(app: FastifyInstance) {
       const prev = idx > 0 ? allLessons[idx - 1].id : null;
       const next = idx < allLessons.length - 1 ? allLessons[idx + 1].id : null;
 
+      const staff = isStaffRole(req.user.role);
+      const canRead = !!course && canReadCourseContent({
+        userId,
+        role: req.user.role,
+        course,
+        enrolled: !!enrollment && ACCESS_STATUSES.includes(enrollment.status),
+      });
+
       return reply.send({
         success: true,
-        data: { lesson, module: mod, course, enrollment, progress, prev, next },
+        data: { lesson: lessonForViewer(lesson, { canRead, staff }), module: mod, course, enrollment, progress, prev, next },
       });
+    },
+  );
+
+  // -------------------------------------------------------------------------
+  // POST /lessons/:lessonId/quiz/submit
+  // Scores the answers on the server (the player never receives the right
+  // answers), keeps the best score and completes the lesson once passed.
+  // -------------------------------------------------------------------------
+  app.post<{ Params: { lessonId: string } }>(
+    '/lessons/:lessonId/quiz/submit',
+    {
+      preHandler: [app.authenticate],
+      schema: {
+        summary: 'Submit quiz answers (server-side scoring)',
+        tags: ['Progress'],
+        security: BearerSecurity,
+        params: UuidParamNamed('lessonId'),
+      },
+    },
+    async (req, reply) => {
+      const { answers } = validateBody(quizSubmitSchema, req.body);
+      const userId = req.user.sub;
+
+      const lesson = await queryOne<any>(
+        `SELECT l.id, l.type, l.content, m.course_id
+         FROM academy_core.lessons l
+         JOIN academy_core.modules m ON m.id = l.module_id
+         WHERE l.id = $1`,
+        [req.params.lessonId],
+      );
+      if (!lesson || lesson.type !== 'quiz') {
+        return reply.code(404).send({ success: false, error: 'Quiz not found' });
+      }
+
+      const enrollment = await queryOne<any>(
+        `SELECT id FROM academy_core.enrollments
+         WHERE user_id = $1 AND course_id = $2 AND status = ANY($3)`,
+        [userId, lesson.course_id, ACCESS_STATUSES],
+      );
+      if (!enrollment) {
+        return reply.code(403).send({ success: false, error: 'Enroll in the course to take this quiz', code: 'NOT_ENROLLED' });
+      }
+
+      const result = scoreQuiz(lesson.content, answers);
+
+      // Best score is kept; once passed, the lesson stays completed
+      const before = await queryOne<{ is_completed: boolean }>(
+        `SELECT is_completed FROM academy_core.progress_tracking WHERE user_id = $1 AND lesson_id = $2`,
+        [userId, lesson.id],
+      );
+      const progress = await queryOne(`
+        INSERT INTO academy_core.progress_tracking
+          (user_id, lesson_id, enrollment_id, is_completed, score, attempts, completed_at)
+        VALUES ($1, $2, $3, $4, $5, 1, CASE WHEN $4 THEN NOW() END)
+        ON CONFLICT (user_id, lesson_id) DO UPDATE SET
+          is_completed = progress_tracking.is_completed OR $4,
+          score        = GREATEST(COALESCE(progress_tracking.score, 0), $5),
+          attempts     = progress_tracking.attempts + 1,
+          completed_at = CASE
+            WHEN $4 AND progress_tracking.completed_at IS NULL
+            THEN NOW() ELSE progress_tracking.completed_at END,
+          updated_at   = NOW()
+        RETURNING *
+      `, [userId, lesson.id, enrollment.id, result.passed, result.score]);
+
+      await publishEvent(TOPICS.PROGRESS_UPDATED, progress, req.user.tenantId, userId);
+      if (result.passed && !before?.is_completed) {
+        await publishEvent(
+          TOPICS.LESSON_COMPLETED,
+          { lessonId: lesson.id, enrollmentId: enrollment.id, userId },
+          req.user.tenantId,
+          userId,
+        );
+        await recalculateProgress(enrollment.id);
+      }
+      await updateStreak(userId);
+
+      return reply.send({ success: true, data: result });
     },
   );
 }

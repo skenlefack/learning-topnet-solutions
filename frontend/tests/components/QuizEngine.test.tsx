@@ -1,6 +1,6 @@
 // ============================================================================
 // Topnet Solutions Academy — Component Test: QuizEngine
-// Question navigation, answer selection, scoring, timer, edge cases
+// Question navigation, answer selection, server-side scoring and review
 // ============================================================================
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
@@ -89,6 +89,7 @@ vi.mock('@/lib/api', () => ({
   },
   learningApi: {
     updateProgress: vi.fn().mockResolvedValue({ success: true }),
+    submitQuiz: vi.fn(),
     videoHeartbeat: vi.fn().mockResolvedValue({ success: true }),
     videoResume: vi.fn().mockResolvedValue({ data: { position: 0 } }),
   },
@@ -170,6 +171,22 @@ vi.mock('@/lib/utils', () => ({
 
 // Now import the page component
 import LessonPlayerPage from '@/app/learn/[lessonId]/page';
+import { learningApi } from '@/lib/api';
+
+/** Server answer for a submission: right answers are q1-b and q2-b */
+function serverResult(answers: Record<string, string>) {
+  const right: Record<string, string> = { q1: 'q1-b', q2: 'q2-b' };
+  const results = Object.keys(right).map((questionId) => ({
+    questionId,
+    chosenOptionId: answers[questionId] ?? null,
+    correct: answers[questionId] === right[questionId],
+    correctOptionId: right[questionId],
+    ...(questionId === 'q1' ? { explanation: { fr: 'ARIS 3.0 est la version actuelle.' } } : {}),
+  }));
+  const correctCount = results.filter((r) => r.correct).length;
+  const score = Math.round((correctCount / 2) * 100);
+  return { data: { score, passed: score >= 70, passingScore: 70, correctCount, total: 2, results } };
+}
 
 describe('QuizEngine', () => {
   beforeEach(() => {
@@ -202,207 +219,99 @@ describe('QuizEngine', () => {
     });
   });
 
-  it('selects an answer and shows feedback', async () => {
+  it('selects an answer without revealing the correction', async () => {
     render(<LessonPlayerPage />);
+    await waitFor(() => expect(screen.getByText('ARIS 3.0')).toBeInTheDocument());
 
-    await waitFor(() => {
-      expect(screen.getByText('ARIS 3.0')).toBeInTheDocument();
-    });
-
-    // Click the correct answer
-    fireEvent.click(screen.getByText('ARIS 3.0'));
-
-    // Feedback should appear (explanation)
-    await waitFor(() => {
-      expect(screen.getByText(/ARIS 3.0 est la version actuelle/)).toBeInTheDocument();
-    });
-  });
-
-  it('shows "Suivant" button after answering', async () => {
-    render(<LessonPlayerPage />);
-
-    await waitFor(() => {
-      expect(screen.getByText('ARIS 3.0')).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByText('ARIS 3.0'));
-
-    await waitFor(() => {
-      expect(screen.getByText('Suivant')).toBeInTheDocument();
-    });
-  });
-
-  it('navigates to next question on "Suivant" click', async () => {
-    render(<LessonPlayerPage />);
-
-    await waitFor(() => {
-      expect(screen.getByText('ARIS 3.0')).toBeInTheDocument();
-    });
-
-    // Answer Q1
-    fireEvent.click(screen.getByText('ARIS 3.0'));
-
-    await waitFor(() => {
-      expect(screen.getByText('Suivant')).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByText('Suivant'));
-
-    // Should show Q2
-    await waitFor(() => {
-      expect(screen.getByText('Question 2/2')).toBeInTheDocument();
-    });
-  });
-
-  it('shows "Voir le résultat" on last question', async () => {
-    render(<LessonPlayerPage />);
-
-    // Answer Q1
-    await waitFor(() => {
-      expect(screen.getByText('ARIS 3.0')).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByText('ARIS 3.0'));
-    await waitFor(() => {
-      expect(screen.getByText('Suivant')).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByText('Suivant'));
-
-    // Answer Q2
-    await waitFor(() => {
-      expect(screen.getByText('55')).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByText('55'));
-
-    // Last question should show "Voir le résultat"
-    await waitFor(() => {
-      expect(screen.getByText('Voir le résultat')).toBeInTheDocument();
-    });
-  });
-
-  it('shows score screen after completing all questions', async () => {
-    render(<LessonPlayerPage />);
-
-    // Answer Q1 correctly
-    await waitFor(() => {
-      expect(screen.getByText('ARIS 3.0')).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByText('ARIS 3.0'));
-    await waitFor(() => {
-      expect(screen.getByText('Suivant')).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByText('Suivant'));
-
-    // Answer Q2 correctly
-    await waitFor(() => {
-      expect(screen.getByText('55')).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByText('55'));
-    await waitFor(() => {
-      expect(screen.getByText('Voir le résultat')).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByText('Voir le résultat'));
-
-    // Score screen
-    await waitFor(() => {
-      expect(screen.getByText('100%')).toBeInTheDocument();
-      expect(screen.getByText(/Félicitations/)).toBeInTheDocument();
-    });
-  });
-
-  it('shows failing score when answers are wrong', async () => {
-    render(<LessonPlayerPage />);
-
-    // Answer Q1 incorrectly
-    await waitFor(() => {
-      expect(screen.getByText('ARIS 1.0')).toBeInTheDocument();
-    });
     fireEvent.click(screen.getByText('ARIS 1.0'));
-    await waitFor(() => {
-      expect(screen.getByText('Suivant')).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByText('Suivant'));
 
-    // Answer Q2 incorrectly
-    await waitFor(() => {
-      expect(screen.getByText('10')).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByText('10'));
-    await waitFor(() => {
-      expect(screen.getByText('Voir le résultat')).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByText('Voir le résultat'));
-
-    // Should show fail screen with retry
-    await waitFor(() => {
-      expect(screen.getByText('0%')).toBeInTheDocument();
-      expect(screen.getByText(/Essayez encore/)).toBeInTheDocument();
-      expect(screen.getByText('Recommencer')).toBeInTheDocument();
-    });
+    expect(screen.getByRole('radio', { name: /ARIS 1.0/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByText('ARIS 3.0 est la version actuelle.')).not.toBeInTheDocument();
   });
 
-  it('allows retry after failing', async () => {
+  it('lets the learner change an answer', async () => {
     render(<LessonPlayerPage />);
+    await waitFor(() => expect(screen.getByText('ARIS 1.0')).toBeInTheDocument());
 
-    // Answer Q1 wrong
-    await waitFor(() => {
-      expect(screen.getByText('ARIS 1.0')).toBeInTheDocument();
-    });
     fireEvent.click(screen.getByText('ARIS 1.0'));
-    await waitFor(() => {
-      expect(screen.getByText('Suivant')).toBeInTheDocument();
-    });
+    fireEvent.click(screen.getByText('ARIS 3.0'));
+
+    expect(screen.getByRole('radio', { name: /ARIS 3.0/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /ARIS 1.0/ })).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('navigates between questions with "Suivant" and "Précédent"', async () => {
+    render(<LessonPlayerPage />);
+    await waitFor(() => expect(screen.getByText('Question 1/2')).toBeInTheDocument());
+
     fireEvent.click(screen.getByText('Suivant'));
+    expect(screen.getByText('Question 2/2')).toBeInTheDocument();
+    expect(screen.getByText(/Combien de pays/)).toBeInTheDocument();
 
-    // Answer Q2 wrong
-    await waitFor(() => {
-      expect(screen.getByText('10')).toBeInTheDocument();
-    });
+    fireEvent.click(screen.getByText('Précédent'));
+    expect(screen.getByText('Question 1/2')).toBeInTheDocument();
+  });
+
+  it('offers to submit on the last question, once something is answered', async () => {
+    render(<LessonPlayerPage />);
+    await waitFor(() => expect(screen.getByText('Suivant')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText('Suivant'));
+    expect(screen.getByText('Valider le quiz (0/2)')).toBeDisabled();
+
+    fireEvent.click(screen.getByText('55'));
+    expect(screen.getByText('Valider le quiz (1/2)')).not.toBeDisabled();
+  });
+
+  it('sends the answers to the server and shows its score and correction', async () => {
+    vi.mocked(learningApi.submitQuiz).mockImplementation(async (_t, _id, answers) => serverResult(answers));
+    render(<LessonPlayerPage />);
+    await waitFor(() => expect(screen.getByText('ARIS 3.0')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText('ARIS 3.0'));
+    fireEvent.click(screen.getByText('Suivant'));
+    fireEvent.click(screen.getByText('55'));
+    await act(async () => { fireEvent.click(screen.getByText('Valider le quiz (2/2)')); });
+
+    expect(learningApi.submitQuiz).toHaveBeenCalledWith('mock-token', 'lesson-003', { q1: 'q1-b', q2: 'q2-b' });
+    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(screen.getByText('Félicitations !')).toBeInTheDocument();
+    expect(screen.getByText('ARIS 3.0 est la version actuelle.')).toBeInTheDocument();
+  });
+
+  it('shows a failing score and lets the learner retry', async () => {
+    vi.mocked(learningApi.submitQuiz).mockImplementation(async (_t, _id, answers) => serverResult(answers));
+    render(<LessonPlayerPage />);
+    await waitFor(() => expect(screen.getByText('ARIS 1.0')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText('ARIS 1.0'));
+    fireEvent.click(screen.getByText('Suivant'));
     fireEvent.click(screen.getByText('10'));
-    await waitFor(() => {
-      expect(screen.getByText('Voir le résultat')).toBeInTheDocument();
-    });
-    fireEvent.click(screen.getByText('Voir le résultat'));
+    await act(async () => { fireEvent.click(screen.getByText('Valider le quiz (2/2)')); });
 
-    // Click retry
-    await waitFor(() => {
-      expect(screen.getByText('Recommencer')).toBeInTheDocument();
-    });
+    expect(screen.getByText('0%')).toBeInTheDocument();
+    expect(screen.getByText('Essayez encore')).toBeInTheDocument();
+
     fireEvent.click(screen.getByText('Recommencer'));
-
-    // Should go back to Q1
-    await waitFor(() => {
-      expect(screen.getByText('Question 1/2')).toBeInTheDocument();
-    });
+    expect(screen.getByText('Question 1/2')).toBeInTheDocument();
   });
 
-  it('disables options after selecting an answer', async () => {
+  it('explains when the learner must enroll first', async () => {
+    vi.mocked(learningApi.submitQuiz).mockRejectedValue(Object.assign(new Error('x'), { code: 'NOT_ENROLLED' }));
     render(<LessonPlayerPage />);
+    await waitFor(() => expect(screen.getByText('ARIS 1.0')).toBeInTheDocument());
 
-    await waitFor(() => {
-      expect(screen.getByText('ARIS 3.0')).toBeInTheDocument();
-    });
+    fireEvent.click(screen.getByText('ARIS 1.0'));
+    fireEvent.click(screen.getByText('Suivant'));
+    await act(async () => { fireEvent.click(screen.getByText('Valider le quiz (1/2)')); });
 
-    // Select an answer
-    fireEvent.click(screen.getByText('ARIS 3.0'));
-
-    // Other options should be disabled (cannot click again)
-    const buttons = screen.getAllByRole('button').filter(
-      (b) => b.textContent?.includes('ARIS 1.0'),
-    );
-    if (buttons.length > 0) {
-      expect(buttons[0]).toBeDisabled();
-    }
+    expect(screen.getByRole('alert')).toHaveTextContent('Inscrivez-vous au cours pour passer ce quiz.');
   });
 
-  it('renders progress dots for questions', async () => {
-    const { container } = render(<LessonPlayerPage />);
+  it('renders one progress dot per question', async () => {
+    render(<LessonPlayerPage />);
+    await waitFor(() => expect(screen.getByText('Question 1/2')).toBeInTheDocument());
 
-    await waitFor(() => {
-      expect(screen.getByText('Question 1/2')).toBeInTheDocument();
-    });
-
-    // Should have progress dots
-    const dots = container.querySelectorAll('[class*="rounded-full"][class*="w-1"]');
-    expect(dots.length).toBe(2);
+    expect(screen.getAllByRole('button', { name: /^Question \d\/2$/ })).toHaveLength(2);
   });
 });
