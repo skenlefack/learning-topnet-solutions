@@ -19,6 +19,7 @@ import { courseApi, categoryApi, commerceApi } from '@/lib/api';
 import MultiLangInput from './MultiLangInput';
 import dynamic from 'next/dynamic';
 import FileUpload from './FileUpload';
+import LessonQuizEditor, { LessonQuiz, toLessonQuiz, quizProblems, cleanLessonQuiz } from './LessonQuizEditor';
 
 const RichTextEditor = dynamic(() => import('./RichTextEditor'), { ssr: false });
 
@@ -39,6 +40,8 @@ interface LessonDraft {
   title: MultiLangText;
   type: 'video' | 'text' | 'quiz' | 'practical' | 'document';
   content?: string;
+  /** Questions of a quiz lesson */
+  quiz?: LessonQuiz;
   videoUrl?: string;
   durationMinutes?: number;
   sortOrder: number;
@@ -222,7 +225,8 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                   id: l.id,
                   title: l.title || {},
                   type: l.type || 'text',
-                  content: typeof l.content === 'object' ? (l.content?.text || l.content?.body || '') : (l.content || ''),
+                  content: typeof l.content === 'object' ? (l.content?.text || l.content?.body || l.content?.description || '') : (l.content || ''),
+                  quiz: l.type === 'quiz' ? toLessonQuiz(l.content) : undefined,
                   videoUrl: l.video_url || l.videoUrl || '',
                   durationMinutes: l.durationMinutes || l.duration_minutes,
                   sortOrder: l.sortOrder ?? l.sort_order ?? li,
@@ -243,7 +247,8 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
               id: l.id,
               title: l.title || {},
               type: l.type || 'text',
-              content: typeof l.content === 'object' ? (l.content?.text || '') : (l.content || ''),
+              content: typeof l.content === 'object' ? (l.content?.text || l.content?.body || l.content?.description || '') : (l.content || ''),
+              quiz: l.type === 'quiz' ? toLessonQuiz(l.content) : undefined,
               videoUrl: l.video_url || l.videoUrl || '',
               durationMinutes: l.durationMinutes || l.duration_minutes,
               sortOrder: l.sortOrder ?? l.sort_order ?? li,
@@ -454,6 +459,22 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
 
   const handleSave = useCallback(async () => {
     if (!token) return;
+
+    // A quiz lesson needs complete questions (text, 2+ answers, one right answer)
+    for (const mod of modules) {
+      for (const lesson of mod.lessons) {
+        if (lesson.type !== 'quiz') continue;
+        const problems = quizProblems(lesson.quiz);
+        if (problems.length) {
+          const name = lesson.title.fr || t('quiz.untitled');
+          toast.error(problems[0] === 'empty'
+            ? t('quiz.errorEmpty', { lesson: name })
+            : t('quiz.errorIncomplete', { lesson: name, questions: problems.join(', ') }));
+          return;
+        }
+      }
+    }
+
     setSaving(true);
 
     try {
@@ -469,11 +490,14 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
         const moduleId = mod.id;
         if (moduleId) {
           for (const lesson of mod.lessons) {
+            // body: what the learner page reads for text and practical lessons
             const contentPayload = lesson.type === 'text'
               ? { body: lesson.content || '' }
               : lesson.type === 'document'
                 ? undefined
-                : lesson.content ? { text: lesson.content } : undefined;
+                : lesson.type === 'quiz'
+                  ? cleanLessonQuiz(lesson.quiz ?? toLessonQuiz(null))
+                  : lesson.content ? { body: lesson.content } : undefined;
 
             const lessonBody: any = {
               title: lesson.title,
@@ -1067,6 +1091,12 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                                 />
                               )}
 
+                              {lesson.type === 'quiz' && (
+                                <LessonQuizEditor
+                                  value={lesson.quiz ?? toLessonQuiz(null)}
+                                  onChange={quiz => updateLesson(activeModuleIdx, li, { quiz })}
+                                />
+                              )}
                               {lesson.type === 'practical' && (
                                 <div>
                                   <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">{t('content')}</label>
