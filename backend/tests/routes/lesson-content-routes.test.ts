@@ -17,6 +17,7 @@ const QUIZ = {
   questions: [
     { id: 'q1', text: { fr: 'Q1' }, explanation: { fr: 'car' }, options: [{ id: 'a', text: { fr: 'A' }, isCorrect: true }, { id: 'b', text: { fr: 'B' } }] },
     { id: 'q2', text: { fr: 'Q2' }, options: [{ id: 'c', text: { fr: 'C' } }, { id: 'd', text: { fr: 'D' }, isCorrect: true }] },
+    { id: 'q3', text: { fr: 'Q3' }, options: [{ id: 'e', text: { fr: 'E' }, isCorrect: true }, { id: 'f', text: { fr: 'F' }, isCorrect: true }, { id: 'g', text: { fr: 'G' } }] },
   ],
 };
 
@@ -94,9 +95,11 @@ describe('Lesson content and quiz routes', () => {
 
     it('hides the quiz answers from an enrolled learner', async () => {
       const lesson = (await context()).json().data.lesson;
-      expect(lesson.content.questions).toHaveLength(2);
+      expect(lesson.content.questions).toHaveLength(3);
       expect(JSON.stringify(lesson.content)).not.toContain('isCorrect');
       expect(lesson.content.questions[0].explanation).toBeUndefined();
+      // Several right answers: the player shows checkboxes
+      expect(lesson.content.questions.map((q: any) => q.multiple)).toEqual([undefined, undefined, true]);
     });
 
     it('gives no content of a paid course without enrollment', async () => {
@@ -126,14 +129,21 @@ describe('Lesson content and quiz routes', () => {
     });
 
     it('scores on the server and completes the lesson when passed', async () => {
-      const res = await submit({ q1: 'a', q2: 'c' });
+      const res = await submit({ q1: 'a', q2: 'c', q3: ['f', 'e'] });
       expect(res.statusCode).toBe(200);
-      expect(res.json().data).toMatchObject({ score: 50, passed: true, correctCount: 1, total: 2 });
-      expect(res.json().data.results[1]).toMatchObject({ questionId: 'q2', correct: false, correctOptionId: 'd' });
+      expect(res.json().data).toMatchObject({ score: 67, passed: true, correctCount: 2, total: 3 });
+      expect(res.json().data.results[1]).toMatchObject({ questionId: 'q2', correct: false, correctOptionIds: ['d'] });
+      expect(res.json().data.results[2]).toMatchObject({ questionId: 'q3', correct: true, chosenOptionIds: ['f', 'e'] });
 
       const insert = statements.find((st) => /INSERT INTO academy_core\.progress_tracking/.test(st.sql));
-      expect(insert?.params).toEqual(['usr-1', LESSON_ID, ENROLLMENT_ID, true, 50]);
+      expect(insert?.params).toEqual(['usr-1', LESSON_ID, ENROLLMENT_ID, true, 67]);
       expect(recalculateProgress).toHaveBeenCalledWith(ENROLLMENT_ID);
+    });
+
+    it('counts a multiple-answer question wrong unless exactly its right answers are chosen', async () => {
+      const res = await submit({ q1: 'b', q2: 'c', q3: ['e'] });
+      expect(res.json().data.results[2]).toMatchObject({ correct: false, correctOptionIds: ['e', 'f'] });
+      expect((await submit({ q3: ['e', 'f', 'g'] })).json().data.results[2].correct).toBe(false);
     });
 
     it('records a failed attempt without completing the lesson', async () => {

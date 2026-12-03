@@ -59,7 +59,7 @@ export interface ImportedCourse {
 export type ImportIssueCode =
   | 'noTitle' | 'noSlug' | 'badSlug' | 'badLevel' | 'badPrice' | 'badNumber' | 'unknownSection'
   | 'noModules' | 'emptyModule' | 'lessonOutsideModule' | 'badLessonHeader' | 'unknownType'
-  | 'noVideoUrl' | 'badVideoUrl' | 'documentFile' | 'quizEmpty' | 'quizIncomplete';
+  | 'videoPending' | 'badVideoUrl' | 'documentFile' | 'quizEmpty' | 'quizIncomplete';
 
 export interface ImportIssue {
   line: number;
@@ -467,14 +467,15 @@ function finalizeLesson(
     case 'video': {
       const rest: string[] = [];
       for (const line of body) {
-        const link = /^\s*(?:Lien|Link|URL|Vid[ée]o)\s*:\s*(\S+)/i.exec(line);
+        const link = /^\s*(?:Lien|Link|URL|Vid[ée]o)\s*:\s*(.+)$/i.exec(line);
         const summary = /^\s*(?:R[ée]sum[ée]|Summary|Resumo)\s*:\s*(.*)$/i.exec(line);
-        if (link) lesson.videoUrl = link[1];
+        // "[À COMPLÉTER]": the video is still to be shot
+        if (link) lesson.videoUrl = /^\[.*\]$/.test(link[1].trim()) ? undefined : link[1].trim();
         else rest.push(summary ? summary[1] : line);
       }
       const text = mapLangs(byLanguage(rest), (t) => t);
       if (Object.keys(text).length) lesson.body = text;
-      if (!lesson.videoUrl) issue(lesson.line, 'error', 'noVideoUrl', name);
+      if (!lesson.videoUrl) issue(lesson.line, 'warning', 'videoPending', name);
       else if (!/^https?:\/\/\S+$/i.test(lesson.videoUrl)) issue(lesson.line, 'error', 'badVideoUrl', lesson.videoUrl);
       return;
     }

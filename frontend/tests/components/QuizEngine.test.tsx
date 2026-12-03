@@ -128,9 +128,12 @@ vi.mock('swr', () => ({
                   {
                     id: 'q2',
                     text: { fr: 'Combien de pays utilisent ARIS ?' },
+                    // Several right answers: the server flags it, without the answers
+                    multiple: true,
                     options: [
-                      { id: 'q2-a', text: { fr: '10' }, isCorrect: false },
-                      { id: 'q2-b', text: { fr: '55' }, isCorrect: true },
+                      { id: 'q2-a', text: { fr: '10' } },
+                      { id: 'q2-b', text: { fr: '55' } },
+                      { id: 'q2-c', text: { fr: 'Plus de 50' } },
                     ],
                   },
                 ],
@@ -173,16 +176,20 @@ vi.mock('@/lib/utils', () => ({
 import LessonPlayerPage from '@/app/learn/[lessonId]/page';
 import { learningApi } from '@/lib/api';
 
-/** Server answer for a submission: right answers are q1-b and q2-b */
-function serverResult(answers: Record<string, string>) {
-  const right: Record<string, string> = { q1: 'q1-b', q2: 'q2-b' };
-  const results = Object.keys(right).map((questionId) => ({
+/** Server answer for a submission: right answers are q1-b, and q2-b + q2-c */
+function serverResult(answers: Record<string, string | string[]>) {
+  const right: Record<string, string[]> = { q1: ['q1-b'], q2: ['q2-b', 'q2-c'] };
+  const results = Object.keys(right).map((questionId) => {
+    const answer = answers[questionId];
+    const chosen = Array.isArray(answer) ? answer : answer ? [answer] : [];
+    return {
     questionId,
-    chosenOptionId: answers[questionId] ?? null,
-    correct: answers[questionId] === right[questionId],
-    correctOptionId: right[questionId],
+    chosenOptionIds: chosen,
+    correct: chosen.length === right[questionId].length && chosen.every((id) => right[questionId].includes(id)),
+    correctOptionIds: right[questionId],
     ...(questionId === 'q1' ? { explanation: { fr: 'ARIS 3.0 est la version actuelle.' } } : {}),
-  }));
+    };
+  });
   const correctCount = results.filter((r) => r.correct).length;
   const score = Math.round((correctCount / 2) * 100);
   return { data: { score, passed: score >= 70, passingScore: 70, correctCount, total: 2, results } };
@@ -271,12 +278,28 @@ describe('QuizEngine', () => {
     fireEvent.click(screen.getByText('ARIS 3.0'));
     fireEvent.click(screen.getByText('Suivant'));
     fireEvent.click(screen.getByText('55'));
+    fireEvent.click(screen.getByText('Plus de 50'));
     await act(async () => { fireEvent.click(screen.getByText('Valider le quiz (2/2)')); });
 
-    expect(learningApi.submitQuiz).toHaveBeenCalledWith('mock-token', 'lesson-003', { q1: 'q1-b', q2: 'q2-b' });
+    expect(learningApi.submitQuiz).toHaveBeenCalledWith('mock-token', 'lesson-003', { q1: 'q1-b', q2: ['q2-b', 'q2-c'] });
     expect(screen.getByText('100%')).toBeInTheDocument();
     expect(screen.getByText('Félicitations !')).toBeInTheDocument();
     expect(screen.getByText('ARIS 3.0 est la version actuelle.')).toBeInTheDocument();
+  });
+
+  it('shows checkboxes for a question with several right answers', async () => {
+    render(<LessonPlayerPage />);
+    await waitFor(() => expect(screen.getByText('Suivant')).toBeInTheDocument());
+    fireEvent.click(screen.getByText('Suivant'));
+
+    expect(screen.getByText('Plusieurs réponses possibles : cochez toutes les bonnes réponses.')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('55'));
+    fireEvent.click(screen.getByText('Plus de 50'));
+    expect(screen.getByRole('checkbox', { name: /55/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('checkbox', { name: /Plus de 50/ })).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(screen.getByText('55'));
+    expect(screen.getByRole('checkbox', { name: /55/ })).toHaveAttribute('aria-checked', 'false');
   });
 
   it('shows a failing score and lets the learner retry', async () => {

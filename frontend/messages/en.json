@@ -116,7 +116,9 @@
     "markAsRead": "Mark as read",
     "lockedTitle": "Restricted content",
     "lockedText": "This lesson belongs to a paid course. Buy it to get access.",
-    "lockedCta": "See the course"
+    "lockedCta": "See the course",
+    "videoSoon": "Video coming soon",
+    "videoSoonText": "This demonstration is being filmed. Read its summary below, then mark the lesson as done to continue."
   },
   "quiz": {
     "questionProgress": "Question {current}/{total}",
@@ -134,7 +136,8 @@
     "review": "Review",
     "yourAnswer": "your answer",
     "previous": "Previous",
-    "submit": "Submit the quiz ({answered}/{total})"
+    "submit": "Submit the quiz ({answered}/{total})",
+    "multipleHint": "Several answers possible: tick every right answer."
   },
   "video": {
     "notSupported": "Your browser does not support video playback."
@@ -612,18 +615,18 @@
         "duplicate": "Duplicate",
         "remove": "Delete question",
         "questionPlaceholder": "Question text",
-        "optionsHint": "Answers: click the circle to mark the right answer.",
+        "optionsHint": "Answers: click the circle to mark the right answer(s).",
         "markCorrect": "Mark as the right answer",
         "optionPlaceholder": "Answer {n}",
         "removeOption": "Remove answer",
         "addOption": "Add an answer",
         "explanation": "Explanation shown after answering (optional)",
         "explanationPlaceholder": "Why this is the right answer…",
-        "incomplete": "Incomplete question: text, at least 2 answers and one right answer.",
+        "incomplete": "Incomplete question: text, at least 2 answers and at least one right answer.",
         "addQuestion": "Add a question",
         "untitled": "Untitled quiz",
         "errorEmpty": "The quiz \"{lesson}\" has no questions.",
-        "errorIncomplete": "Quiz \"{lesson}\": complete questions {questions} (text, at least 2 answers, one right answer).",
+        "errorIncomplete": "Quiz “{lesson}”: complete questions {questions} (text, at least 2 answers, at least one right answer).",
         "translateHint": "Translating into {lang}: the French text is shown in grey. Right answers and question order are shared by all languages."
       }
     },
@@ -1007,11 +1010,11 @@
         "lessonOutsideModule": "Lesson “{detail}” comes before any module.",
         "badLessonHeader": "Lesson “{detail}”: type and duration missing, e.g. “[Texte – 15 min]”.",
         "unknownType": "Unknown lesson type “{detail}”: Texte, Vidéo, Document, Quiz or Pratique.",
-        "noVideoUrl": "Video “{detail}” has no “Lien : https://…” line.",
         "badVideoUrl": "Invalid video link “{detail}”: it must start with https://.",
         "documentFile": "“{detail}”: add this file below, or later in the editor.",
         "quizEmpty": "Quiz “{detail}” has no question.",
-        "quizIncomplete": "Quiz {detail}: each question needs at least 2 answers with exactly one right answer."
+        "quizIncomplete": "Quiz {detail}: each question needs at least 2 answers, with at least one right answer.",
+        "videoPending": "Video “{detail}” has no link: the lesson shows “Video coming soon” until the link is added in the editor."
       },
       "templateHint": "No file yet? Start from the template, which shows every lesson type and the translations:",
       "template": "Download the course template"

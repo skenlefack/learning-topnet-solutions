@@ -5,7 +5,7 @@
 import { FastifyInstance } from 'fastify';
 import {
   query, queryOne, publishEvent, TOPICS,
-  UuidParamNamed, BearerSecurity,
+  UuidParamNamed, BearerSecurity, isStaffRole,
 } from '@topnet-academy/shared';
 import { selectQuestions, scoreAttempt } from '../services/scoring-engine';
 import { issueCertification } from './certifications';
@@ -38,6 +38,23 @@ export async function attemptRoutes(app: FastifyInstance) {
       return reply.code(404).send({ success: false, error: 'Assessment not found' });
     }
 
+    // A course assessment is for the learners of the course; its final exam
+    // (which issues the certificate) once the course is completed
+    let enrollment: { id: string; status: string } | null = null;
+    if (!isStaffRole(req.user.role)) {
+      enrollment = await queryOne(
+        `SELECT id, status FROM academy_core.enrollments
+         WHERE user_id = $1 AND course_id = $2 AND status IN ('active', 'paused', 'completed')`,
+        [req.user.sub, assessment.course_id],
+      );
+      if (!enrollment) {
+        return reply.code(403).send({ success: false, error: 'Enroll in the course first', code: 'NOT_ENROLLED' });
+      }
+      if (assessment.is_final && enrollment.status !== 'completed') {
+        return reply.code(403).send({ success: false, error: 'Complete the course before its final exam', code: 'COURSE_NOT_COMPLETED' });
+      }
+    }
+
     // Check max attempts
     const [{ count }] = await query(
       'SELECT COUNT(*) FROM academy_core.assessment_attempts WHERE user_id = $1 AND assessment_id = $2',
@@ -52,9 +69,9 @@ export async function attemptRoutes(app: FastifyInstance) {
 
     // Create the attempt record (store selected question IDs for scoring integrity)
     const attempt = await queryOne(`
-      INSERT INTO academy_core.assessment_attempts (user_id, assessment_id, enrollment_id)
-      VALUES ($1, $2, $3) RETURNING *
-    `, [req.user.sub, assessmentId, enrollmentId]);
+      INSERT INTO academy_core.assessment_attempts (user_id, assessment_id, enrollment_id, question_ids)
+      VALUES ($1, $2, $3, $4::uuid[]) RETURNING *
+    `, [req.user.sub, assessmentId, enrollment?.id ?? enrollmentId ?? null, questionIds]);
 
     return reply.send({
       success: true,

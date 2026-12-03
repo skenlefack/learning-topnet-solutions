@@ -1,16 +1,19 @@
 'use client';
 // ============================================================================
 // Topnet Solutions Academy — Public Path Detail Page
-// Shows path info, courses, certification requirements, enroll CTA
+// Shows path info, courses, certification requirements, enroll CTA; for a
+// signed-in learner: enrollment, progress per course, the offer that sells
+// the whole path, and the exam once every required course is completed
 // ============================================================================
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowLeft, BookOpen, Clock, Award, Users, ChevronRight,
-  Loader2, CheckCircle2, Lock, Target, Shield,
+  Loader2, CheckCircle2, Lock, Target, Shield, ShoppingCart,
 } from 'lucide-react';
+import { useAuthStore } from '@/lib/store';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -29,6 +32,11 @@ const LEVEL_META: Record<string, { color: string; label: string; badge: string; 
   expert: { color: '#A09060', label: 'Expert', badge: 'Master Certificate', icon: '👑', prerequisite: 'Certificat Avancé requis' },
 };
 
+/** A path without a level tag: one certificate for the whole path */
+const PATH_META = { color: '#1B0CB3', label: 'Parcours certifiant', badge: 'Certificat Topnet Solutions', icon: '🎓', prerequisite: '' };
+
+const formatXaf = (n: number) => `${Number(n).toLocaleString('fr-FR')} XAF`;
+
 const LEVEL_COLORS: Record<string, string> = {
   beginner: '#1B0CB3', intermediate: '#009930', advanced: '#1B0CB3', expert: '#0D0670',
 };
@@ -39,8 +47,12 @@ const LEVEL_COLORS: Record<string, string> = {
 
 export default function PathDetailPage() {
   const { id: slug } = useParams<{ id: string }>();
+  const token = useAuthStore((s) => s.token);
   const [path, setPath] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [me, setMe] = useState<any>(null);
+  const [offers, setOffers] = useState<any[]>([]);
+  const [enrolling, setEnrolling] = useState(false);
 
   useEffect(() => {
     fetch(`/api/courses/paths/${slug}`)
@@ -48,7 +60,32 @@ export default function PathDetailPage() {
       .then(res => setPath(res.data))
       .catch(() => {})
       .finally(() => setLoading(false));
+    fetch('/api/commerce/offers/public')
+      .then(r => r.json())
+      .then(res => setOffers(res.data || []))
+      .catch(() => {});
   }, [slug]);
+
+  const loadMe = useCallback(() => {
+    if (!token || !path?.id) return;
+    fetch(`/api/courses/paths/${path.id}/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => (r.ok ? r.json() : null))
+      .then(res => setMe(res?.data ?? null))
+      .catch(() => {});
+  }, [token, path?.id]);
+
+  useEffect(() => { loadMe(); }, [loadMe]);
+
+  const enroll = async () => {
+    if (!token || !path?.id) return;
+    setEnrolling(true);
+    try {
+      await fetch(`/api/courses/paths/${path.id}/enroll`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+      loadMe();
+    } finally {
+      setEnrolling(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -72,9 +109,17 @@ export default function PathDetailPage() {
   const title = t(path.title);
   const desc = t(path.description);
   const tags = path.tags || [];
-  const lvlKey = tags.find((tg: string) => LEVEL_META[tg]) || 'debutant';
-  const meta = LEVEL_META[lvlKey];
+  const lvlKey = tags.find((tg: string) => LEVEL_META[tg]);
+  const meta = lvlKey ? LEVEL_META[lvlKey] : PATH_META;
   const courses = path.courses || [];
+  const statusOf = (courseId: string) => me?.courses?.find((c: any) => c.courseId === courseId);
+  // The offer that sells every required course of the path (cheapest first)
+  const requiredIds: string[] = courses.filter((c: any) => c.is_required).map((c: any) => c.id);
+  const pathOffer = requiredIds.length
+    ? offers.filter((o: any) => requiredIds.every((id) => (o.course_ids || []).includes(id))).sort((a: any, b: any) => a.price - b.price)[0]
+    : null;
+  const ownsAll = !!me && requiredIds.every((id) => statusOf(id)?.status);
+  const redirect = encodeURIComponent(`/paths/${slug}`);
 
   return (
     <div className="min-h-screen bg-[#efece7]">
@@ -155,9 +200,17 @@ export default function PathDetailPage() {
                       <h3 className="text-sm font-semibold text-[#212529] group-hover:text-[#1B0CB3] transition-colors">
                         {cTitle}
                       </h3>
-                      {pc.is_required && (
+                      {pc.is_required ? (
                         <span className="px-1.5 py-0.5 rounded text-[9px] font-bold text-white bg-red-500">Obligatoire</span>
+                      ) : (
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold text-[#495057] bg-[#e9ecef]">Facultatif</span>
                       )}
+                      {me && (() => {
+                        const st = statusOf(course.id);
+                        if (st?.status === 'completed') return <span className="px-1.5 py-0.5 rounded text-[9px] font-bold text-white bg-[#00B341]">Terminé</span>;
+                        if (st?.status) return <span className="px-1.5 py-0.5 rounded text-[9px] font-bold text-[#1B0CB3] bg-[#1B0CB3]/10">En cours · {Math.round(st.progress ?? 0)} %</span>;
+                        return null;
+                      })()}
                     </div>
                     <p className="text-xs text-[#6c757d] line-clamp-2 mb-2">{cDesc}</p>
                     <div className="flex items-center gap-3 text-[10px] text-[#adb5bd]">
@@ -177,13 +230,26 @@ export default function PathDetailPage() {
             })}
 
             {/* Exam info */}
-            <div className="p-5 rounded-xl border-2 border-dashed border-[#dee2e6] bg-[#f8f9fa] text-center">
-              <Shield className="w-8 h-8 mx-auto text-[#adb5bd] mb-2" />
-              <h3 className="text-sm font-semibold text-[#212529] mb-1">Examen final du parcours</h3>
+            <div className="p-5 rounded-xl border-2 border-dashed border-[#dee2e6] bg-[#f8f9fa] text-center space-y-3">
+              <Shield className="w-8 h-8 mx-auto text-[#adb5bd]" />
+              <h3 className="text-sm font-semibold text-[#212529]">Examen final du parcours</h3>
               <p className="text-xs text-[#6c757d] max-w-md mx-auto">
-                Après avoir complété tous les cours, passez l'examen final ({path.passing_score || 70}% requis).
+                Après avoir terminé tous les cours obligatoires, passez l'examen final ({path.passing_score || 70}% requis).
                 La réussite déclenche automatiquement la génération de votre certificat {meta.badge}.
               </p>
+              {me?.certification ? (
+                <Link href="/certificates" className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[#00B341]">
+                  <Award className="w-4 h-4" /> Certificat obtenu · {me.certification.certificate_number}
+                </Link>
+              ) : me?.examUnlocked ? (
+                <Link href={`/paths/${path.id}/exam`} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white" style={{ backgroundColor: meta.color }}>
+                  <Award className="w-4 h-4" /> Passer l'examen final
+                </Link>
+              ) : me?.enrolled ? (
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#495057]">
+                  <Lock className="w-3.5 h-3.5" /> {me.completedRequired} / {me.totalRequired} cours obligatoires terminés
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -198,20 +264,61 @@ export default function PathDetailPage() {
                 <p className="text-lg font-bold text-[#212529]">{meta.badge}</p>
                 <p className="text-xs text-[#6c757d] mt-1">{courses.length} cours &bull; {path.estimated_hours}h &bull; Certificat officiel</p>
               </div>
-              <Link
-                href={`/?redirect=/courses&mode=register`}
-                className="block w-full py-3 rounded-xl text-sm font-semibold text-white transition-colors"
-                style={{ backgroundColor: meta.color }}
-              >
-                S'inscrire au parcours
-              </Link>
-              <Link
-                href={`/?redirect=/courses`}
-                className="block w-full py-2.5 rounded-xl text-sm font-medium text-[#495057] border border-[#dee2e6] hover:bg-[#f8f9fa] transition-colors"
-              >
-                Se connecter
-              </Link>
+              {!token ? (
+                <>
+                  <Link
+                    href={`/?redirect=${redirect}&mode=register`}
+                    className="block w-full py-3 rounded-xl text-sm font-semibold text-white transition-colors"
+                    style={{ backgroundColor: meta.color }}
+                  >
+                    S'inscrire au parcours
+                  </Link>
+                  <Link
+                    href={`/?redirect=${redirect}`}
+                    className="block w-full py-2.5 rounded-xl text-sm font-medium text-[#495057] border border-[#dee2e6] hover:bg-[#f8f9fa] transition-colors"
+                  >
+                    Se connecter
+                  </Link>
+                </>
+              ) : !me?.enrolled ? (
+                <button
+                  onClick={enroll}
+                  disabled={enrolling}
+                  className="flex items-center justify-center gap-2 w-full py-3 rounded-xl text-sm font-semibold text-white transition-colors disabled:opacity-60"
+                  style={{ backgroundColor: meta.color }}
+                >
+                  {enrolling && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Suivre ce parcours
+                </button>
+              ) : (
+                <div className="space-y-2 text-left">
+                  <div className="flex items-center justify-between text-xs font-medium text-[#495057]">
+                    <span>Votre progression</span>
+                    <span>{me.completedRequired} / {me.totalRequired} cours</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-[#e9ecef] overflow-hidden">
+                    <div className="h-full rounded-full bg-[#00B341]" style={{ width: `${me.totalRequired ? (me.completedRequired / me.totalRequired) * 100 : 0}%` }} />
+                  </div>
+                </div>
+              )}
             </div>
+
+            {/* The offer that sells the whole path */}
+            {pathOffer && !ownsAll && (
+              <div className="rounded-xl bg-white border-2 border-[#00B341]/40 p-5 space-y-3">
+                <p className="text-xs font-semibold text-[#00B341] uppercase tracking-wider">Parcours complet</p>
+                <p className="text-sm font-semibold text-[#212529]">{t(pathOffer.name)}</p>
+                {pathOffer.tagline && <p className="text-xs text-[#6c757d]">{t(pathOffer.tagline)}</p>}
+                <p className="text-2xl font-bold text-[#212529]">{formatXaf(pathOffer.price)}</p>
+                <Link
+                  href={`/shop/${pathOffer.code}`}
+                  className="flex items-center justify-center gap-2 w-full py-3 rounded-xl text-sm font-semibold text-white bg-[#00B341] hover:bg-[#009936] transition-colors"
+                >
+                  <ShoppingCart className="w-4 h-4" /> Acheter le parcours
+                </Link>
+                <p className="text-[11px] text-[#6c757d]">Accès à tous les cours obligatoires du parcours, projet final et examen de certification compris.</p>
+              </div>
+            )}
 
             {/* Prerequisite */}
             {meta.prerequisite && (
@@ -241,8 +348,8 @@ export default function PathDetailPage() {
               ))}
             </div>
 
-            {/* Certification levels */}
-            <div className="rounded-xl bg-white border border-[#dee2e6]/60 p-5 space-y-3">
+            {/* Certification levels (paths tagged with a level) */}
+            {lvlKey && <div className="rounded-xl bg-white border border-[#dee2e6]/60 p-5 space-y-3">
               <h4 className="text-xs font-semibold text-[#495057] uppercase tracking-wider">Tous les niveaux</h4>
               {Object.entries(LEVEL_META).map(([key, lm]) => (
                 <div
@@ -263,7 +370,7 @@ export default function PathDetailPage() {
                   )}
                 </div>
               ))}
-            </div>
+            </div>}
           </div>
         </div>
       </div>

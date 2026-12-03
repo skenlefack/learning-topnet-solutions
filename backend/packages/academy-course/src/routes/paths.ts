@@ -169,6 +169,64 @@ export async function pathRoutes(app: FastifyInstance) {
     return reply.code(204).send();
   });
 
+  // GET /:id/me — The current user's progress in the path: enrollment,
+  // each course's status, exam access (every required course completed)
+  // and the certification once earned
+  app.get('/:id/me', {
+    schema: { summary: 'My progress in a learning path', tags: ['Learning Paths'], security: BearerSecurity },
+    preHandler: [app.authenticate],
+  }, async (req: FastifyRequest, reply: FastifyReply) => {
+    const { id } = req.params as { id: string };
+    const userId = req.user.sub;
+    const path = await queryOne<{ id: string }>(
+      'SELECT id FROM academy_core.learning_paths WHERE id::text = $1 OR slug = $1',
+      [id],
+    );
+    if (!path) return reply.code(404).send({ success: false, error: 'Path not found' });
+
+    const [enrollment, courses, certification] = await Promise.all([
+      queryOne(
+        `SELECT status, started_at, completed_at FROM academy_core.learning_path_enrollments
+         WHERE user_id = $1 AND path_id = $2`,
+        [userId, path.id],
+      ),
+      query<{ course_id: string; is_required: boolean; status: string | null; progress_percent: string | null }>(
+        `SELECT lpc.course_id, lpc.is_required, e.status, e.progress_percent
+         FROM academy_core.learning_path_courses lpc
+         LEFT JOIN academy_core.enrollments e ON e.course_id = lpc.course_id AND e.user_id = $2
+         WHERE lpc.path_id = $1
+         ORDER BY lpc.sort_order`,
+        [path.id, userId],
+      ),
+      queryOne(
+        `SELECT id, certificate_number, issued_at FROM academy_core.certifications
+         WHERE user_id = $1 AND path_id = $2 AND status = 'issued'
+         ORDER BY issued_at DESC LIMIT 1`,
+        [userId, path.id],
+      ),
+    ]);
+
+    const required = courses.filter((c) => c.is_required);
+    const completedRequired = required.filter((c) => c.status === 'completed').length;
+    return reply.send({
+      success: true,
+      data: {
+        enrolled: !!enrollment,
+        enrollment,
+        courses: courses.map((c) => ({
+          courseId: c.course_id,
+          isRequired: c.is_required,
+          status: c.status,
+          progress: c.progress_percent === null ? null : Number(c.progress_percent),
+        })),
+        completedRequired,
+        totalRequired: required.length,
+        examUnlocked: !!enrollment && required.length > 0 && completedRequired === required.length,
+        certification,
+      },
+    });
+  });
+
   // POST /:id/enroll — Enroll current user in path
   app.post('/:id/enroll', {
     schema: { summary: 'Enroll in learning path', tags: ['Learning Paths'], security: BearerSecurity },

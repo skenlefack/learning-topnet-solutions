@@ -41,6 +41,24 @@ export async function pathExamRoutes(app: FastifyInstance) {
     );
     if (!enrollment) return reply.code(403).send({ success: false, error: 'Not enrolled in this path' });
 
+    // The exam opens once every required course of the path is completed
+    const remaining = await query(
+      `SELECT lpc.course_id
+       FROM academy_core.learning_path_courses lpc
+       LEFT JOIN academy_core.enrollments e
+         ON e.course_id = lpc.course_id AND e.user_id = $2 AND e.status = 'completed'
+       WHERE lpc.path_id = $1 AND lpc.is_required AND e.id IS NULL`,
+      [pathId, user.sub],
+    );
+    if (remaining.length > 0) {
+      return reply.code(403).send({
+        success: false,
+        error: 'Complete every course of the path before the exam',
+        code: 'PATH_COURSES_INCOMPLETE',
+        data: { remaining: remaining.length },
+      });
+    }
+
     // Get all courses in this path
     const pathCourses = await query(
       'SELECT course_id FROM academy_core.learning_path_courses WHERE path_id = $1 ORDER BY sort_order',
@@ -85,13 +103,13 @@ export async function pathExamRoutes(app: FastifyInstance) {
       return reply.code(400).send({ success: false, error: 'No questions available for this path exam' });
     }
 
-    // Create attempt record
+    // Create attempt record; the drawn questions are the ones scored
     const attempt = await queryOne(
       `INSERT INTO academy_core.assessment_attempts
-         (user_id, assessment_id, enrollment_id, path_id, started_at)
-       VALUES ($1, NULL, $2, $3, NOW())
+         (user_id, assessment_id, enrollment_id, path_id, question_ids, started_at)
+       VALUES ($1, NULL, $2, $3, $4::uuid[], NOW())
        RETURNING id, started_at`,
-      [user.sub, enrollment.id, pathId],
+      [user.sub, enrollment.id, pathId, questions.map((q: any) => q.id)],
     );
 
     // Sanitize questions (remove correct answers)
@@ -99,6 +117,8 @@ export async function pathExamRoutes(app: FastifyInstance) {
       id: q.id,
       questionText: q.question_text,
       questionType: q.question_type,
+      // Several right answers: the learner ticks them all
+      multiple: (q.options || []).filter((o: any) => o.isCorrect).length > 1,
       options: (q.options || []).map((o: any) => ({
         id: o.id,
         text: o.text,
@@ -133,7 +153,7 @@ export async function pathExamRoutes(app: FastifyInstance) {
 
     // Verify attempt
     const attempt = await queryOne(
-      `SELECT id, user_id, path_id, submitted_at FROM academy_core.assessment_attempts WHERE id = $1`,
+      `SELECT id, user_id, path_id, question_ids, submitted_at FROM academy_core.assessment_attempts WHERE id = $1`,
       [attemptId],
     );
     if (!attempt) return reply.code(404).send({ success: false, error: 'Attempt not found' });
@@ -147,8 +167,9 @@ export async function pathExamRoutes(app: FastifyInstance) {
     );
     const passingScore = path?.passing_score || 70;
 
-    // Score each answer
-    const questionIds = Object.keys(answers);
+    // Score every question drawn for the attempt: an unanswered one is wrong
+    // (attempts started before the question list was stored: answered ones)
+    const questionIds: string[] = attempt.question_ids?.length ? attempt.question_ids : Object.keys(answers);
     let earnedPoints = 0;
     let maxPoints = 0;
     const results: any[] = [];
@@ -206,7 +227,14 @@ export async function pathExamRoutes(app: FastifyInstance) {
         [user.sub, attempt.path_id],
       );
 
-      // Issue path certification
+      // Issue path certification (once: a later pass returns the same one)
+      certification = await queryOne(
+        `SELECT id, certificate_number, issued_at FROM academy_core.certifications
+         WHERE user_id = $1 AND path_id = $2 AND status = 'issued'`,
+        [user.sub, attempt.path_id],
+      );
+    }
+    if (passed && !certification) {
       const certNumber = `TOPNET-PATH-${new Date().getFullYear()}-${attempt.path_id.substring(0, 4).toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
       certification = await queryOne(
         `INSERT INTO academy_core.certifications

@@ -1,8 +1,9 @@
 'use client';
 // ============================================================================
 // Topnet Solutions Academy — Quiz editor for a "quiz" lesson
-// Stored in lesson.content as { questions, passingScore }; each question has
-// one correct option (the learner quiz engine scores single-choice answers).
+// Stored in lesson.content as { questions, passingScore }; a question has one
+// right option or several (the learner then ticks checkboxes, and must choose
+// exactly the right ones).
 // Questions can also be pasted in the course writing format:
 //   Q1. Question text
 //   - [ ] wrong answer
@@ -65,7 +66,7 @@ export function quizProblems(quiz: LessonQuiz | undefined): string[] {
   quiz.questions.forEach((q, i) => {
     const filled = q.options.filter((o) => o.text.fr?.trim());
     const correct = q.options.filter((o) => o.isCorrect && o.text.fr?.trim());
-    if (!q.text.fr?.trim() || filled.length < MIN_OPTIONS || correct.length !== 1) problems.push(String(i + 1));
+    if (!q.text.fr?.trim() || filled.length < MIN_OPTIONS || correct.length < 1) problems.push(String(i + 1));
   });
   return problems;
 }
@@ -130,8 +131,8 @@ export default function LessonQuizEditor({ value, onChange }: { value: LessonQui
     setQuestions(questions.map((q, i) => (i === qi ? { ...q, ...patch } : q)));
   const updateOption = (qi: number, oi: number, patch: Partial<QuizOption>) =>
     updateQuestion(qi, { options: questions[qi].options.map((o, i) => (i === oi ? { ...o, ...patch } : o)) });
-  const setCorrect = (qi: number, oi: number) =>
-    updateQuestion(qi, { options: questions[qi].options.map((o, i) => ({ ...o, isCorrect: i === oi })) });
+  const toggleCorrect = (qi: number, oi: number) =>
+    updateQuestion(qi, { options: questions[qi].options.map((o, i) => (i === oi ? { ...o, isCorrect: !o.isCorrect } : o)) });
   const move = (qi: number, dir: -1 | 1) => {
     const next = [...questions];
     [next[qi], next[qi + dir]] = [next[qi + dir], next[qi]];
@@ -269,7 +270,7 @@ export default function LessonQuizEditor({ value, onChange }: { value: LessonQui
               <div key={o.id} className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setCorrect(qi, oi)}
+                  onClick={() => toggleCorrect(qi, oi)}
                   className={clsx('shrink-0', o.isCorrect ? 'text-[#00B341]' : 'text-gray-300 hover:text-gray-400 dark:text-gray-600')}
                   aria-label={t('markCorrect')}
                   aria-pressed={o.isCorrect}

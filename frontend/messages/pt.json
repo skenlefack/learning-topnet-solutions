@@ -116,7 +116,9 @@
     "markAsRead": "Marcar como lido",
     "lockedTitle": "Conteúdo reservado",
     "lockedText": "Esta lição faz parte de um curso pago. Compre-o para ter acesso.",
-    "lockedCta": "Ver o curso"
+    "lockedCta": "Ver o curso",
+    "videoSoon": "Vídeo disponível em breve",
+    "videoSoonText": "Esta demonstração está a ser filmada. Leia o resumo abaixo e marque a lição como concluída para continuar."
   },
   "quiz": {
     "questionProgress": "Questão {current}/{total}",
@@ -134,7 +136,8 @@
     "review": "Correção",
     "yourAnswer": "a sua resposta",
     "previous": "Anterior",
-    "submit": "Validar o quiz ({answered}/{total})"
+    "submit": "Validar o quiz ({answered}/{total})",
+    "multipleHint": "Várias respostas possíveis: marque todas as respostas certas."
   },
   "video": {
     "notSupported": "O seu navegador não suporta reprodução de vídeo."
@@ -612,18 +615,18 @@
         "duplicate": "Duplicar",
         "remove": "Eliminar pergunta",
         "questionPlaceholder": "Enunciado da pergunta",
-        "optionsHint": "Respostas: clique no círculo para marcar a resposta certa.",
+        "optionsHint": "Respostas: clique no círculo para marcar a(s) resposta(s) certa(s).",
         "markCorrect": "Marcar como resposta certa",
         "optionPlaceholder": "Resposta {n}",
         "removeOption": "Eliminar resposta",
         "addOption": "Adicionar uma resposta",
         "explanation": "Explicação mostrada após responder (opcional)",
         "explanationPlaceholder": "Porque é a resposta certa…",
-        "incomplete": "Pergunta incompleta: enunciado, pelo menos 2 respostas e uma resposta certa.",
+        "incomplete": "Pergunta incompleta: enunciado, pelo menos 2 respostas e pelo menos uma certa.",
         "addQuestion": "Adicionar uma pergunta",
         "untitled": "Quiz sem título",
         "errorEmpty": "O quiz «{lesson}» não tem perguntas.",
-        "errorIncomplete": "Quiz «{lesson}»: complete as perguntas {questions} (enunciado, 2 respostas no mínimo, uma resposta certa).",
+        "errorIncomplete": "Quiz «{lesson}»: complete as perguntas {questions} (enunciado, 2 respostas no mínimo, pelo menos uma certa).",
         "translateHint": "Tradução para {lang}: o texto francês aparece em cinzento. As respostas certas e a ordem das perguntas são comuns a todas as línguas."
       }
     },
@@ -1007,11 +1010,11 @@
         "lessonOutsideModule": "A lição «{detail}» aparece antes de qualquer módulo.",
         "badLessonHeader": "Lição «{detail}»: faltam o tipo e a duração, ex. «[Texte – 15 min]».",
         "unknownType": "Tipo de lição «{detail}» desconhecido: Texte, Vidéo, Document, Quiz ou Pratique.",
-        "noVideoUrl": "Vídeo «{detail}» sem linha «Lien : https://…».",
         "badVideoUrl": "Link de vídeo «{detail}» inválido: deve começar por https://.",
         "documentFile": "«{detail}»: adicione este ficheiro abaixo, ou mais tarde no editor.",
         "quizEmpty": "Quiz «{detail}» sem perguntas.",
-        "quizIncomplete": "Quiz {detail}: cada pergunta precisa de pelo menos 2 respostas, com uma só certa."
+        "quizIncomplete": "Quiz {detail}: cada pergunta precisa de pelo menos 2 respostas, com pelo menos uma certa.",
+        "videoPending": "Vídeo «{detail}» sem link: a lição mostra «Vídeo disponível em breve» até o link ser adicionado no editor."
       },
       "templateHint": "Ainda sem ficheiro? Parta do modelo, que mostra todos os tipos de lição e as traduções:",
       "template": "Descarregar o modelo de curso"

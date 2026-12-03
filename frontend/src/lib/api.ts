@@ -176,7 +176,7 @@ export const learningApi = {
   updateProgress: (token: string, data: any) =>
     apiFetch('/api/learning/progress', { token, method: 'POST', body: JSON.stringify(data) }),
   /** Quiz answers ({ questionId: optionId }) scored by the server */
-  submitQuiz: (token: string, lessonId: string, answers: Record<string, string>) =>
+  submitQuiz: (token: string, lessonId: string, answers: Record<string, string | string[]>) =>
     apiFetch(`/api/learning/lessons/${lessonId}/quiz/submit`, { token, method: 'POST', body: JSON.stringify({ answers }) }),
   dashboard: (token: string) =>
     apiFetch('/api/learning/dashboard', { token }),

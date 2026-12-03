@@ -25,6 +25,8 @@ import {
   AlertCircle,
   Loader2,
   Lock,
+  Check,
+  Video,
 } from 'lucide-react';
 import clsx from 'clsx';
 import Link from 'next/link';
@@ -45,6 +47,8 @@ interface QuizQuestion {
   id: string;
   text: Record<string, string> | string;
   options: { id: string; text: Record<string, string> | string }[];
+  /** Several right answers: checkboxes */
+  multiple?: boolean;
   timeLimit?: number;
 }
 
@@ -57,9 +61,9 @@ interface QuizResult {
   total: number;
   results: {
     questionId: string;
-    chosenOptionId: string | null;
+    chosenOptionIds: string[];
     correct: boolean;
-    correctOptionId: string | null;
+    correctOptionIds: string[];
     explanation?: Record<string, string> | string;
   }[];
 }
@@ -423,6 +427,15 @@ export default function LessonPlayerPage() {
 // VIDEO PLAYER — HLS, heartbeat, resume, auto-complete at 90%
 // ===========================================================================
 
+/** Embeddable player for YouTube and Vimeo links (null for a video file) */
+function videoEmbedUrl(url: string): string | null {
+  const youtube = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/.exec(url);
+  if (youtube) return `https://www.youtube-nocookie.com/embed/${youtube[1]}?rel=0`;
+  const vimeo = /vimeo\.com\/(?:video\/)?(\d+)/.exec(url);
+  if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`;
+  return null;
+}
+
 function VideoPlayer({
   lesson,
   progress,
@@ -440,6 +453,7 @@ function VideoPlayer({
   const heartbeatRef = useRef<ReturnType<typeof setInterval>>();
   const completedRef = useRef(false);
   const language = useAuthStore((s) => s.language);
+  const t_lesson = useTranslations('lesson');
 
   const videoUrl = lesson.video_url || lesson.content?.videoUrl || '';
   const resumeAt = progress?.last_position_seconds ?? 0;
@@ -524,24 +538,53 @@ function VideoPlayer({
     return () => video.removeEventListener('timeupdate', handleTimeUpdate);
   }, [onComplete]);
 
+  const embed = videoUrl ? videoEmbedUrl(videoUrl) : null;
+  // Embedded players and videos still to come cannot report progress:
+  // the learner marks the lesson done
+  const manual = !videoUrl || !!embed;
+
   return (
     <div className="space-y-3">
       <div className="rounded-xl overflow-hidden bg-black aspect-video">
-        <video
-          ref={videoRef}
-          className="w-full h-full"
-          controls
-          playsInline
-          controlsList="nodownload"
-        />
+        {!videoUrl ? (
+          <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-center px-6 bg-gradient-to-br from-brand-navy to-brand-navy-deep text-white">
+            <Video className="w-10 h-10 opacity-70" />
+            <p className="font-semibold">{t_lesson('videoSoon')}</p>
+            <p className="text-sm text-white/70 max-w-md">{t_lesson('videoSoonText')}</p>
+          </div>
+        ) : embed ? (
+          <iframe
+            src={embed}
+            title={t(lesson.title, language)}
+            className="w-full h-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+            allowFullScreen
+          />
+        ) : (
+          <video
+            ref={videoRef}
+            className="w-full h-full"
+            controls
+            playsInline
+            controlsList="nodownload"
+          />
+        )}
       </div>
       <h2 className="text-lg font-semibold text-[var(--text-primary)]">
         {t(lesson.title, language)}
       </h2>
       {lesson.content?.description && (
-        <p className="text-sm text-[var(--text-secondary)]">
+        <p className="text-sm text-[var(--text-secondary)] whitespace-pre-line">
           {t(lesson.content.description, language)}
         </p>
+      )}
+      {manual && enrollment && !progress?.is_completed && (
+        <button
+          onClick={onComplete}
+          className="px-5 py-2 rounded-lg text-sm font-semibold bg-brand-navy text-white hover:bg-brand-navy-deep dark:bg-brand-gold dark:text-gray-900 dark:hover:bg-brand-gold-dark"
+        >
+          {t_lesson('markCompleted')}
+        </button>
       )}
     </div>
   );
@@ -643,7 +686,8 @@ function QuizEngine({
   const t_quiz = useTranslations('quiz');
 
   const [current, setCurrent] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  // Chosen option ids per question (one for a single-answer question)
+  const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const [timeLeft, setTimeLeft] = useState<number | null>(totalTime);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<QuizResult | null>(null);
@@ -651,14 +695,23 @@ function QuizEngine({
 
   const q = questions[current];
   const isLast = current + 1 >= questions.length;
-  const answeredCount = questions.filter((question) => answers[question.id]).length;
+  const answeredCount = questions.filter((question) => answers[question.id]?.length).length;
+
+  const choose = (question: QuizQuestion, optionId: string) => setAnswers((prev) => {
+    if (!question.multiple) return { ...prev, [question.id]: [optionId] };
+    const chosen = prev[question.id] ?? [];
+    return { ...prev, [question.id]: chosen.includes(optionId) ? chosen.filter((id) => id !== optionId) : [...chosen, optionId] };
+  });
 
   const submit = useCallback(async () => {
     if (submitting) return;
     setSubmitting(true);
     setError('');
     try {
-      const res = await learningApi.submitQuiz(token, lesson.id, answers) as any;
+      const payload = Object.fromEntries(questions
+        .filter((question) => answers[question.id]?.length)
+        .map((question) => [question.id, question.multiple ? answers[question.id] : answers[question.id][0]]));
+      const res = await learningApi.submitQuiz(token, lesson.id, payload) as any;
       setResult(res.data);
       onSubmitted();
     } catch (err: any) {
@@ -666,7 +719,7 @@ function QuizEngine({
     } finally {
       setSubmitting(false);
     }
-  }, [submitting, token, lesson.id, answers, onSubmitted, t_quiz]);
+  }, [submitting, token, lesson.id, answers, questions, onSubmitted, t_quiz]);
 
   // Global timer: time up submits the answers given so far
   useEffect(() => {
@@ -748,8 +801,8 @@ function QuizEngine({
                 </p>
                 <ul className="space-y-1 ps-7">
                   {question.options.map((opt) => {
-                    const isRight = r?.correctOptionId === opt.id;
-                    const isChosen = r?.chosenOptionId === opt.id;
+                    const isRight = !!r?.correctOptionIds?.includes(opt.id);
+                    const isChosen = !!r?.chosenOptionIds?.includes(opt.id);
                     return (
                       <li
                         key={opt.id}
@@ -798,7 +851,7 @@ function QuizEngine({
                 className={clsx(
                   'w-2 h-2 rounded-full transition-transform',
                   i === current ? 'bg-brand-navy dark:bg-brand-gold scale-125'
-                    : answers[question.id] ? 'bg-brand-navy/50 dark:bg-brand-gold/50'
+                    : answers[question.id]?.length ? 'bg-brand-navy/50 dark:bg-brand-gold/50'
                     : 'bg-gray-200 dark:bg-gray-700',
                 )}
               />
@@ -820,16 +873,17 @@ function QuizEngine({
         <h3 className="text-base font-semibold text-[var(--text-primary)]">
           {t(q.text, lang)}
         </h3>
+        {q.multiple && <p className="text-xs font-medium text-[var(--text-secondary)]">{t_quiz('multipleHint')}</p>}
 
-        <div className="space-y-2" role="radiogroup">
+        <div className="space-y-2" role={q.multiple ? 'group' : 'radiogroup'}>
           {q.options.map((opt) => {
-            const isChosen = answers[q.id] === opt.id;
+            const isChosen = !!answers[q.id]?.includes(opt.id);
             return (
               <button
                 key={opt.id}
-                role="radio"
+                role={q.multiple ? 'checkbox' : 'radio'}
                 aria-checked={isChosen}
-                onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: opt.id }))}
+                onClick={() => choose(q, opt.id)}
                 className={clsx(
                   'w-full text-left px-4 py-3 rounded-xl border text-sm font-medium transition-all',
                   isChosen
@@ -839,10 +893,13 @@ function QuizEngine({
               >
                 <div className="flex items-center gap-3">
                   <div className={clsx(
-                    'w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0',
+                    'w-5 h-5 border-2 flex items-center justify-center shrink-0',
+                    q.multiple ? 'rounded-md' : 'rounded-full',
                     isChosen ? 'border-brand-navy dark:border-brand-gold' : 'border-gray-300 dark:border-gray-600',
                   )}>
-                    {isChosen && <span className="w-2.5 h-2.5 rounded-full bg-brand-navy dark:bg-brand-gold" />}
+                    {isChosen && (q.multiple
+                      ? <Check className="w-3.5 h-3.5 text-brand-navy dark:text-brand-gold" />
+                      : <span className="w-2.5 h-2.5 rounded-full bg-brand-navy dark:bg-brand-gold" />)}
                   </div>
                   {t(opt.text, lang)}
                 </div>

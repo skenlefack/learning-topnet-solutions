@@ -31,8 +31,8 @@ const progressBodySchema = z.object({
 });
 
 const quizSubmitSchema = z.object({
-  // { questionId: chosen optionId }
-  answers: z.record(z.string().max(100)),
+  // { questionId: chosen optionId, or optionIds for a multiple-answer question }
+  answers: z.record(z.union([z.string().max(100), z.array(z.string().max(100)).max(10)])),
 });
 
 /** Enrollments that give access to a course's content */

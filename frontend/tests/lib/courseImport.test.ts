@@ -138,7 +138,7 @@ Q1. Question
       [1, 'warning', 'noSlug'],
       [2, 'error', 'badLevel'],
       [5, 'error', 'badLessonHeader'],
-      [6, 'error', 'noVideoUrl'],
+      [6, 'warning', 'videoPending'],
       [7, 'error', 'quizIncomplete'],
       [11, 'error', 'unknownType'],
     ]);

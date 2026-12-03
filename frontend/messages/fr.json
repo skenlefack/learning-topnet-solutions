@@ -116,7 +116,9 @@
     "markAsRead": "Marquer comme lu",
     "lockedTitle": "Contenu réservé",
     "lockedText": "Cette leçon fait partie d’une formation payante. Achetez-la pour y accéder.",
-    "lockedCta": "Voir la formation"
+    "lockedCta": "Voir la formation",
+    "videoSoon": "Vidéo bientôt disponible",
+    "videoSoonText": "Cette démonstration est en cours de tournage. Lisez son résumé ci-dessous, puis marquez la leçon comme terminée pour continuer."
   },
   "quiz": {
     "questionProgress": "Question {current}/{total}",
@@ -134,7 +136,8 @@
     "review": "Correction",
     "yourAnswer": "votre réponse",
     "previous": "Précédent",
-    "submit": "Valider le quiz ({answered}/{total})"
+    "submit": "Valider le quiz ({answered}/{total})",
+    "multipleHint": "Plusieurs réponses possibles : cochez toutes les bonnes réponses."
   },
   "video": {
     "notSupported": "Votre navigateur ne supporte pas la lecture vidéo."
@@ -612,18 +615,18 @@
         "duplicate": "Dupliquer",
         "remove": "Supprimer la question",
         "questionPlaceholder": "Énoncé de la question",
-        "optionsHint": "Réponses : cliquez sur le rond pour marquer la bonne réponse.",
+        "optionsHint": "Réponses : cliquez sur le rond pour marquer la ou les bonnes réponses.",
         "markCorrect": "Marquer comme bonne réponse",
         "optionPlaceholder": "Réponse {n}",
         "removeOption": "Supprimer la réponse",
         "addOption": "Ajouter une réponse",
         "explanation": "Explication affichée après la réponse (facultatif)",
         "explanationPlaceholder": "Pourquoi c’est la bonne réponse…",
-        "incomplete": "Question incomplète : énoncé, au moins 2 réponses et une bonne réponse.",
+        "incomplete": "Question incomplète : énoncé, au moins 2 réponses et au moins une bonne réponse.",
         "addQuestion": "Ajouter une question",
         "untitled": "Quiz sans titre",
         "errorEmpty": "Le quiz « {lesson} » n’a aucune question.",
-        "errorIncomplete": "Quiz « {lesson} » : complétez les questions {questions} (énoncé, 2 réponses minimum, une bonne réponse).",
+        "errorIncomplete": "Quiz « {lesson} » : complétez les questions {questions} (énoncé, 2 réponses minimum, au moins une bonne réponse).",
         "translateHint": "Traduction en {lang} : le texte français est affiché en gris. Les bonnes réponses et l'ordre des questions sont communs à toutes les langues."
       }
     },
@@ -1007,11 +1010,11 @@
         "lessonOutsideModule": "La leçon « {detail} » est placée avant tout module.",
         "badLessonHeader": "Leçon « {detail} » : le type et la durée manquent, ex. « [Texte – 15 min] ».",
         "unknownType": "Type de leçon « {detail} » inconnu : Texte, Vidéo, Document, Quiz ou Pratique.",
-        "noVideoUrl": "Vidéo « {detail} » sans ligne « Lien : https://… ».",
         "badVideoUrl": "Lien vidéo « {detail} » invalide : il doit commencer par https://.",
         "documentFile": "« {detail} » : ajoutez ce fichier ci-dessous, ou plus tard dans l'éditeur.",
         "quizEmpty": "Quiz « {detail} » sans question.",
-        "quizIncomplete": "Quiz {detail} : chaque question a besoin d'au moins 2 réponses dont une seule bonne."
+        "quizIncomplete": "Quiz {detail} : chaque question a besoin d'au moins 2 réponses, dont au moins une bonne.",
+        "videoPending": "Vidéo « {detail} » sans lien : la leçon affichera « Vidéo bientôt disponible » jusqu'à l'ajout du lien dans l'éditeur."
       },
       "templateHint": "Pas encore de fichier ? Partez du modèle, qui montre tous les types de leçons et les traductions :",
       "template": "Télécharger le modèle de cours"

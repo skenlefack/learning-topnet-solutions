@@ -261,14 +261,19 @@ export async function scoreAttempt(
   let maxScore = 0;
   let earnedScore = 0;
 
-  for (const [questionId, selectedIdx] of Object.entries(answers)) {
+  // Every question drawn for the attempt is scored (unanswered = wrong);
+  // attempts started before the list was stored: the answered ones
+  const questionIds: string[] = attempt.question_ids?.length ? attempt.question_ids : Object.keys(answers);
+  for (const questionId of questionIds) {
     const question = await queryOne<QuestionRow>(
       'SELECT * FROM academy_core.questions WHERE id = $1',
       [questionId],
     );
     if (!question) continue;
 
-    const correct = question.options?.[selectedIdx]?.is_correct === true;
+    const selectedIdx = answers[questionId];
+    const option: any = selectedIdx === undefined ? undefined : question.options?.[selectedIdx];
+    const correct = option?.is_correct === true || option?.isCorrect === true;
     const pointsEarned = correct ? question.points : 0;
 
     maxScore += question.points;

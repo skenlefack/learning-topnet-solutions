@@ -25,7 +25,16 @@ export function canReadCourseContent(params: {
   return isStaffRole(role) || course.created_by === userId || enrolled || !course.is_paid;
 }
 
-/** Quiz content without the answers: right options and explanations stay on the server */
+/** Ids of a question's right options */
+function rightOptionIds(q: any): string[] {
+  return (Array.isArray(q?.options) ? q.options : []).filter((o: any) => o.isCorrect).map((o: any) => String(o.id));
+}
+
+/**
+ * Quiz content without the answers: right options and explanations stay on
+ * the server. A question with several right answers is flagged `multiple`
+ * so the player shows checkboxes.
+ */
 export function quizWithoutAnswers(content: any): any {
   if (!content || !Array.isArray(content.questions)) return content;
   return {
@@ -34,6 +43,7 @@ export function quizWithoutAnswers(content: any): any {
       const { explanation: _explanation, ...question } = q;
       return {
         ...question,
+        ...(rightOptionIds(q).length > 1 ? { multiple: true } : {}),
         options: (Array.isArray(q.options) ? q.options : []).map((o: any) => {
           const { isCorrect: _isCorrect, ...option } = o;
           return option;
@@ -58,11 +68,15 @@ export function lessonForViewer<T extends { type?: string; content?: any; video_
 
 export interface QuizQuestionResult {
   questionId: string;
-  chosenOptionId: string | null;
+  /** Chosen options (one for a single-answer question) */
+  chosenOptionIds: string[];
   correct: boolean;
-  correctOptionId: string | null;
+  correctOptionIds: string[];
   explanation?: unknown;
 }
+
+/** Answer to one question: an option id, or several for a multiple-answer question */
+export type QuizAnswer = string | string[];
 
 export interface QuizScore {
   score: number;
@@ -73,19 +87,23 @@ export interface QuizScore {
   results: QuizQuestionResult[];
 }
 
-/** Scores answers ({ questionId: optionId }) against the stored quiz */
-export function scoreQuiz(content: any, answers: Record<string, string>): QuizScore {
+/**
+ * Scores answers ({ questionId: optionId | optionId[] }) against the stored
+ * quiz. A question is right when exactly its right options are chosen.
+ */
+export function scoreQuiz(content: any, answers: Record<string, QuizAnswer>): QuizScore {
   const questions: any[] = Array.isArray(content?.questions) ? content.questions : [];
   const passingScore = Number.isFinite(content?.passingScore) ? Number(content.passingScore) : 70;
   const results = questions.map((q) => {
     const questionId = String(q.id);
-    const right = (Array.isArray(q.options) ? q.options : []).find((o: any) => o.isCorrect);
-    const chosen = answers[questionId] ?? null;
+    const right = rightOptionIds(q);
+    const answer = answers[questionId];
+    const chosen = [...new Set((Array.isArray(answer) ? answer : answer ? [answer] : []).map(String))];
     return {
       questionId,
-      chosenOptionId: chosen,
-      correct: !!right && chosen === String(right.id),
-      correctOptionId: right ? String(right.id) : null,
+      chosenOptionIds: chosen,
+      correct: right.length > 0 && chosen.length === right.length && chosen.every((id) => right.includes(id)),
+      correctOptionIds: right,
       ...(q.explanation ? { explanation: q.explanation } : {}),
     };
   });

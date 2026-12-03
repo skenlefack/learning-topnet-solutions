@@ -40,6 +40,9 @@ export default function PathExamPage() {
   const [error, setError] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  // The timer submits with the latest answers, not those of its first render
+  const answersRef = useRef<Record<string, any>>({});
+  answersRef.current = answers;
 
   // Start exam
   const startExam = useCallback(async () => {
@@ -51,7 +54,9 @@ export default function PathExamPage() {
       setTimeLeft(res.data.timeLimit * 60);
       setPhase('intro');
     } catch (err: any) {
-      setError(err.message || 'Impossible de démarrer l\'examen');
+      setError(err.code === 'PATH_COURSES_INCOMPLETE'
+        ? `Terminez d'abord tous les cours obligatoires du parcours : il en reste ${err.data?.remaining ?? ''}.`
+        : (err.message || 'Impossible de démarrer l\'examen'));
       setPhase('results');
     }
   }, [token, pathId]);
@@ -74,8 +79,13 @@ export default function PathExamPage() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [phase]);
 
-  const handleAnswer = (questionId: string, value: any) => {
-    setAnswers(prev => ({ ...prev, [questionId]: value }));
+  const handleAnswer = (question: any, optionId: string) => {
+    setAnswers(prev => {
+      if (!question.multiple) return { ...prev, [question.id]: optionId };
+      const chosen: string[] = Array.isArray(prev[question.id]) ? prev[question.id] : [];
+      const next = chosen.includes(optionId) ? chosen.filter(id => id !== optionId) : [...chosen, optionId];
+      return { ...prev, [question.id]: next };
+    });
   };
 
   const handleSubmit = useCallback(async () => {
@@ -83,14 +93,14 @@ export default function PathExamPage() {
     if (timerRef.current) clearInterval(timerRef.current);
     setPhase('submitting');
     try {
-      const res: any = await pathExamApi.submit(token, examData.attemptId, answers);
+      const res: any = await pathExamApi.submit(token, examData.attemptId, answersRef.current);
       setResults(res.data);
       setPhase('results');
     } catch (err: any) {
       toast.error(err.message || 'Erreur lors de la soumission');
       setPhase('exam');
     }
-  }, [token, examData, answers]);
+  }, [token, examData]);
 
   const formatTime = (s: number) => {
     const m = Math.floor(s / 60);
@@ -118,8 +128,8 @@ export default function PathExamPage() {
         <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
         <h2 className="text-lg font-bold text-[var(--text-primary)] mb-2">Examen non disponible</h2>
         <p className="text-sm text-[var(--text-secondary)] mb-6">{error}</p>
-        <Link href="/" className="px-4 py-2 rounded-lg text-sm font-medium bg-brand-navy text-white">
-          Retour au dashboard
+        <Link href={`/paths/${pathId}`} className="px-4 py-2 rounded-lg text-sm font-medium bg-brand-navy text-white">
+          Retour au parcours
         </Link>
       </div>
     );
@@ -251,15 +261,19 @@ export default function PathExamPage() {
           <p className="text-sm font-semibold text-[var(--text-primary)] mb-4 leading-relaxed">
             {getLocalText(currentQuestion.questionText, language)}
           </p>
+          {currentQuestion.multiple && (
+            <p className="-mt-2 mb-3 text-xs font-medium text-[var(--text-secondary)]">Plusieurs réponses possibles : cochez toutes les bonnes réponses.</p>
+          )}
 
           {/* Options */}
           <div className="space-y-2">
             {(currentQuestion.options || []).map((opt: any, i: number) => {
-              const isSelected = answers[currentQuestion.id] === opt.id;
+              const answer = answers[currentQuestion.id];
+              const isSelected = Array.isArray(answer) ? answer.includes(opt.id) : answer === opt.id;
               return (
                 <button
                   key={opt.id || i}
-                  onClick={() => handleAnswer(currentQuestion.id, opt.id)}
+                  onClick={() => handleAnswer(currentQuestion, opt.id)}
                   className={clsx(
                     'w-full flex items-center gap-3 p-3 rounded-lg text-left text-sm transition-all border',
                     isSelected
@@ -268,7 +282,8 @@ export default function PathExamPage() {
                   )}
                 >
                   <span className={clsx(
-                    'w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 text-xs font-bold',
+                    'w-6 h-6 border-2', currentQuestion.multiple ? 'rounded-md' : 'rounded-full',
+                    ' flex items-center justify-center shrink-0 text-xs font-bold',
                     isSelected ? 'border-brand-navy bg-brand-navy text-white dark:border-brand-gold dark:bg-brand-gold dark:text-gray-900' : 'border-gray-300',
                   )}>
                     {String.fromCharCode(65 + i)}
