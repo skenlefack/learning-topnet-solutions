@@ -150,10 +150,31 @@ http:
       middlewares: ["storage-strip", "storage-headers"]
       priority: 20
 
+    # --- TirageSoft (tirage.topnet-solutions.com) — conteneur /opt/tirage ---
+    tirage-http:
+      rule: "Host(`tirage.topnet-solutions.com`)"
+      entryPoints: ["web"]
+      middlewares: ["redirect-https"]
+      service: tirage-svc
+
+    tirage-web:
+      rule: "Host(`tirage.topnet-solutions.com`)"
+      entryPoints: ["websecure"]
+      service: tirage-svc
+      tls:
+        certResolver: letsencrypt
+        domains:
+          - main: "tirage.topnet-solutions.com"
+
   # =========================================================================
   # Services
   # =========================================================================
   services:
+    tirage-svc:
+      loadBalancer:
+        servers:
+          - url: "http://tirage-app:3000"
+
     academy-frontend:
       loadBalancer:
         servers:
