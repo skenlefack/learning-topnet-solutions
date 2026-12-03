@@ -11,7 +11,8 @@ import { resolve } from 'path';
 import pg from 'pg';
 
 const DATABASE_URL = process.env.DATABASE_URL || 'postgres://academy:academy_secret_2026@localhost:5432/academy';
-const QUESTIONS_PATH = resolve(__dirname, '../../../topnet-skills/data/questions.json');
+// questions.json is copied next to this script before running it
+const QUESTIONS_PATH = process.env.QUESTIONS_PATH || resolve(__dirname, 'questions.json');
 
 // Default tenant ID — set to your continental tenant UUID
 const TENANT_ID = process.env.TENANT_ID || '00000000-0000-0000-0000-000000000001';

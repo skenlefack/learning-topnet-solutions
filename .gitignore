@@ -17,3 +17,6 @@ test-err.txt
 *.docx
 docker-compose.override.yml
 playwright-report/
+
+# Skills questions copied next to the import script (not versioned)
+backend/scripts/questions.json

@@ -373,14 +373,13 @@ services:
   # =========================================================================
 
   traefik:
-    image: traefik:v3.3
+    image: traefik:v3.4
     container_name: academy-traefik
     logging: *default-logging
     restart: unless-stopped
     command:
       - "--api.insecure=true"
-      - "--providers.docker=true"
-      - "--providers.docker.exposedbydefault=false"
+      # Routes come only from the file provider: no Docker socket in the proxy
       - "--providers.file.filename=/etc/traefik/dynamic.yml"
       - "--entrypoints.web.address=:80"
       - "--entrypoints.websecure.address=:443"
@@ -392,7 +391,6 @@ services:
       - "443:443"
       - "8080:8080"
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./infra/nginx/traefik-dynamic.yml:/etc/traefik/dynamic.yml
       - letsencrypt_data:/letsencrypt
     networks:
