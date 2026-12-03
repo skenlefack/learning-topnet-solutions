@@ -1,0 +1,2 @@
+# Shell scripts run with bash (Git Bash locally, Linux on the server): keep LF
+*.sh text eol=lf

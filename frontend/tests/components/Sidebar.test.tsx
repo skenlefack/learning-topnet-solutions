@@ -10,7 +10,7 @@ import { mockUser, mockAdminUser } from '../mocks/data';
 
 // Mock next/navigation
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/',
+  usePathname: () => '/dashboard',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
@@ -44,7 +44,7 @@ describe('Sidebar', () => {
   it('renders all navigation items', () => {
     render(<Sidebar open={true} onClose={onClose} />);
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
-    expect(screen.getByText('Mes Cours')).toBeInTheDocument();
+    expect(screen.getByText('Mes cours')).toBeInTheDocument();
     expect(screen.getByText('Lives')).toBeInTheDocument();
     expect(screen.getByText('Certifications')).toBeInTheDocument();
     expect(screen.getByText('Communaut\u00e9')).toBeInTheDocument();
@@ -52,17 +52,17 @@ describe('Sidebar', () => {
 
   // ---- Brand ----
 
-  it('shows Topnet Solutions brand text', () => {
+  it('shows the Topnet Solutions logo', () => {
     render(<Sidebar open={true} onClose={onClose} />);
-    expect(screen.getByText('Topnet Solutions')).toBeInTheDocument();
+    expect(screen.getByAltText('Topnet Solutions Academy')).toBeInTheDocument();
     expect(screen.getByText('Academy')).toBeInTheDocument();
   });
 
   // ---- Active state ----
 
-  it('highlights active route (Dashboard at "/")', () => {
+  it('highlights active route (Dashboard at "/dashboard")', () => {
     const { container } = render(<Sidebar open={true} onClose={onClose} />);
-    // The Dashboard link at "/" should have the active class with border-brand-gold
+    // The Dashboard link at "/dashboard" should have the active class with border-brand-gold
     const activeLinks = container.querySelectorAll('[class*="border-brand-gold"]');
     expect(activeLinks.length).toBeGreaterThan(0);
     // Find the Dashboard link specifically

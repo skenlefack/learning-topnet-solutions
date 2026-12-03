@@ -4,6 +4,8 @@
 // ============================================================================
 import 'fastify';
 
+export {};
+
 declare module 'fastify' {
   interface FastifySchema {
     summary?: string;

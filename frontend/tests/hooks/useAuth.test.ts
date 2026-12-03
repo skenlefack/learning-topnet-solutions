@@ -69,10 +69,12 @@ describe('useAuth hook', () => {
   // Redirect when not authenticated
   // =========================================================================
 
-  it('should redirect to /login when not authenticated and hydrated', () => {
+  // The Edge middleware protects the pages: the hook never redirects by itself
+  it('should not redirect when not authenticated and hydrated', () => {
     useAuthStore.setState({ _hydrated: true, isAuthenticated: false, token: null } as any);
     renderHook(() => useAuth());
-    expect(mockReplace).toHaveBeenCalledWith('/login');
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('should not redirect before hydration', () => {
@@ -133,6 +135,8 @@ describe('useAuth hook', () => {
   // =========================================================================
 
   it('should logout, clear state and redirect', () => {
+    const location = { href: 'http://localhost:3000/dashboard' };
+    vi.stubGlobal('location', location);
     useAuthStore.setState({
       user: { id: 'u1' } as any,
       token: 'token',
@@ -149,8 +153,10 @@ describe('useAuth hook', () => {
     expect(state.user).toBeNull();
     expect(state.token).toBeNull();
     expect(state.isAuthenticated).toBe(false);
-    expect(mockReplace).toHaveBeenCalledWith('/login');
+    expect(location.href).toBe('/');
     expect(document.cookie).toContain('max-age=0');
+    vi.unstubAllGlobals();
+    vi.stubGlobal('fetch', mockFetch);
   });
 
   // =========================================================================

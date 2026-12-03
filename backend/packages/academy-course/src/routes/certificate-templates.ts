@@ -3,9 +3,9 @@
 // CRUD for certificate design templates by level
 // ============================================================================
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
-import { query, queryOne, BearerSecurity, UuidParam } from '@topnet-academy/shared';
+import { query, queryOne, BearerSecurity, UuidParam, type UserRole } from '@topnet-academy/shared';
 
-const ADMIN_ROLES = ['admin_country', 'admin_rec', 'admin_continental'];
+const ADMIN_ROLES: UserRole[] = ['admin_country', 'admin_rec', 'admin_continental'];
 
 export async function certificateTemplateRoutes(app: FastifyInstance) {
 

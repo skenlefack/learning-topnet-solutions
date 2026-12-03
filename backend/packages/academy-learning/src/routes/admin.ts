@@ -274,7 +274,7 @@ export default async function adminRoutes(app: FastifyInstance) {
         ORDER BY u.created_at DESC
       `;
 
-      const result = await paginate<any>(baseQuery, params, page, limit);
+      const result = await paginate<any>(baseQuery, params, page ?? 1, limit ?? 20);
       return reply.send({ success: true, ...result });
     },
   );

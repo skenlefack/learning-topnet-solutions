@@ -2,6 +2,9 @@
 // Topnet Solutions Academy — Shared Package Barrel Export
 // ============================================================================
 
+// Route schema keys used by @fastify/swagger (summary, tags, security...)
+import './fastify-schema';
+
 // Core infrastructure
 export * from './types';
 export * from './db';

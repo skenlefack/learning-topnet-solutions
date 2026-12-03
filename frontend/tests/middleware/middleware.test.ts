@@ -104,13 +104,18 @@ describe('Edge Middleware', () => {
   // =========================================================================
 
   describe('Protected paths', () => {
-    it('should redirect / to /login when no token', () => {
+    it('should show the landing page at / when no token', () => {
       const req = createRequest('/');
       middleware(req);
-      expect(NextResponse.redirect).toHaveBeenCalled();
+      expect(NextResponse.next).toHaveBeenCalled();
+      expect(NextResponse.redirect).not.toHaveBeenCalled();
+    });
+
+    it('should send a visitor to the landing page with the asked path', () => {
+      const req = createRequest('/courses');
+      middleware(req);
       const redirectUrl = (NextResponse.redirect as any).mock.calls[0][0];
-      expect(redirectUrl.pathname).toBe('/login');
-      expect(redirectUrl.searchParams.get('redirect')).toBe('/');
+      expect(redirectUrl.pathname).toBe('/');
     });
 
     it('should redirect /courses to /login when no token', () => {
@@ -145,11 +150,11 @@ describe('Edge Middleware', () => {
   // =========================================================================
 
   describe('Authenticated paths', () => {
-    it('should allow / with valid token', () => {
+    it('should send / to /dashboard with valid token', () => {
       const req = createRequest('/', 'valid-jwt-token');
       middleware(req);
-      expect(NextResponse.next).toHaveBeenCalled();
-      expect(NextResponse.redirect).not.toHaveBeenCalled();
+      const redirectUrl = (NextResponse.redirect as any).mock.calls[0][0];
+      expect(redirectUrl.pathname).toBe('/dashboard');
     });
 
     it('should allow /courses with valid token', () => {

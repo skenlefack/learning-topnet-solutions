@@ -3,7 +3,7 @@
 // Tests form rendering, validation, edit mode
 // ============================================================================
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { useAuthStore } from '@/lib/store';
 import { mockAdminUser, mockToken } from '../mocks/data';
 
@@ -31,9 +31,13 @@ vi.mock('@/lib/api', () => ({
   courseApi: {
     create: vi.fn().mockResolvedValue({ success: true }),
     update: vi.fn().mockResolvedValue({ success: true }),
+    modules: vi.fn().mockResolvedValue({ success: true, data: [] }),
   },
   categoryApi: {
     list: vi.fn().mockResolvedValue({ success: true, data: [] }),
+  },
+  commerceApi: {
+    adminOffers: vi.fn().mockResolvedValue({ success: true, data: [] }),
   },
 }));
 
@@ -55,7 +59,7 @@ import CourseFormModal from '@/app/admin/_components/CourseFormModal';
 // ---------------------------------------------------------------------------
 
 describe('CourseFormModal', () => {
-  const onClose = vi.fn();
+  const onBack = vi.fn();
   const onSuccess = vi.fn();
 
   beforeEach(() => {
@@ -69,16 +73,17 @@ describe('CourseFormModal', () => {
     });
   });
 
-  it('renders nothing when closed', () => {
-    const { container } = render(
-      <CourseFormModal open={false} onClose={onClose} onSuccess={onSuccess} />,
+  it('looks up the offers of an edited course (a course in an offer cannot be free)', async () => {
+    const { commerceApi } = await import('@/lib/api');
+    render(
+      <CourseFormModal onBack={onBack} onSuccess={onSuccess} editCourse={{ id: 'course-001', title: { fr: 'Cours' } }} />,
     );
-    expect(container.innerHTML).toBe('');
+    await waitFor(() => expect(commerceApi.adminOffers).toHaveBeenCalledWith('test-token'));
   });
 
   it('renders the form when open', () => {
     render(
-      <CourseFormModal open={true} onClose={onClose} onSuccess={onSuccess} />,
+      <CourseFormModal onBack={onBack} onSuccess={onSuccess} />,
     );
     // Should show a form
     const form = document.querySelector('form');
@@ -87,7 +92,7 @@ describe('CourseFormModal', () => {
 
   it('renders title and description fields for multilingual input', () => {
     render(
-      <CourseFormModal open={true} onClose={onClose} onSuccess={onSuccess} />,
+      <CourseFormModal onBack={onBack} onSuccess={onSuccess} />,
     );
     // Should have text inputs for course data
     const inputs = screen.getAllByRole('textbox');
@@ -96,21 +101,21 @@ describe('CourseFormModal', () => {
 
   it('shows create mode title by default', () => {
     render(
-      <CourseFormModal open={true} onClose={onClose} onSuccess={onSuccess} />,
+      <CourseFormModal onBack={onBack} onSuccess={onSuccess} />,
     );
     // The modal should have a heading with "new" or "create"
     const heading = document.querySelector('h2');
     expect(heading).toBeTruthy();
   });
 
-  it('calls onClose when cancel is clicked', () => {
+  it('calls onBack when cancel is clicked', () => {
     render(
-      <CourseFormModal open={true} onClose={onClose} onSuccess={onSuccess} />,
+      <CourseFormModal onBack={onBack} onSuccess={onSuccess} />,
     );
 
     const cancelButton = screen.getByText('common.cancel');
     fireEvent.click(cancelButton);
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it('shows edit mode when editCourse is provided', () => {
@@ -125,7 +130,7 @@ describe('CourseFormModal', () => {
     };
 
     render(
-      <CourseFormModal open={true} onClose={onClose} onSuccess={onSuccess} editCourse={editCourse} />,
+      <CourseFormModal onBack={onBack} onSuccess={onSuccess} editCourse={editCourse} />,
     );
 
     // Should show edit title
@@ -135,7 +140,7 @@ describe('CourseFormModal', () => {
 
   it('renders level selector', () => {
     render(
-      <CourseFormModal open={true} onClose={onClose} onSuccess={onSuccess} />,
+      <CourseFormModal onBack={onBack} onSuccess={onSuccess} />,
     );
 
     // Should have select elements for level
@@ -145,7 +150,7 @@ describe('CourseFormModal', () => {
 
   it('has a submit button', () => {
     render(
-      <CourseFormModal open={true} onClose={onClose} onSuccess={onSuccess} />,
+      <CourseFormModal onBack={onBack} onSuccess={onSuccess} />,
     );
 
     const submitButton = document.querySelector('button[type="submit"]');

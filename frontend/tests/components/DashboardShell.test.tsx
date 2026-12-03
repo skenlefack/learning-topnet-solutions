@@ -58,7 +58,7 @@ describe('DashboardShell', () => {
 
   it('renders sidebar with Topnet Solutions branding', () => {
     render(<DashboardShell><div>content</div></DashboardShell>);
-    expect(screen.getAllByText('Topnet Solutions').length).toBeGreaterThan(0);
+    expect(screen.getAllByAltText('Topnet Solutions Academy').length).toBeGreaterThan(0);
   });
 
   it('renders header with menu toggle button', () => {

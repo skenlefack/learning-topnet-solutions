@@ -111,7 +111,7 @@ describe('LeaderboardTab', () => {
     render(<LeaderboardTab />);
     await waitFor(() => {
       expect(
-        screen.getByText('Aucune donnee de classement disponible.'),
+        screen.getByText('Aucune donnée de classement disponible'),
       ).toBeInTheDocument();
     });
   });
