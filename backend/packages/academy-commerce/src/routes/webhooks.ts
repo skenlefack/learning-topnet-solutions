@@ -54,9 +54,14 @@ export async function webhookRoutes(app: FastifyInstance) {
        (tenant_id, provider_adapter, event_type, direction, payload)
        VALUES ($1, $2, 'webhook_parsed', 'inbound', $3)`,
       [tenantId, adapterName, JSON.stringify({
-        isValid: parsed.isValid, orderRef: parsed.orderRef, status: parsed.status,
+        isValid: parsed.isValid, orderRef: parsed.orderRef, providerRef: parsed.providerRef,
+        status: parsed.status, reason: parsed.reason,
       })],
     );
+    req.log.info({
+      webhook: adapterName, valid: parsed.isValid, orderRef: parsed.orderRef,
+      providerRef: parsed.providerRef, status: parsed.status, reason: parsed.reason,
+    }, `[Webhook] ${adapterName} ${parsed.orderRef ?? '?'} ${parsed.status}${parsed.reason ? ` (${parsed.reason})` : ''}`);
 
     if (!parsed.isValid) {
       return reply.code(401).send({ ok: false, error: 'Invalid signature' });
@@ -114,7 +119,7 @@ export async function webhookRoutes(app: FastifyInstance) {
     // 6. The current attempt failed: the payer can try again
     if (parsed.status === 'failed' && order.status === 'processing'
       && parsed.providerRef && parsed.providerRef === order.provider_ref) {
-      await markAttemptFailed(order.id, parsed.providerRef);
+      await markAttemptFailed(order.id, parsed.providerRef, parsed.reason);
     }
 
     return reply.code(200).send({ ok: true });

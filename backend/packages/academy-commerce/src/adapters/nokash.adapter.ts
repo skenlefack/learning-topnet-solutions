@@ -280,6 +280,7 @@ export class NokashAdapter implements PaymentAdapter {
       amount: Number.isFinite(amount) ? amount : undefined,
       currency: 'XAF',
       providerRef: String(data.id || params.providerRef),
+      reason: data.statusReason ? String(data.statusReason) : undefined,
       rawResponse: res,
     };
   }
@@ -306,6 +307,7 @@ export class NokashAdapter implements PaymentAdapter {
       providerRef: body.id ? String(body.id) : undefined,
       status: status === 'completed' ? 'completed' : status === 'pending' ? 'pending' : 'failed',
       amount: body.amount !== undefined ? Number(body.amount) : undefined,
+      reason: body.statusReason ? String(body.statusReason) : undefined,
       rawEvent: body,
     };
   }

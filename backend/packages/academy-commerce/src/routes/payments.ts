@@ -260,8 +260,10 @@ export async function paymentRoutes(app: FastifyInstance) {
       }
 
       if ((result.status === 'failed' || result.status === 'expired') && order.status === 'processing') {
-        await markAttemptFailed(order.id, order.provider_ref);
-        return reply.send({ success: true, data: { status: 'failed' } });
+        req.log.info({ orderRef: order.ref, providerRef: order.provider_ref, status: result.status, reason: result.reason },
+          `[Verify] ${order.ref} ${result.status}${result.reason ? ` (${result.reason})` : ''}`);
+        await markAttemptFailed(order.id, order.provider_ref, result.reason);
+        return reply.send({ success: true, data: { status: 'failed', reason: result.reason ?? null } });
       }
 
       return reply.send({ success: true, data: { status: order.status } });

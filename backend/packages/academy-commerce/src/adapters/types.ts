@@ -49,6 +49,8 @@ export interface PaymentVerifyResult {
   amount?: number;
   currency?: string;
   providerRef: string;
+  /** Provider's reason for a final status (e.g. NOKASH statusReason: TIMEOUT) */
+  reason?: string;
   rawResponse?: unknown;
 }
 
@@ -68,6 +70,8 @@ export interface WebhookParseResult {
   providerRef?: string;
   status: 'completed' | 'failed' | 'pending';
   amount?: number;
+  /** Provider's reason for a final status (e.g. NOKASH statusReason: TIMEOUT) */
+  reason?: string;
   rawEvent?: unknown;
 }
 

@@ -146,7 +146,13 @@ export async function orderRoutes(app: FastifyInstance) {
     preHandler: [app.authenticate],
   }, async (req: any, reply) => {
     const order = await queryOne<any>(
-      `SELECT o.*, of.name AS offer_name, of.kind AS offer_kind, of.features AS offer_features, ${ITEMS_SQL}
+      `SELECT o.*, of.name AS offer_name, of.kind AS offer_kind, of.features AS offer_features, ${ITEMS_SQL},
+              -- Last payment attempt: lets the page explain a failure (e.g. TIMEOUT)
+              (SELECT json_build_object('status', p.status, 'reason', p.provider_response->>'failureReason',
+                                        'adapter', pp.adapter_name, 'at', p.updated_at)
+               FROM academy_core.payments p
+               JOIN academy_core.payment_providers pp ON pp.id = p.provider_id
+               WHERE p.order_id = o.id ORDER BY p.created_at DESC LIMIT 1) AS last_payment
        FROM academy_core.orders o
        LEFT JOIN academy_core.offers of ON of.id = o.offer_id
        WHERE o.ref = $1 AND o.user_id = $2`,

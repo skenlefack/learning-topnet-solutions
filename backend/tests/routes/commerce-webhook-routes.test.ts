@@ -130,11 +130,14 @@ describe('Payment webhooks — NOKASH', () => {
   });
 
   it('puts the order back to pending when the current attempt is canceled', async () => {
-    const res = await app.inject(callback({ id: 'nk-2', orderId: 'TN261203-AB12C-0a1b2c', status: 'CANCELED' }));
+    const res = await app.inject(callback({ id: 'nk-2', orderId: 'TN261203-AB12C-0a1b2c', status: 'CANCELED', statusReason: 'TIMEOUT' }));
 
     expect(res.statusCode).toBe(200);
     const reset = statements.find((st) => /^UPDATE academy_core\.orders SET status = 'pending'/.test(st.sql));
     expect(reset?.params).toEqual(['ord-1', 'nk-2']);
+    // The provider's reason is kept on the payment for the order page and support
+    const failed = statements.find((st) => /^UPDATE academy_core\.payments SET status = 'failed'/.test(st.sql));
+    expect(failed?.params).toEqual(['ord-1', 'nk-2', 'TIMEOUT']);
     expect(fulfillOrder).not.toHaveBeenCalled();
   });
 

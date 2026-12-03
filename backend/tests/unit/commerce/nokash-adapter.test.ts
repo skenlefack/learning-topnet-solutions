@@ -276,12 +276,12 @@ describe('NokashAdapter', () => {
     });
 
     it('maps final failures to failed', async () => {
-      const failed = { ...body, status: 'TIMEOUT' };
-      const h = `t=1,s=${hmac('nk-1:500:TN261203-AB12C-0a1b2c:TIMEOUT:237670000000')}`;
+      const failed = { ...body, status: 'FAILED', statusReason: 'TIMEOUT' };
+      const h = `t=1,s=${hmac('nk-1:500:TN261203-AB12C-0a1b2c:FAILED:237670000000')}`;
       const parsed = await adapter.parseWebhook({
         headers: { 'hmac-signature': h }, rawBody: JSON.stringify(failed), provider: provider('nokash_mtn'),
       });
-      expect(parsed).toMatchObject({ isValid: true, status: 'failed' });
+      expect(parsed).toMatchObject({ isValid: true, status: 'failed', reason: 'TIMEOUT' });
     });
   });
 });
