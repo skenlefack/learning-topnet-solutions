@@ -22,6 +22,7 @@ interface AuthState {
   token: string | null;
   isAuthenticated: boolean;
   _hydrated: boolean;
+  setHydrated: () => void;
   setAuth: (user: User, token: string) => void;
   logout: () => void;
   theme: 'light' | 'dark';
@@ -37,6 +38,7 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       isAuthenticated: false,
       _hydrated: false,
+      setHydrated: () => set({ _hydrated: true }),
       setAuth: (user, token) => set({ user, token, isAuthenticated: true }),
       logout: () => set({ user: null, token: null, isAuthenticated: false }),
       theme: 'light',
@@ -53,8 +55,12 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'topnet-academy-auth',
-      onRehydrateStorage: () => () => {
-        useAuthStore.setState({ _hydrated: true });
+      // localStorage is synchronous: rehydration runs while create() is still
+      // executing, before useAuthStore is assigned, so the callback must use the
+      // store's own setter (useAuthStore.setState threw and the error was
+      // swallowed, leaving _hydrated false: the cart page spun forever)
+      onRehydrateStorage: (state) => () => {
+        state.setHydrated();
       },
     },
   )
