@@ -12,6 +12,11 @@ export const CourseFormModal = dynamic(
   { ssr: false }
 );
 
+export const CourseImportPanel = dynamic(
+  () => import('./CourseImportPanel'),
+  { ssr: false }
+);
+
 export const UserFormModal = dynamic(
   () => import('./UserFormModal'),
   { ssr: false }

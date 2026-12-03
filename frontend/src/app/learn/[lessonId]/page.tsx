@@ -306,7 +306,7 @@ export default function LessonPlayerPage() {
               <div className="rounded-xl bg-white dark:bg-surface-dark-card border border-[var(--border)] p-6">
                 <h2 className="text-lg font-semibold mb-3">{t(lesson.title, language)}</h2>
                 <div className="prose prose-sm dark:prose-invert max-w-none text-[var(--text-primary)]">
-                  <p>{t(lesson.content?.description ?? lesson.content?.body, language)}</p>
+                  <p className="whitespace-pre-line">{t(lesson.content?.description ?? lesson.content?.body, language)}</p>
                 </div>
                 {!isCompleted && (
                   <button

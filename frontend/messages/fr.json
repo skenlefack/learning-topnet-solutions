@@ -623,7 +623,8 @@
         "addQuestion": "Ajouter une question",
         "untitled": "Quiz sans titre",
         "errorEmpty": "Le quiz « {lesson} » n’a aucune question.",
-        "errorIncomplete": "Quiz « {lesson} » : complétez les questions {questions} (énoncé, 2 réponses minimum, une bonne réponse)."
+        "errorIncomplete": "Quiz « {lesson} » : complétez les questions {questions} (énoncé, 2 réponses minimum, une bonne réponse).",
+        "translateHint": "Traduction en {lang} : le texte français est affiché en gris. Les bonnes réponses et l'ordre des questions sont communs à toutes les langues."
       }
     },
     "userForm": {
@@ -961,6 +962,59 @@
         "analytics": "Analysez l’engagement, la progression et la réussite des apprenants.",
         "tenants": "Comparez l’activité entre les organisations et les pays."
       }
+    },
+    "importCourse": "Importer un cours",
+    "courseImport": {
+      "title": "Importer un cours",
+      "back": "Cours",
+      "chooseFile": "Choisissez le fichier du cours ou déposez-le ici",
+      "fileHint": "Word (.docx), Markdown (.md) ou texte (.txt), rédigé au format de rédaction des cours",
+      "readError": "Impossible de lire ce fichier. Enregistrez-le en .docx ou en texte (.txt) et réessayez.",
+      "line": "Ligne {n}",
+      "counts": "{modules} modules · {lessons} leçons · {questions} questions de quiz",
+      "level": "Niveau",
+      "price": "Tarif",
+      "free": "Gratuit",
+      "offerOnly": "Payant, vendu dans une offre",
+      "category": "Catégorie",
+      "categoryMissing": "« {name} » introuvable : le cours sera créé sans catégorie",
+      "languages": "Langues du titre",
+      "moduleN": "Module {n}",
+      "questions": "{count, plural, one {# question} other {# questions}}",
+      "typeDocument": "Document",
+      "image": "Image du cours",
+      "expected": "Fichier indiqué : {name}",
+      "lessonFiles": "Fichiers des leçons Document",
+      "noLessonFiles": "Aucune leçon Document dans ce cours.",
+      "fixErrors": "{count, plural, one {Corrigez l'erreur dans le fichier puis rechargez-le.} other {Corrigez les # erreurs dans le fichier puis rechargez-le.}}",
+      "draftNote": "Le cours sera créé en brouillon : relisez-le dans l'éditeur avant de le publier.",
+      "create": "Créer le cours",
+      "progressCourse": "Création du cours…",
+      "progressModule": "Module {current} sur {total}…",
+      "done": "Cours « {title} » créé en brouillon",
+      "createError": "La création du cours a échoué",
+      "partialError": "Import interrompu : {error}. Le cours créé en brouillon est incomplet : corrigez-le ou supprimez-le.",
+      "issues": {
+        "noTitle": "Titre du cours manquant : la première ligne doit être « # COURS : Titre ».",
+        "noSlug": "Pas de « Slug : » : l'adresse « {detail} » est déduite du titre.",
+        "badSlug": "Slug « {detail} » invalide : minuscules, chiffres et tirets uniquement (3 caractères minimum).",
+        "badLevel": "Niveau « {detail} » inconnu : Débutant, Intermédiaire, Avancé ou Expert.",
+        "badPrice": "Tarif « {detail} » illisible : « Gratuit », « Payant – 5000 XAF » ou « Payant (offre) ».",
+        "badNumber": "Valeur « {detail} » illisible.",
+        "unknownSection": "Section « {detail} » inconnue : son contenu est ignoré.",
+        "noModules": "Aucun module : ajoutez au moins une ligne « ## MODULE 1 : Titre ».",
+        "emptyModule": "Le module « {detail} » n'a aucune leçon.",
+        "lessonOutsideModule": "La leçon « {detail} » est placée avant tout module.",
+        "badLessonHeader": "Leçon « {detail} » : le type et la durée manquent, ex. « [Texte – 15 min] ».",
+        "unknownType": "Type de leçon « {detail} » inconnu : Texte, Vidéo, Document, Quiz ou Pratique.",
+        "noVideoUrl": "Vidéo « {detail} » sans ligne « Lien : https://… ».",
+        "badVideoUrl": "Lien vidéo « {detail} » invalide : il doit commencer par https://.",
+        "documentFile": "« {detail} » : ajoutez ce fichier ci-dessous, ou plus tard dans l'éditeur.",
+        "quizEmpty": "Quiz « {detail} » sans question.",
+        "quizIncomplete": "Quiz {detail} : chaque question a besoin d'au moins 2 réponses dont une seule bonne."
+      },
+      "templateHint": "Pas encore de fichier ? Partez du modèle, qui montre tous les types de leçons et les traductions :",
+      "template": "Télécharger le modèle de cours"
     }
   },
   "levels": {

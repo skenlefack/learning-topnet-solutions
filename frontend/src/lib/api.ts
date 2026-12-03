@@ -139,6 +139,20 @@ export const courseApi = {
     apiFetch(`/api/courses/${id}`, { token, method: 'DELETE' }),
   modules: (token: string, courseId: string) =>
     apiFetch<{ data: any[] }>(`/api/courses/modules/course/${courseId}`, { token }),
+  createModule: (token: string, data: any) =>
+    apiFetch<{ data: { id: string } }>('/api/courses/modules', { token, method: 'POST', body: JSON.stringify(data) }),
+  createLesson: (token: string, data: any) =>
+    apiFetch<{ data: { id: string } }>('/api/courses/lessons', { token, method: 'POST', body: JSON.stringify(data) }),
+  /** Attaches a document (PDF, Word…) or a video file to a lesson */
+  uploadLessonFile: async (token: string, lessonId: string, file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch(`${BASE_URL}/api/courses/lessons/${lessonId}/upload`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd,
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Upload failed: ${res.status}`);
+    return res.json();
+  },
 };
 
 // === Lesson helpers (content via Course Service, context via Learning Service) ===

@@ -17,6 +17,7 @@ import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import {
   CourseFormModal,
+  CourseImportPanel,
   PlanSessionModal,
   UserFormModal,
   BulkUserImportModal,
@@ -110,7 +111,7 @@ function CoursesTab() {
   const limit = 10;
 
   // View state: 'list' | 'form' | 'analytics'
-  const [view, setView] = useState<'list' | 'form' | 'analytics'>('list');
+  const [view, setView] = useState<'list' | 'form' | 'import' | 'analytics'>('list');
   const [editingCourse, setEditingCourse] = useState<any>(null);
   const [analyticsCourse, setAnalyticsCourse] = useState<any>(null);
 
@@ -168,6 +169,16 @@ function CoursesTab() {
     );
   }
 
+  // Course import from the writing format (inline)
+  if (view === 'import') {
+    return (
+      <CourseImportPanel
+        onBack={() => setView('list')}
+        onDone={() => { setView('list'); fetchCourses(); }}
+      />
+    );
+  }
+
   // Show course form (inline)
   if (view === 'form') {
     return (
@@ -198,6 +209,16 @@ function CoursesTab() {
             )}
           />
         </div>
+        <button
+          onClick={() => setView('import')}
+          className={clsx(
+            'ms-auto flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border border-[var(--border)]',
+            'text-[var(--text-primary)] hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors',
+          )}
+        >
+          <Upload className="w-4 h-4" />
+          {t('importCourse')}
+        </button>
         <button
           onClick={() => { setEditingCourse(null); setView('form'); }}
           className={clsx(

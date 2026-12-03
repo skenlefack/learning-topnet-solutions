@@ -19,6 +19,7 @@ import { courseApi, categoryApi, commerceApi } from '@/lib/api';
 import MultiLangInput from './MultiLangInput';
 import dynamic from 'next/dynamic';
 import FileUpload from './FileUpload';
+import LangTabs, { ContentLang } from './LangTabs';
 import LessonQuizEditor, { LessonQuiz, toLessonQuiz, quizProblems, cleanLessonQuiz } from './LessonQuizEditor';
 
 const RichTextEditor = dynamic(() => import('./RichTextEditor'), { ssr: false });
@@ -39,7 +40,8 @@ interface LessonDraft {
   id?: string;
   title: MultiLangText;
   type: 'video' | 'text' | 'quiz' | 'practical' | 'document';
-  content?: string;
+  /** Body of a text or practical lesson, one version per language */
+  content?: Record<string, string>;
   /** Questions of a quiz lesson */
   quiz?: LessonQuiz;
   videoUrl?: string;
@@ -86,7 +88,16 @@ interface CourseFormProps {
 // Helpers
 // ---------------------------------------------------------------------------
 
-const DESC_LANGS = ['fr', 'en', 'pt', 'ar'] as const;
+/** Lesson body as stored (string = French only, or one text per language) */
+function toLangRecord(value: unknown): Record<string, string> {
+  if (typeof value === 'string') return value ? { fr: value } : {};
+  return value && typeof value === 'object' ? { ...(value as Record<string, string>) } : {};
+}
+
+/** Languages with actual content (blank editors are not saved) */
+function nonBlank(value: Record<string, string> | undefined): Record<string, string> {
+  return Object.fromEntries(Object.entries(value || {}).filter(([, v]) => !isBlankHtml(v)));
+}
 
 /** Rich description from the API: one HTML per language, or a legacy single string (French) */
 function toDescriptionHtml(value: unknown): Record<string, string> {
@@ -149,7 +160,9 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
   const [savedCourseId, setSavedCourseId] = useState<string | null>(editCourse?.id || null);
   // Blocks a second create while the first request is still running (double click)
   const savingCourse = useRef(false);
-  const [descLang, setDescLang] = useState<(typeof DESC_LANGS)[number]>('fr');
+  const [descLang, setDescLang] = useState<ContentLang>('fr');
+  // Language edited in the lesson bodies (shared by all lessons)
+  const [contentLang, setContentLang] = useState<ContentLang>('fr');
   // Active offers that include this course: it cannot be free
   const [courseOffers, setCourseOffers] = useState<any[]>([]);
 
@@ -226,7 +239,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                   title: l.title || {},
                   // Documents are stored as 'text' lessons carrying a documentUrl
                   type: l.content?.documentUrl ? 'document' : (l.type || 'text'),
-                  content: typeof l.content === 'object' ? (l.content?.text || l.content?.body || l.content?.description || '') : (l.content || ''),
+                  content: toLangRecord(typeof l.content === 'object' ? (l.content?.body ?? l.content?.text ?? l.content?.description) : l.content),
                   quiz: l.type === 'quiz' ? toLessonQuiz(l.content) : undefined,
                   videoUrl: l.video_url || l.videoUrl || '',
                   durationMinutes: l.durationMinutes || l.duration_minutes,
@@ -248,7 +261,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
               id: l.id,
               title: l.title || {},
               type: l.type || 'text',
-              content: typeof l.content === 'object' ? (l.content?.text || l.content?.body || l.content?.description || '') : (l.content || ''),
+              content: toLangRecord(typeof l.content === 'object' ? (l.content?.body ?? l.content?.text ?? l.content?.description) : l.content),
               quiz: l.type === 'quiz' ? toLessonQuiz(l.content) : undefined,
               videoUrl: l.video_url || l.videoUrl || '',
               durationMinutes: l.durationMinutes || l.duration_minutes,
@@ -492,13 +505,16 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
         if (moduleId) {
           for (const lesson of mod.lessons) {
             // body: what the learner page reads for text and practical lessons
+            const body = nonBlank(lesson.content);
             const contentPayload = lesson.type === 'text'
-              ? { body: lesson.content || '' }
+              ? { body }
               : lesson.type === 'document'
                 ? undefined
                 : lesson.type === 'quiz'
                   ? cleanLessonQuiz(lesson.quiz ?? toLessonQuiz(null))
-                  : lesson.content ? { body: lesson.content } : undefined;
+                  : !Object.keys(body).length
+                    ? undefined
+                    : lesson.type === 'video' ? { description: body } : { body }; // the player shows a video's description
 
             const lessonBody: any = {
               title: lesson.title,
@@ -638,24 +654,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <label className="block text-xs font-medium text-[var(--text-secondary)]">{t('description')}</label>
-                  <div className="inline-flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
-                    {DESC_LANGS.map(lang => (
-                      <button
-                        key={lang}
-                        type="button"
-                        onClick={() => setDescLang(lang)}
-                        className={clsx(
-                          'px-2.5 py-1 rounded-md text-xs font-semibold uppercase transition-colors',
-                          descLang === lang
-                            ? 'bg-white dark:bg-surface-dark-card text-[var(--text-primary)] shadow-sm'
-                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-                        )}
-                      >
-                        {lang}
-                        {!isBlankHtml(form.descriptionHtml[lang]) && <span className="ml-1 text-green-600">•</span>}
-                      </button>
-                    ))}
-                  </div>
+                  <LangTabs value={descLang} onChange={setDescLang} filled={lang => !isBlankHtml(form.descriptionHtml[lang])} />
                 </div>
                 <div dir={descLang === 'ar' ? 'rtl' : 'ltr'}>
                   {/* key: one editor per language (the editor only loads its initial value) */}
@@ -1070,13 +1069,20 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
 
                               {lesson.type === 'text' && (
                                 <div>
-                                  <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">{t('content')}</label>
-                                  <RichTextEditor
-                                    value={lesson.content ?? ''}
-                                    onChange={val => updateLesson(activeModuleIdx, li, { content: val })}
-                                    placeholder="Contenu de la leçon (copier-coller depuis Word conserve la mise en forme)..."
-                                    minHeight="150px"
-                                  />
+                                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                                    <label className="block text-xs font-medium text-[var(--text-secondary)]">{t('content')}</label>
+                                    <LangTabs value={contentLang} onChange={setContentLang} filled={lang => !isBlankHtml(lesson.content?.[lang])} />
+                                  </div>
+                                  <div dir={contentLang === 'ar' ? 'rtl' : 'ltr'}>
+                                    {/* key: the editor only loads its initial value */}
+                                    <RichTextEditor
+                                      key={contentLang}
+                                      value={lesson.content?.[contentLang] ?? ''}
+                                      onChange={val => updateLesson(activeModuleIdx, li, { content: { ...lesson.content, [contentLang]: val } })}
+                                      placeholder="Contenu de la leçon (copier-coller depuis Word conserve la mise en forme)..."
+                                      minHeight="150px"
+                                    />
+                                  </div>
                                 </div>
                               )}
 
@@ -1100,13 +1106,17 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                               )}
                               {lesson.type === 'practical' && (
                                 <div>
-                                  <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">{t('content')}</label>
+                                  <div className="flex items-center justify-between gap-2 mb-1">
+                                    <label className="block text-xs font-medium text-[var(--text-secondary)]">{t('content')}</label>
+                                    <LangTabs value={contentLang} onChange={setContentLang} filled={lang => !!lesson.content?.[lang]?.trim()} />
+                                  </div>
                                   <textarea
-                                    value={lesson.content ?? ''}
-                                    onChange={e => updateLesson(activeModuleIdx, li, { content: e.target.value })}
-                                    rows={3}
-                                    className={inputClass + ' resize-none'}
-                                    placeholder={t('contentPlaceholder')}
+                                    value={lesson.content?.[contentLang] ?? ''}
+                                    onChange={e => updateLesson(activeModuleIdx, li, { content: { ...lesson.content, [contentLang]: e.target.value } })}
+                                    rows={5}
+                                    dir={contentLang === 'ar' ? 'rtl' : 'ltr'}
+                                    className={inputClass + ' resize-y'}
+                                    placeholder={contentLang === 'fr' ? t('contentPlaceholder') : (lesson.content?.fr || t('contentPlaceholder'))}
                                   />
                                 </div>
                               )}

@@ -8,6 +8,9 @@
 //   - [ ] wrong answer
 //   - [x] right answer
 //   Explication : why
+//   EN : translation of the line above (question, answer or explanation)
+// Every text is translated in place (FR / EN / PT / AR tabs); the right
+// answers and the order are shared by all languages.
 // ============================================================================
 import { useState } from 'react';
 import clsx from 'clsx';
@@ -16,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
-import MultiLangInput from './MultiLangInput';
+import LangTabs, { ContentLang } from './LangTabs';
 
 export interface QuizOption { id: string; text: Record<string, string>; isCorrect: boolean }
 export interface QuizQuestion { id: string; text: Record<string, string>; options: QuizOption[]; explanation?: Record<string, string> }
@@ -84,18 +87,27 @@ export function cleanLessonQuiz(quiz: LessonQuiz): LessonQuiz {
 export function parseQuizText(raw: string): QuizQuestion[] {
   const questions: QuizQuestion[] = [];
   let current: QuizQuestion | null = null;
+  // Text that a following "EN : ..." line translates
+  let last: Record<string, string> | null = null;
   for (const line of raw.split(/\r?\n/).map((l) => l.trim())) {
     if (!line) continue;
     const q = /^(?:Q(?:uestion)?\s*)?\d+\s*[.):-]\s*(.+)$/i.exec(line);
     const opt = /^[-*•]?\s*\[\s*([xX✓ ]?)\s*\]\s*(.+)$/.exec(line);
     const expl = /^(?:Explication|Explanation|Justification)\s*:\s*(.+)$/i.exec(line);
-    if (opt && current) {
-      current.options.push({ id: newId(), text: { fr: opt[2].trim() }, isCorrect: /[xX✓]/.test(opt[1]) });
+    const tr = /^[-*•]?\s*\[?(EN|PT|AR)\]?\s*:\s*(.+)$/i.exec(line);
+    if (tr && last) {
+      last[tr[1].toLowerCase()] = tr[2].trim();
+    } else if (opt && current) {
+      const option = { id: newId(), text: { fr: opt[2].trim() }, isCorrect: /[xX✓]/.test(opt[1]) };
+      current.options.push(option);
+      last = option.text;
     } else if (expl && current) {
       current.explanation = { fr: expl[1].trim() };
+      last = current.explanation;
     } else if (q) {
       current = { id: newId(), text: { fr: q[1].trim() }, options: [] };
       questions.push(current);
+      last = current.text;
     } else if (current && current.options.length === 0) {
       // Question text continued on the next line
       current.text = { fr: `${current.text.fr} ${line}`.trim() };
@@ -108,6 +120,8 @@ export default function LessonQuizEditor({ value, onChange }: { value: LessonQui
   const t = useTranslations('admin.courseForm.quiz');
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
+  const [lang, setLang] = useState<ContentLang>('fr');
+  const translating = lang !== 'fr';
   const questions = value.questions;
   const problems = new Set(quizProblems(value));
 
@@ -141,6 +155,14 @@ export default function LessonQuizEditor({ value, onChange }: { value: LessonQui
     toast.success(t('pasteDone', { count: parsed.length }));
   };
 
+  /** Edits one language of a text; outside French, the French text is the hint */
+  const field = (text: Record<string, string> | undefined, placeholder: string) => ({
+    value: text?.[lang] || '',
+    placeholder: translating ? (text?.fr || placeholder) : placeholder,
+    dir: lang === 'ar' ? 'rtl' as const : 'ltr' as const,
+  });
+  const filled = (l: ContentLang) => questions.some((q) => q.text[l]?.trim());
+
   const inputClass = 'w-full px-3 py-2 rounded-lg text-sm bg-white dark:bg-gray-800/50 border border-[var(--border)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-brand-navy/20';
 
   return (
@@ -151,7 +173,8 @@ export default function LessonQuizEditor({ value, onChange }: { value: LessonQui
           <HelpCircle className="w-4 h-4 text-brand-navy dark:text-brand-gold" />
           {t('title', { count: questions.length })}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <LangTabs value={lang} onChange={setLang} filled={filled} />
           <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             {t('passingScore')}
             <input
@@ -196,6 +219,10 @@ export default function LessonQuizEditor({ value, onChange }: { value: LessonQui
         </div>
       )}
 
+      {translating && questions.length > 0 && (
+        <p className="text-xs text-[var(--text-secondary)]">{t('translateHint', { lang: lang.toUpperCase() })}</p>
+      )}
+
       {questions.length === 0 && !pasteOpen && (
         <p className="text-xs text-[var(--text-secondary)] text-center py-3">{t('empty')}</p>
       )}
@@ -229,12 +256,11 @@ export default function LessonQuizEditor({ value, onChange }: { value: LessonQui
             </div>
           </div>
 
-          <MultiLangInput
-            value={q.text}
-            onChange={(text) => updateQuestion(qi, { text })}
-            placeholder={t('questionPlaceholder')}
-            multiline
+          <textarea
+            {...field(q.text, t('questionPlaceholder'))}
+            onChange={(e) => updateQuestion(qi, { text: { ...q.text, [lang]: e.target.value } })}
             rows={2}
+            className={clsx(inputClass, 'resize-y')}
           />
 
           <div className="space-y-1.5">
@@ -252,9 +278,8 @@ export default function LessonQuizEditor({ value, onChange }: { value: LessonQui
                   {o.isCorrect ? <CheckCircle2 className="w-5 h-5" /> : <Circle className="w-5 h-5" />}
                 </button>
                 <input
-                  value={o.text.fr || ''}
-                  onChange={(e) => updateOption(qi, oi, { text: { ...o.text, fr: e.target.value } })}
-                  placeholder={t('optionPlaceholder', { n: oi + 1 })}
+                  {...field(o.text, t('optionPlaceholder', { n: oi + 1 }))}
+                  onChange={(e) => updateOption(qi, oi, { text: { ...o.text, [lang]: e.target.value } })}
                   className={clsx(inputClass, o.isCorrect && 'border-[#00B341]/50 bg-[#00B341]/[0.04]')}
                 />
                 <button
@@ -282,9 +307,8 @@ export default function LessonQuizEditor({ value, onChange }: { value: LessonQui
           <div>
             <label className="block text-[11px] text-[var(--text-secondary)] mb-1">{t('explanation')}</label>
             <input
-              value={q.explanation?.fr || ''}
-              onChange={(e) => updateQuestion(qi, { explanation: { ...(q.explanation || {}), fr: e.target.value } })}
-              placeholder={t('explanationPlaceholder')}
+              {...field(q.explanation, t('explanationPlaceholder'))}
+              onChange={(e) => updateQuestion(qi, { explanation: { ...(q.explanation || {}), [lang]: e.target.value } })}
               className={inputClass}
             />
           </div>

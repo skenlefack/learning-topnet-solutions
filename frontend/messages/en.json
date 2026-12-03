@@ -623,7 +623,8 @@
         "addQuestion": "Add a question",
         "untitled": "Untitled quiz",
         "errorEmpty": "The quiz \"{lesson}\" has no questions.",
-        "errorIncomplete": "Quiz \"{lesson}\": complete questions {questions} (text, at least 2 answers, one right answer)."
+        "errorIncomplete": "Quiz \"{lesson}\": complete questions {questions} (text, at least 2 answers, one right answer).",
+        "translateHint": "Translating into {lang}: the French text is shown in grey. Right answers and question order are shared by all languages."
       }
     },
     "userForm": {
@@ -961,6 +962,59 @@
         "analytics": "Analyse learner engagement, progress and success.",
         "tenants": "Compare activity across organisations and countries."
       }
+    },
+    "importCourse": "Import a course",
+    "courseImport": {
+      "title": "Import a course",
+      "back": "Courses",
+      "chooseFile": "Choose the course file or drop it here",
+      "fileHint": "Word (.docx), Markdown (.md) or text (.txt), written in the course writing format",
+      "readError": "This file cannot be read. Save it as .docx or plain text (.txt) and try again.",
+      "line": "Line {n}",
+      "counts": "{modules} modules · {lessons} lessons · {questions} quiz questions",
+      "level": "Level",
+      "price": "Price",
+      "free": "Free",
+      "offerOnly": "Paid, sold in an offer",
+      "category": "Category",
+      "categoryMissing": "“{name}” not found: the course will have no category",
+      "languages": "Title languages",
+      "moduleN": "Module {n}",
+      "questions": "{count, plural, one {# question} other {# questions}}",
+      "typeDocument": "Document",
+      "image": "Course image",
+      "expected": "File named in the text: {name}",
+      "lessonFiles": "Files of Document lessons",
+      "noLessonFiles": "No Document lesson in this course.",
+      "fixErrors": "{count, plural, one {Fix the error in the file, then load it again.} other {Fix the # errors in the file, then load it again.}}",
+      "draftNote": "The course is created as a draft: review it in the editor before publishing.",
+      "create": "Create the course",
+      "progressCourse": "Creating the course…",
+      "progressModule": "Module {current} of {total}…",
+      "done": "Course “{title}” created as a draft",
+      "createError": "The course could not be created",
+      "partialError": "Import stopped: {error}. The draft course is incomplete: fix it or delete it.",
+      "issues": {
+        "noTitle": "Course title missing: the first line must be “# COURS : Title”.",
+        "noSlug": "No “Slug :” line: the address “{detail}” is taken from the title.",
+        "badSlug": "Invalid slug “{detail}”: lowercase letters, digits and hyphens only (3 characters minimum).",
+        "badLevel": "Unknown level “{detail}”: Débutant, Intermédiaire, Avancé or Expert.",
+        "badPrice": "Unreadable price “{detail}”: “Gratuit”, “Payant – 5000 XAF” or “Payant (offre)”.",
+        "badNumber": "Unreadable value “{detail}”.",
+        "unknownSection": "Unknown section “{detail}”: its content is ignored.",
+        "noModules": "No module: add at least one “## MODULE 1 : Title” line.",
+        "emptyModule": "Module “{detail}” has no lesson.",
+        "lessonOutsideModule": "Lesson “{detail}” comes before any module.",
+        "badLessonHeader": "Lesson “{detail}”: type and duration missing, e.g. “[Texte – 15 min]”.",
+        "unknownType": "Unknown lesson type “{detail}”: Texte, Vidéo, Document, Quiz or Pratique.",
+        "noVideoUrl": "Video “{detail}” has no “Lien : https://…” line.",
+        "badVideoUrl": "Invalid video link “{detail}”: it must start with https://.",
+        "documentFile": "“{detail}”: add this file below, or later in the editor.",
+        "quizEmpty": "Quiz “{detail}” has no question.",
+        "quizIncomplete": "Quiz {detail}: each question needs at least 2 answers with exactly one right answer."
+      },
+      "templateHint": "No file yet? Start from the template, which shows every lesson type and the translations:",
+      "template": "Download the course template"
     }
   },
   "levels": {

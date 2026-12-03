@@ -623,7 +623,8 @@
         "addQuestion": "إضافة سؤال",
         "untitled": "اختبار بلا عنوان",
         "errorEmpty": "الاختبار «{lesson}» لا يحتوي على أسئلة.",
-        "errorIncomplete": "الاختبار «{lesson}»: أكمل الأسئلة {questions} (النص، إجابتان على الأقل، إجابة صحيحة واحدة)."
+        "errorIncomplete": "الاختبار «{lesson}»: أكمل الأسئلة {questions} (النص، إجابتان على الأقل، إجابة صحيحة واحدة).",
+        "translateHint": "الترجمة إلى {lang}: يظهر النص الفرنسي باللون الرمادي. الإجابات الصحيحة وترتيب الأسئلة مشتركة بين جميع اللغات."
       }
     },
     "userForm": {
@@ -961,6 +962,59 @@
         "analytics": "حلّل تفاعل المتعلمين وتقدّمهم ونجاحهم.",
         "tenants": "قارن النشاط بين المؤسسات والدول."
       }
+    },
+    "importCourse": "استيراد دورة",
+    "courseImport": {
+      "title": "استيراد دورة",
+      "back": "الدورات",
+      "chooseFile": "اختر ملف الدورة أو اسحبه إلى هنا",
+      "fileHint": "Word (.docx) أو Markdown (.md) أو نص (.txt) مكتوب بصيغة تحرير الدورات",
+      "readError": "تعذّرت قراءة هذا الملف. احفظه بصيغة .docx أو نص (.txt) ثم أعد المحاولة.",
+      "line": "السطر {n}",
+      "counts": "{modules} وحدات · {lessons} دروس · {questions} أسئلة اختبار",
+      "level": "المستوى",
+      "price": "السعر",
+      "free": "مجاني",
+      "offerOnly": "مدفوع، يُباع ضمن عرض",
+      "category": "الفئة",
+      "categoryMissing": "الفئة «{name}» غير موجودة: ستُنشأ الدورة بدون فئة",
+      "languages": "لغات العنوان",
+      "moduleN": "الوحدة {n}",
+      "questions": "{count, plural, one {سؤال واحد} other {# أسئلة}}",
+      "typeDocument": "مستند",
+      "image": "صورة الدورة",
+      "expected": "الملف المذكور: {name}",
+      "lessonFiles": "ملفات دروس المستندات",
+      "noLessonFiles": "لا توجد دروس مستندات في هذه الدورة.",
+      "fixErrors": "{count, plural, one {صحّح الخطأ في الملف ثم أعد تحميله.} other {صحّح الأخطاء (#) في الملف ثم أعد تحميله.}}",
+      "draftNote": "تُنشأ الدورة كمسودة: راجعها في المحرر قبل نشرها.",
+      "create": "إنشاء الدورة",
+      "progressCourse": "جارٍ إنشاء الدورة…",
+      "progressModule": "الوحدة {current} من {total}…",
+      "done": "تم إنشاء الدورة «{title}» كمسودة",
+      "createError": "تعذّر إنشاء الدورة",
+      "partialError": "توقف الاستيراد: {error}. المسودة غير مكتملة: صحّحها أو احذفها.",
+      "issues": {
+        "noTitle": "عنوان الدورة مفقود: يجب أن يكون السطر الأول «# COURS : العنوان».",
+        "noSlug": "لا يوجد سطر «Slug :»: العنوان «{detail}» مأخوذ من اسم الدورة.",
+        "badSlug": "المعرّف «{detail}» غير صالح: أحرف صغيرة وأرقام وشرطات فقط (3 أحرف على الأقل).",
+        "badLevel": "المستوى «{detail}» غير معروف: Débutant أو Intermédiaire أو Avancé أو Expert.",
+        "badPrice": "السعر «{detail}» غير مفهوم: «Gratuit» أو «Payant – 5000 XAF» أو «Payant (offre)».",
+        "badNumber": "القيمة «{detail}» غير مفهومة.",
+        "unknownSection": "القسم «{detail}» غير معروف: سيتم تجاهل محتواه.",
+        "noModules": "لا توجد وحدات: أضف سطرًا واحدًا على الأقل «## MODULE 1 : العنوان».",
+        "emptyModule": "الوحدة «{detail}» لا تحتوي على دروس.",
+        "lessonOutsideModule": "الدرس «{detail}» يأتي قبل أي وحدة.",
+        "badLessonHeader": "الدرس «{detail}»: النوع والمدة مفقودان، مثل «[Texte – 15 min]».",
+        "unknownType": "نوع الدرس «{detail}» غير معروف: Texte أو Vidéo أو Document أو Quiz أو Pratique.",
+        "noVideoUrl": "الفيديو «{detail}» بدون سطر «Lien : https://…».",
+        "badVideoUrl": "رابط الفيديو «{detail}» غير صالح: يجب أن يبدأ بـ https://.",
+        "documentFile": "«{detail}»: أضف هذا الملف أدناه، أو لاحقًا في المحرر.",
+        "quizEmpty": "الاختبار «{detail}» بدون أسئلة.",
+        "quizIncomplete": "الاختبار {detail}: يحتاج كل سؤال إلى إجابتين على الأقل وإجابة صحيحة واحدة فقط."
+      },
+      "templateHint": "لا يوجد ملف بعد؟ ابدأ من النموذج الذي يعرض جميع أنواع الدروس والترجمات:",
+      "template": "تنزيل نموذج الدورة"
     }
   },
   "levels": {
