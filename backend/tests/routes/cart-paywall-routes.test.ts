@@ -154,6 +154,13 @@ describe('Cart + paywall routes', () => {
       expect(res.json().code).toBe('COURSE_FREE');
     });
 
+    it('rejects a course sold only through offers (no unit price)', async () => {
+      state.course.price = null;
+      const res = await add();
+      expect(res.statusCode).toBe(400);
+      expect(res.json().code).toBe('COURSE_OFFER_ONLY');
+    });
+
     it('rejects an unpublished course', async () => {
       state.course.status = 'draft';
       expect((await add()).statusCode).toBe(404);

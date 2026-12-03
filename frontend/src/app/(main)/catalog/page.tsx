@@ -556,6 +556,12 @@ function CourseCard({
               <span className="text-sm font-bold text-[var(--text-primary)]">{formatPrice(course.price, course.currency, lang)}</span>
               <span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#00B341] text-white">{t_cart('buy')}</span>
             </div>
+          ) : course.is_paid ? (
+            // Sold only through offers: the course page lists them
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">{t_cart('inOffers')}</span>
+              <span className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#00B341] text-white">{t_cart('seeOffers')}</span>
+            </div>
           ) : (
             <button
               onClick={handleClick}

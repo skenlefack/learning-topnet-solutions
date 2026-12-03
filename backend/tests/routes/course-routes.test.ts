@@ -387,6 +387,65 @@ describe('Course Routes — API (Fastify inject)', () => {
   // DELETE /courses/:id — Admin only
   // =========================================================================
 
+  describe('Course pricing', () => {
+    const admin = () => ({ authorization: `Bearer ${signToken({ role: 'admin_continental' })}` });
+    const COURSE = '11111111-1111-4111-8111-111111111111';
+
+    it('creates a paid course without a unit price (sold only through offers)', async () => {
+      mockQueryOne.mockResolvedValueOnce({ id: COURSE, status: 'draft', is_paid: true, price: null });
+
+      const res = await app.inject({
+        method: 'POST', url: '/courses', headers: admin(),
+        payload: { title: { fr: 'Cours' }, slug: 'cours-offre', level: 'beginner', isPaid: true },
+      });
+
+      expect(res.statusCode).toBe(201);
+      const params = mockQueryOne.mock.calls[0][1];
+      expect(params.slice(-3)).toEqual([true, null, 'XAF']);
+    });
+
+    it('stores one rich description per language', async () => {
+      mockQueryOne.mockResolvedValueOnce({ id: COURSE, status: 'draft' });
+
+      await app.inject({
+        method: 'POST', url: '/courses', headers: admin(),
+        payload: {
+          title: { fr: 'Cours' }, slug: 'cours-multi', level: 'beginner',
+          descriptionHtml: { fr: '<p>Bonjour</p>', en: '<p>Hello</p>' },
+        },
+      });
+
+      const metadata = JSON.parse(mockQueryOne.mock.calls[0][1][13]);
+      expect(metadata).toEqual({ descriptionHtml: { fr: '<p>Bonjour</p>', en: '<p>Hello</p>' } });
+    });
+
+    it('refuses to make free a course included in an active offer', async () => {
+      mockQueryOne.mockResolvedValueOnce({ '?column?': 1 }); // active offer found
+
+      const res = await app.inject({
+        method: 'PUT', url: `/courses/${COURSE}`, headers: admin(), payload: { isPaid: false },
+      });
+
+      expect(res.statusCode).toBe(409);
+      expect(res.json().code).toBe('COURSE_IN_OFFER');
+      expect(mockQueryOne).toHaveBeenCalledTimes(1); // no UPDATE
+    });
+
+    it('clears the unit price when null is sent', async () => {
+      mockQueryOne.mockResolvedValueOnce({ id: COURSE, is_paid: true, price: null });
+
+      const res = await app.inject({
+        method: 'PUT', url: `/courses/${COURSE}`, headers: admin(), payload: { isPaid: true, price: null },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const [sql, params] = mockQueryOne.mock.calls[0];
+      expect(sql).toContain('WHEN $15 THEN $13');
+      expect(params[12]).toBeNull();
+      expect(params[14]).toBe(true);
+    });
+  });
+
   describe('DELETE /courses/:id', () => {
     it('should return 204 when continental admin deletes', async () => {
       mockQueryOne.mockResolvedValueOnce({ id: 'deleted-id' });

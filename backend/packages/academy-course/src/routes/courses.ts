@@ -37,7 +37,8 @@ const courseQuerySchema = z.object({
   lang: z.enum(['fr', 'en', 'ar', 'pt']).default('fr'),
 }).merge(paginationSchema);
 
-// Pricing: a paid course has a positive price (smallest currency unit, tax included)
+// Pricing: a paid course may have a unit price (smallest currency unit, tax
+// included); without one it is sold only through offers
 const pricingFields = {
   isPaid: z.boolean().default(false),
   price: z.number().int().positive().nullable().optional(),
@@ -50,10 +51,14 @@ const PricingJsonSchema = {
   currency: { type: 'string', pattern: '^[A-Z]{3}$' },
 };
 
+// Rich description: one HTML text per language ({ fr, en, pt, ar }); a plain
+// string is the legacy single-language form
+const descriptionHtmlSchema = z.union([z.string(), z.record(z.string())]);
+
 const createCourseSchema = z.object({
   title: multiLangTextSchema,
   description: multiLangTextSchema.optional(),
-  descriptionHtml: z.string().optional(),
+  descriptionHtml: descriptionHtmlSchema.optional(),
   slug: z.string().min(3).max(255).regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
   level: courseLevelSchema,
   categoryId: z.string().uuid().nullable().optional(),
@@ -63,12 +68,12 @@ const createCourseSchema = z.object({
   tags: z.array(z.string()).default([]),
   thumbnailUrl: z.string().optional(),
   ...pricingFields,
-}).refine((c) => !c.isPaid || (c.price ?? 0) > 0, { message: 'A paid course needs a price', path: ['price'] });
+});
 
 const updateCourseSchema = z.object({
   title: multiLangTextSchema.optional(),
   description: multiLangTextSchema.optional(),
-  descriptionHtml: z.string().optional(),
+  descriptionHtml: descriptionHtmlSchema.optional(),
   level: courseLevelSchema.optional(),
   categoryId: z.string().uuid().nullable().optional(),
   status: z.enum(['draft', 'published', 'archived']).optional(),
@@ -79,8 +84,6 @@ const updateCourseSchema = z.object({
   isPaid: z.boolean().optional(),
   price: pricingFields.price,
   currency: pricingFields.currency.optional(),
-}).refine((c) => c.isPaid !== true || c.price === undefined || (c.price ?? 0) > 0, {
-  message: 'A paid course needs a price', path: ['price'],
 });
 
 const overrideSchema = z.object({
@@ -281,7 +284,7 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
         body.estimatedHours ?? null, body.passingScore,
         body.tags, user.sub, body.thumbnailUrl ?? null,
         metadata ? JSON.stringify(metadata) : null,
-        body.isPaid, body.isPaid ? body.price : null, body.currency,
+        body.isPaid, body.isPaid ? (body.price ?? null) : null, body.currency,
       ],
     );
 
@@ -325,6 +328,19 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
     const body = validateBody(updateCourseSchema, request.body);
     const user = request.user;
 
+    // A course included in an active offer must stay paid
+    if (body.isPaid === false) {
+      const inOffer = await queryOne(
+        `SELECT 1 FROM academy_core.offers WHERE is_active AND $1 = ANY(course_ids) LIMIT 1`,
+        [request.params.id],
+      );
+      if (inOffer) {
+        return reply.code(409).send({
+          success: false, error: 'This course is included in an offer and cannot be free', code: 'COURSE_IN_OFFER',
+        });
+      }
+    }
+
     const metadataUpdate = body.descriptionHtml !== undefined
       ? JSON.stringify({ descriptionHtml: body.descriptionHtml })
       : null;
@@ -339,9 +355,10 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
          passing_score = COALESCE($8, passing_score),
          tags = COALESCE($9, tags),
          thumbnail_url = COALESCE($10, thumbnail_url),
-         metadata = COALESCE($11::jsonb, metadata),
+         metadata = COALESCE(metadata, '{}'::jsonb) || COALESCE($11::jsonb, '{}'::jsonb),
          is_paid = COALESCE($12, is_paid),
-         price = CASE WHEN COALESCE($12, is_paid) THEN COALESCE($13, price) ELSE NULL END,
+         price = CASE WHEN NOT COALESCE($12, is_paid) THEN NULL
+                      WHEN $15 THEN $13 ELSE price END,
          currency = COALESCE($14, currency),
          published_at = CASE WHEN $6 = 'published' AND published_at IS NULL THEN NOW() ELSE published_at END,
          updated_at = NOW()
@@ -355,12 +372,9 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
         body.tags ?? null, (body as any).thumbnailUrl ?? null,
         metadataUpdate,
         body.isPaid ?? null, body.price ?? null, body.currency ?? null,
+        body.price !== undefined, // $15: price sent (null = sold only through offers)
       ],
-    ).catch((err: any) => {
-      // courses_price_check: switched to paid without any price
-      if (err?.code === '23514') throw Object.assign(new Error('A paid course needs a price'), { statusCode: 400 });
-      throw err;
-    });
+    );
 
     if (!course) {
       return reply.code(404).send({ success: false, error: 'Course not found' });

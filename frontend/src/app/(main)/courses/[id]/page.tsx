@@ -38,6 +38,7 @@ import { useAuthStore } from '@/lib/store';
 import { courseApi, learningApi, liveApi } from '@/lib/api';
 import { t, LEVEL_META, formatDuration } from '@/lib/utils';
 import CoursePurchaseActions from '@/app/_components/CoursePurchaseActions';
+import OfferOnlyNotice from '@/app/_components/OfferOnlyNotice';
 
 // ---------------------------------------------------------------------------
 // Animation
@@ -139,7 +140,7 @@ export default function CourseDetailPage() {
   }, [token, id]);
 
   // Paid course: learners buy it; its author and admins can enroll directly
-  const mustBuy = Boolean(course?.is_paid && course?.price)
+  const mustBuy = Boolean(course?.is_paid)
     && course?.created_by !== currentUser?.id
     && !['admin_country', 'admin_rec', 'admin_continental'].includes(currentUser?.role || '');
 
@@ -392,13 +393,15 @@ export default function CourseDetailPage() {
                   </div>
                 )}
               </>
-            ) : mustBuy ? (
+            ) : mustBuy && course.price ? (
               <CoursePurchaseActions
                 courseId={course.id}
                 price={course.price}
                 currency={course.currency}
                 onOwned={() => globalMutate(['enrollments-list'])}
               />
+            ) : mustBuy ? (
+              <OfferOnlyNotice offers={course.offers} />
             ) : (
               <button
                 onClick={handleEnroll}

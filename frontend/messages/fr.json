@@ -577,8 +577,15 @@
       "price": "Prix (TTC)",
       "currency": "Devise",
       "priceRequired": "Indiquez le prix du cours payant",
-      "paidHint": "Les apprenants devront acheter ce cours (panier puis paiement) avant d'y accéder.",
-      "freeHint": "Tout apprenant connecté peut s'inscrire librement."
+      "paidHint": "Vendu à l'unité (panier puis paiement) et dans les offres qui l'incluent.",
+      "freeHint": "Tout apprenant connecté peut s'inscrire librement.",
+      "unitPrice": "Prix à l'unité (TTC)",
+      "unitPricePlaceholder": "Vide = uniquement via les offres",
+      "offerOnlyHint": "Sans prix à l'unité, ce cours s'achète uniquement via les offres (Paiements → Offres).",
+      "includedInOffers": "Inclus dans les offres : {offers}. Il ne peut pas être gratuit.",
+      "inOfferNotFree": "Ce cours est inclus dans une offre active : il ne peut pas être gratuit.",
+      "descriptionPlaceholder": "Description du cours (copier-coller depuis Word conserve la mise en forme)...",
+      "descriptionLangHint": "Une description par langue. Si une langue est vide, l'apprenant voit la version française."
     },
     "userForm": {
       "allFieldsRequired": "Tous les champs sont obligatoires",
@@ -1013,7 +1020,11 @@
     "priceLabel": "Prix",
     "free": "Gratuit",
     "mustBuy": "Ce cours est payant : ajoutez-le au panier pour y accéder.",
-    "buy": "Acheter"
+    "buy": "Acheter",
+    "offerOnlyTitle": "Disponible dans une offre",
+    "offerOnlyText": "Ce cours n'est pas vendu seul : il est inclus dans les offres ci-dessous.",
+    "seeOffers": "Voir les offres",
+    "inOffers": "Inclus dans une offre"
   },
   "orders": {
     "title": "Mes commandes",

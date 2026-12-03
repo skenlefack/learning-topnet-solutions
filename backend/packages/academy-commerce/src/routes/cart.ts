@@ -57,7 +57,7 @@ async function loadCart(tenantId: string, userId: string) {
     [tenantId, userId, OWNED_STATUSES],
   );
 
-  // A line is purchasable only if the course is still published, paid and not owned
+  // A line is purchasable only if the course is still published, sold on its own and not owned
   const lines = items.map((i: any) => ({
     id: i.id,
     courseId: i.course_id,
@@ -67,7 +67,7 @@ async function loadCart(tenantId: string, userId: string) {
     level: i.level,
     price: i.price,
     currency: i.currency,
-    available: i.status === 'published' && i.is_paid && !i.already_owned,
+    available: i.status === 'published' && i.is_paid && i.price != null && !i.already_owned,
     alreadyOwned: i.already_owned,
   }));
   const payable = lines.filter((l) => l.available);
@@ -105,6 +105,11 @@ export async function cartRoutes(app: FastifyInstance) {
     }
     if (!course.is_paid) {
       return reply.code(400).send({ success: false, error: 'This course is free', code: 'COURSE_FREE' });
+    }
+    if (course.price == null) {
+      return reply.code(400).send({
+        success: false, error: 'This course is sold only through offers', code: 'COURSE_OFFER_ONLY',
+      });
     }
 
     const owned = await queryOne(

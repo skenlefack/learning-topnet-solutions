@@ -4,7 +4,7 @@
 // 3-step wizard: Metadata → Modules → Lessons
 // Inline view (replaces course list) with back button
 // ============================================================================
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
   ChevronRight, ChevronLeft, Plus, Trash2, ArrowLeft,
@@ -15,7 +15,7 @@ import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import { useAuth } from '@/hooks/useAuth';
-import { courseApi, categoryApi } from '@/lib/api';
+import { courseApi, categoryApi, commerceApi } from '@/lib/api';
 import MultiLangInput from './MultiLangInput';
 import dynamic from 'next/dynamic';
 import FileUpload from './FileUpload';
@@ -57,7 +57,8 @@ interface ModuleDraft {
 interface CourseFormData {
   title: MultiLangText;
   description: MultiLangText;
-  descriptionHtml: string;
+  /** Rich description per language */
+  descriptionHtml: Record<string, string>;
   slug: string;
   level: string;
   categoryId?: string;
@@ -81,6 +82,16 @@ interface CourseFormProps {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+const DESC_LANGS = ['fr', 'en', 'pt', 'ar'] as const;
+
+/** Rich description from the API: one HTML per language, or a legacy single string (French) */
+function toDescriptionHtml(value: unknown): Record<string, string> {
+  if (typeof value === 'string') return value ? { fr: value } : {};
+  return value && typeof value === 'object' ? { ...(value as Record<string, string>) } : {};
+}
+
+const isBlankHtml = (html?: string) => !html || !html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
 
 function slugify(text: string): string {
   return text
@@ -133,12 +144,17 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
   const [saving, setSaving] = useState(false);
   const [autoSaving, setAutoSaving] = useState(false);
   const [savedCourseId, setSavedCourseId] = useState<string | null>(editCourse?.id || null);
+  // Blocks a second create while the first request is still running (double click)
+  const savingCourse = useRef(false);
+  const [descLang, setDescLang] = useState<(typeof DESC_LANGS)[number]>('fr');
+  // Active offers that include this course: it cannot be free
+  const [courseOffers, setCourseOffers] = useState<any[]>([]);
 
   // Step 1: Metadata
   const [form, setForm] = useState<CourseFormData>({
     title: {},
     description: {},
-    descriptionHtml: '',
+    descriptionHtml: {},
     slug: '',
     level: 'beginner',
     estimatedHours: undefined,
@@ -156,6 +172,15 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
     categoryApi.list().then((res: any) => setCategories(res.data || [])).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (!token || !savedCourseId) return;
+    commerceApi.adminOffers(token)
+      .then((res: any) => setCourseOffers((res.data || []).filter((o: any) =>
+        o.is_active && (o.course_ids || []).includes(savedCourseId))))
+      .catch(() => {});
+  }, [token, savedCourseId]);
+  const inOffer = courseOffers.length > 0;
+
   // Step 2: Modules
   const [modules, setModules] = useState<ModuleDraft[]>([]);
 
@@ -168,7 +193,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
       setForm({
         title: editCourse.title || {},
         description: editCourse.description || {},
-        descriptionHtml: editCourse.metadata?.descriptionHtml || editCourse.description_html || editCourse.descriptionHtml || '',
+        descriptionHtml: toDescriptionHtml(editCourse.metadata?.descriptionHtml || editCourse.description_html || editCourse.descriptionHtml),
         slug: editCourse.slug || '',
         level: editCourse.level || 'beginner',
         categoryId: editCourse.category_id || undefined,
@@ -318,10 +343,8 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
 
   const saveCourseMetadata = useCallback(async (): Promise<string | null> => {
     if (!token || !form.title.fr || !form.slug) return savedCourseId;
-    if (form.isPaid && !(form.price && form.price > 0)) {
-      toast.error(t('priceRequired'));
-      return null;
-    }
+    if (savingCourse.current) return null;
+    savingCourse.current = true;
     setAutoSaving(true);
     try {
       let thumbnailUrl = form.thumbnailUrl;
@@ -335,10 +358,13 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
 
       // Only include description if it has actual content (not empty {})
       const hasDescription = form.description && Object.values(form.description).some(v => v?.trim());
+      const descriptionHtml = Object.fromEntries(
+        Object.entries(form.descriptionHtml).filter(([, html]) => !isBlankHtml(html)),
+      );
       const coursePayload: any = {
         title: form.title,
         ...(hasDescription ? { description: form.description } : {}),
-        descriptionHtml: form.descriptionHtml || undefined,
+        descriptionHtml,
         slug: form.slug,
         level: form.level,
         categoryId: form.categoryId || null,
@@ -346,7 +372,8 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
         estimatedHours: form.estimatedHours || undefined,
         passingScore: form.passingScore,
         isPaid: form.isPaid,
-        price: form.isPaid ? form.price : null,
+        // Paid without a price: sold only through offers
+        price: form.isPaid ? (form.price || null) : null,
         currency: form.currency,
         tags: form.tags,
         thumbnailUrl: thumbnailUrl || undefined,
@@ -364,12 +391,13 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
       toast.success('Cours enregistré', { id: 'auto-save', duration: 2000 });
       return id;
     } catch (err: any) {
-      toast.error(err.message || 'Erreur lors de l\'enregistrement');
+      toast.error(err.code === 'COURSE_IN_OFFER' ? t('inOfferNotFree') : (err.message || 'Erreur lors de l\'enregistrement'));
       return null;
     } finally {
+      savingCourse.current = false;
       setAutoSaving(false);
     }
-  }, [token, form, savedCourseId]);
+  }, [token, form, savedCourseId, t]);
 
   const saveModules = useCallback(async (courseId: string): Promise<boolean> => {
     if (!token) return false;
@@ -583,13 +611,38 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
               />
 
               <div>
-                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">{t('description')}</label>
-                <RichTextEditor
-                  value={form.descriptionHtml}
-                  onChange={val => setForm(prev => ({ ...prev, descriptionHtml: val }))}
-                  placeholder="Description du cours (copier-coller depuis Word conserve la mise en forme)..."
-                  minHeight="180px"
-                />
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label className="block text-xs font-medium text-[var(--text-secondary)]">{t('description')}</label>
+                  <div className="inline-flex rounded-lg bg-gray-100 dark:bg-gray-800 p-0.5">
+                    {DESC_LANGS.map(lang => (
+                      <button
+                        key={lang}
+                        type="button"
+                        onClick={() => setDescLang(lang)}
+                        className={clsx(
+                          'px-2.5 py-1 rounded-md text-xs font-semibold uppercase transition-colors',
+                          descLang === lang
+                            ? 'bg-white dark:bg-surface-dark-card text-[var(--text-primary)] shadow-sm'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                        )}
+                      >
+                        {lang}
+                        {!isBlankHtml(form.descriptionHtml[lang]) && <span className="ml-1 text-green-600">•</span>}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div dir={descLang === 'ar' ? 'rtl' : 'ltr'}>
+                  {/* key: one editor per language (the editor only loads its initial value) */}
+                  <RichTextEditor
+                    key={descLang}
+                    value={form.descriptionHtml[descLang] || ''}
+                    onChange={val => setForm(prev => ({ ...prev, descriptionHtml: { ...prev.descriptionHtml, [descLang]: val } }))}
+                    placeholder={t('descriptionPlaceholder')}
+                    minHeight="180px"
+                  />
+                </div>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">{t('descriptionLangHint')}</p>
               </div>
 
               <FileUpload
@@ -693,9 +746,10 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                     <button
                       key={String(paid)}
                       type="button"
+                      disabled={!paid && inOffer}
                       onClick={() => setForm(prev => ({ ...prev, isPaid: paid }))}
                       className={clsx(
-                        'flex-1 px-3 py-2 rounded-lg text-sm font-medium border transition-colors',
+                        'flex-1 px-3 py-2 rounded-lg text-sm font-medium border transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
                         form.isPaid === paid
                           ? 'bg-brand-navy text-white border-brand-navy dark:bg-brand-gold dark:text-brand-navy dark:border-brand-gold'
                           : 'border-[var(--border)] text-[var(--text-secondary)] hover:bg-gray-50 dark:hover:bg-gray-800',
@@ -708,7 +762,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                 {form.isPaid && (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <div className="col-span-1 sm:col-span-2">
-                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">{t('price')}</label>
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">{t('unitPrice')}</label>
                       <input
                         type="number"
                         min={1}
@@ -716,7 +770,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                         value={form.price ?? ''}
                         onChange={e => setForm(prev => ({ ...prev, price: e.target.value ? Math.round(Number(e.target.value)) : undefined }))}
                         className={inputClass}
-                        placeholder="25000"
+                        placeholder={t('unitPricePlaceholder')}
                       />
                     </div>
                     <div>
@@ -731,7 +785,14 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                     </div>
                   </div>
                 )}
-                <p className="text-xs text-[var(--text-secondary)]">{form.isPaid ? t('paidHint') : t('freeHint')}</p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  {!form.isPaid ? t('freeHint') : form.price ? t('paidHint') : t('offerOnlyHint')}
+                </p>
+                {inOffer && (
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    {t('includedInOffers', { offers: courseOffers.map(o => o.name?.fr || o.name?.en || o.code).join(', ') })}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -1062,7 +1123,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
             {step < 2 ? (
               <button
                 type="submit"
-                disabled={!canGoNext}
+                disabled={!canGoNext || autoSaving}
                 className={clsx(
                   'flex items-center gap-1 px-5 py-2 rounded-lg text-sm font-medium',
                   'bg-brand-navy text-white hover:bg-brand-navy-deep',
@@ -1070,6 +1131,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                   'disabled:opacity-40 disabled:cursor-not-allowed',
                 )}
               >
+                {autoSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                 {t('next')} <ChevronRight className="w-4 h-4" />
               </button>
             ) : (

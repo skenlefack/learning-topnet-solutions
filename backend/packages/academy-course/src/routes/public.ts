@@ -180,10 +180,20 @@ export async function publicRoutes(app: FastifyInstance) {
         [course.id],
       );
 
+      // Active offers that include the course (the only way to buy it when it has no unit price)
+      const offers = await query(
+        `SELECT code, name, price, currency
+         FROM academy_core.offers
+         WHERE is_active AND $1 = ANY(course_ids)
+         ORDER BY sort_order, price`,
+        [course.id],
+      );
+
       return reply.send({
         success: true,
         data: {
           ...course,
+          offers,
           enrollment_count: parseInt(course.enrollment_count || '0', 10),
           modules: modules.map((m: any) => ({
             ...m,

@@ -16,6 +16,7 @@ import {
   swaggerPlugin,
   getCorsConfig,
   getJwtSecret,
+  warmUpProducer,
 } from '@topnet-academy/shared';
 import { courseRoutes } from './routes/courses';
 import { moduleRoutes } from './routes/modules';
@@ -112,6 +113,9 @@ async function bootstrap() {
   } catch (err: any) {
     app.log.warn(`[${SERVICE_NAME}] MinIO init failed (non-blocking): ${err.message}`);
   }
+
+  // First producer connect takes seconds: do it now, not on the first course save
+  warmUpProducer();
 
   try {
     await initConsumers();

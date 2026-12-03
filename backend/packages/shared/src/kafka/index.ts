@@ -7,7 +7,7 @@ import { randomUUID } from 'crypto';
 import { AcademyEvent } from '../types';
 
 let kafka: Kafka | null = null;
-let producer: Producer | null = null;
+let producerReady: Promise<Producer> | null = null;
 let kafkaAvailable = false;
 
 function getKafka(): Kafka {
@@ -23,16 +23,29 @@ function getKafka(): Kafka {
   return kafka;
 }
 
-export async function getProducer(): Promise<Producer> {
-  if (!producer) {
-    producer = getKafka().producer({
-      allowAutoTopicCreation: true,
+/**
+ * Connects the producer once: concurrent callers share the same connection
+ * attempt, and a failed attempt is retried on the next call. The first connect
+ * takes several seconds, so services warm it up at startup (warmUpProducer).
+ */
+export function getProducer(): Promise<Producer> {
+  if (!producerReady) {
+    const p = getKafka().producer({ allowAutoTopicCreation: true });
+    producerReady = p.connect().then(() => {
+      kafkaAvailable = true;
+      console.log(`[Kafka] Producer connected (${process.env.SERVICE_NAME})`);
+      return p;
+    }).catch((err) => {
+      producerReady = null;
+      throw err;
     });
-    await producer.connect();
-    kafkaAvailable = true;
-    console.log(`[Kafka] Producer connected (${process.env.SERVICE_NAME})`);
   }
-  return producer;
+  return producerReady;
+}
+
+/** Starts the producer connection in the background (non-blocking) */
+export function warmUpProducer(): void {
+  getProducer().catch((err) => console.warn('[Kafka] Producer warm-up failed (non-blocking):', err.message));
 }
 
 export async function publishEvent<T>(

@@ -5,8 +5,25 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import {
   query, queryOne, validateBody, uuidSchema, multiLangTextSchema,
-  BearerSecurity,
+  BearerSecurity, cacheDel, getRedis,
 } from '@topnet-academy/shared';
+
+/**
+ * A course included in an active offer is paid: it can no longer be enrolled
+ * for free (it keeps its unit price, or is sold only through offers).
+ */
+async function markOfferCoursesPaid(offer: { is_active: boolean; course_ids: string[] | null }) {
+  if (!offer.is_active || !offer.course_ids?.length) return;
+  const changed = await query<{ id: string }>(
+    `UPDATE academy_core.courses SET is_paid = true, updated_at = NOW()
+     WHERE id = ANY($1) AND NOT is_paid RETURNING id`,
+    [offer.course_ids],
+  );
+  if (changed.length === 0) return;
+  // Same keys as academy-course's course caches
+  await cacheDel('courses:*');
+  for (const { id } of changed) await cacheDel(`resolved:${id}:*`);
+}
 
 // {} clears an optional text
 const optionalText = z.union([z.object({}).strict(), multiLangTextSchema]).optional();
@@ -37,6 +54,8 @@ const createOfferSchema = z.object({
 const updateOfferSchema = createOfferSchema.partial().omit({ code: true });
 
 export async function offerRoutes(app: FastifyInstance) {
+  // Connect Redis now so markOfferCoursesPaid can clear the course caches
+  getRedis();
 
   // GET /offers/public — public listing (no auth)
   app.get('/public', async (req: any, reply) => {
@@ -64,6 +83,7 @@ export async function offerRoutes(app: FastifyInstance) {
       [req.params.code],
     );
     if (!offer) return reply.code(404).send({ success: false, error: 'Offer not found' });
+    await markOfferCoursesPaid(offer);
     return reply.send({ success: true, data: offer });
   });
 
@@ -113,6 +133,7 @@ export async function offerRoutes(app: FastifyInstance) {
         JSON.stringify(data.features), data.isHighlighted, data.isActive, data.sortOrder,
       ],
     );
+    await markOfferCoursesPaid(offer);
 
     return reply.code(201).send({ success: true, data: offer });
   });

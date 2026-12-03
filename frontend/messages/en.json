@@ -577,8 +577,15 @@
       "price": "Price (tax incl.)",
       "currency": "Currency",
       "priceRequired": "Enter a price for the paid course",
-      "paidHint": "Learners must buy this course (cart, then payment) before accessing it.",
-      "freeHint": "Any signed-in learner can enroll freely."
+      "paidHint": "Sold on its own (cart then payment) and in the offers that include it.",
+      "freeHint": "Any signed-in learner can enroll freely.",
+      "unitPrice": "Unit price (tax incl.)",
+      "unitPricePlaceholder": "Empty = offers only",
+      "offerOnlyHint": "Without a unit price, this course can only be bought through offers (Payments → Offers).",
+      "includedInOffers": "Included in offers: {offers}. It cannot be free.",
+      "inOfferNotFree": "This course is included in an active offer: it cannot be free.",
+      "descriptionPlaceholder": "Course description (pasting from Word keeps the formatting)...",
+      "descriptionLangHint": "One description per language. If a language is empty, learners see the French version."
     },
     "userForm": {
       "allFieldsRequired": "All fields are required",
@@ -1013,7 +1020,11 @@
     "priceLabel": "Price",
     "free": "Free",
     "mustBuy": "This is a paid course: add it to your cart to get access.",
-    "buy": "Buy"
+    "buy": "Buy",
+    "offerOnlyTitle": "Available in an offer",
+    "offerOnlyText": "This course is not sold on its own: it is included in the offers below.",
+    "seeOffers": "See offers",
+    "inOffers": "Included in an offer"
   },
   "orders": {
     "title": "My orders",

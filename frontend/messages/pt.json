@@ -577,8 +577,15 @@
       "price": "Preço (c/ impostos)",
       "currency": "Moeda",
       "priceRequired": "Indique o preço do curso pago",
-      "paidHint": "Os formandos terão de comprar este curso (carrinho e pagamento) antes de aceder.",
-      "freeHint": "Qualquer formando com sessão iniciada pode inscrever-se livremente."
+      "paidHint": "Vendido individualmente (carrinho e pagamento) e nas ofertas que o incluem.",
+      "freeHint": "Qualquer formando com sessão iniciada pode inscrever-se livremente.",
+      "unitPrice": "Preço unitário (IVA incl.)",
+      "unitPricePlaceholder": "Vazio = apenas via ofertas",
+      "offerOnlyHint": "Sem preço unitário, este curso só pode ser comprado através de ofertas (Pagamentos → Ofertas).",
+      "includedInOffers": "Incluído nas ofertas: {offers}. Não pode ser gratuito.",
+      "inOfferNotFree": "Este curso está incluído numa oferta ativa: não pode ser gratuito.",
+      "descriptionPlaceholder": "Descrição do curso (colar do Word mantém a formatação)...",
+      "descriptionLangHint": "Uma descrição por idioma. Se um idioma estiver vazio, o formando vê a versão francesa."
     },
     "userForm": {
       "allFieldsRequired": "Todos os campos são obrigatórios",
@@ -1013,7 +1020,11 @@
     "priceLabel": "Preço",
     "free": "Gratuito",
     "mustBuy": "Este curso é pago: adicione-o ao carrinho para aceder.",
-    "buy": "Comprar"
+    "buy": "Comprar",
+    "offerOnlyTitle": "Disponível numa oferta",
+    "offerOnlyText": "Este curso não é vendido separadamente: está incluído nas ofertas abaixo.",
+    "seeOffers": "Ver ofertas",
+    "inOffers": "Incluído numa oferta"
   },
   "orders": {
     "title": "As minhas encomendas",

@@ -16,6 +16,7 @@ import clsx from 'clsx';
 import { useTranslations } from 'next-intl';
 import { publicApi } from '@/lib/api';
 import { formatPrice } from '@/lib/cart';
+import OfferOnlyNotice from '@/app/_components/OfferOnlyNotice';
 import CoursePurchaseActions from '@/app/_components/CoursePurchaseActions';
 
 // ---------------------------------------------------------------------------
@@ -109,7 +110,8 @@ export default function CatalogDetailPage() {
 
   const title = getLocalText(course.title, lang);
   const description = getLocalText(course.description, lang);
-  const descriptionHtml = course.metadata?.descriptionHtml || '';
+  // One rich description per language (legacy: a single HTML string)
+  const descriptionHtml = getLocalText(course.metadata?.descriptionHtml, lang);
   const color = LEVEL_COLORS[course.level] || '#1B0CB3';
   const modules = course.modules || [];
   const totalLessons = modules.reduce((sum: number, m: any) => sum + (m.lesson_count || 0), 0);
@@ -377,6 +379,13 @@ export default function CatalogDetailPage() {
                     onOwned={() => { window.location.href = `/courses/${course.id}`; }}
                   />
                 </div>
+              ) : course.is_paid ? (
+                /* Paid course sold only through offers */
+                <div className="rounded-xl bg-white border border-[#dee2e6]/60 p-6 text-center">
+                  <GraduationCap className="w-10 h-10 text-[#1B0CB3] mx-auto mb-3" />
+                  <h3 className="text-sm font-bold text-[#212529] mb-3">{t_cart('offerOnlyTitle')}</h3>
+                  <OfferOnlyNotice offers={course.offers} />
+                </div>
               ) : (
               /* Enroll CTA */
               <div className="rounded-xl bg-white border border-[#dee2e6]/60 p-6 text-center">
@@ -420,7 +429,8 @@ export default function CatalogDetailPage() {
                   <div className="flex justify-between">
                     <dt className="text-[#6c757d]">{t_cart('priceLabel')}</dt>
                     <dd className="font-medium text-[#212529]">
-                      {course.is_paid && course.price ? formatPrice(course.price, course.currency) : t_cart('free')}
+                      {course.is_paid && course.price ? formatPrice(course.price, course.currency)
+                        : course.is_paid ? t_cart('inOffers') : t_cart('free')}
                     </dd>
                   </div>
                   <div className="flex justify-between">

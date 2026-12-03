@@ -50,7 +50,7 @@ export default function CartPage() {
     ? cart.items
     : guestCourses.map((c) => ({
         id: c.id, courseId: c.id, title: c.title, slug: c.slug, thumbnailUrl: c.thumbnail_url,
-        level: c.level, price: c.price, currency: c.currency, available: Boolean(c.is_paid), alreadyOwned: false,
+        level: c.level, price: c.price, currency: c.currency, available: Boolean(c.is_paid && c.price), alreadyOwned: false,
       }));
   const payable = items.filter((i) => i.available);
   const currency = payable[0]?.currency || 'XAF';
