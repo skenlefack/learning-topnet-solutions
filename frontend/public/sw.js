@@ -3,9 +3,10 @@
 // Simple caching strategy for offline support and performance
 // ===========================================================================
 
-const CACHE_NAME = 'topnet-academy-v1';
-const STATIC_CACHE = 'topnet-static-v1';
-const IMAGE_CACHE = 'topnet-images-v1';
+// v2: API responses are no longer cached (activate deletes the v1 caches)
+const CACHE_NAME = 'topnet-academy-v2';
+const STATIC_CACHE = 'topnet-static-v2';
+const IMAGE_CACHE = 'topnet-images-v2';
 
 // Static assets to pre-cache on install
 const PRECACHE_URLS = [
@@ -60,12 +61,9 @@ self.addEventListener('fetch', (event) => {
   // Skip cross-origin requests
   if (url.origin !== self.location.origin) return;
 
-  // Skip API calls in development
-  if (url.pathname.startsWith('/api/')) {
-    // Network-first for API calls
-    event.respondWith(networkFirst(request, CACHE_NAME));
-    return;
-  }
+  // API calls go straight to the network: their responses are private
+  // (cart, orders, account) and must never be served from a cache
+  if (url.pathname.startsWith('/api/')) return;
 
   // Cache-first for images
   if (
