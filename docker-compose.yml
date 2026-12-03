@@ -82,8 +82,10 @@ services:
     networks:
       - academy-net
     healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
-      interval: 10s
+      # Port check in bash: kafka-topics.sh started a JVM every run, which took
+      # most of the single vCPU and made database calls time out (login 500s)
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/9092"]
+      interval: 30s
       timeout: 5s
       retries: 15
       start_period: 30s
