@@ -349,7 +349,7 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
          title = COALESCE($2::jsonb, title),
          description = COALESCE($3::jsonb, description),
          level = COALESCE($4, level),
-         category_id = $5,
+         category_id = CASE WHEN $16 THEN $5 ELSE category_id END,
          status = COALESCE($6, status),
          estimated_hours = COALESCE($7, estimated_hours),
          passing_score = COALESCE($8, passing_score),
@@ -373,6 +373,7 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
         metadataUpdate,
         body.isPaid ?? null, body.price ?? null, body.currency ?? null,
         body.price !== undefined, // $15: price sent (null = sold only through offers)
+        body.categoryId !== undefined, // $16: category sent (null = none); omitted keeps it
       ],
     );
 

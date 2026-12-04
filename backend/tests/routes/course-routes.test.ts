@@ -444,6 +444,31 @@ describe('Course Routes — API (Fastify inject)', () => {
       expect(params[12]).toBeNull();
       expect(params[14]).toBe(true);
     });
+    it('keeps the category when the update does not send it', async () => {
+      mockQueryOne.mockResolvedValueOnce({ id: COURSE, status: 'published' });
+
+      const res = await app.inject({
+        method: 'PUT', url: `/courses/${COURSE}`, headers: admin(), payload: { status: 'published' },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const [sql, params] = mockQueryOne.mock.calls[0];
+      expect(sql).toContain('category_id = CASE WHEN $16 THEN $5 ELSE category_id END');
+      expect(params[15]).toBe(false);
+    });
+
+    it('clears the category when null is sent', async () => {
+      mockQueryOne.mockResolvedValueOnce({ id: COURSE, category_id: null });
+
+      const res = await app.inject({
+        method: 'PUT', url: `/courses/${COURSE}`, headers: admin(), payload: { categoryId: null },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const params = mockQueryOne.mock.calls[0][1];
+      expect(params[4]).toBeNull();
+      expect(params[15]).toBe(true);
+    });
   });
 
   describe('DELETE /courses/:id', () => {
