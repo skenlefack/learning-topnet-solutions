@@ -268,7 +268,7 @@ export default function CourseImportPanel({ onBack, onDone }: { onBack: () => vo
                 <p className="text-xs text-[var(--text-secondary)]">{t('noLessonFiles')}</p>
               ) : (
                 <>
-                  <input type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.ods,.odp" className={fileInputClass} onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
+                  <input type="file" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.ods,.odp,.sql,.txt" className={fileInputClass} onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
                   <ul className="space-y-1">
                     {documentLessons.map((lesson, i) => (
                       <li key={i} className="flex items-center gap-2 text-xs">

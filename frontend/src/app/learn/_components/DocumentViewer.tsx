@@ -1,12 +1,12 @@
 'use client';
 // ============================================================================
 // Topnet Solutions Academy — Professional Document Viewer
-// Renders PDFs (via PDF.js), audio, video, HTML, and Office previews
+// Renders PDFs (via PDF.js), audio, video, HTML, text/code and Office previews
 // ============================================================================
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Download,
-  Maximize2, Minimize2, FileText, Volume2, Play,
+  Maximize2, Minimize2, FileText, Volume2, Play, Copy, Check, FileCode,
 } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -192,6 +192,83 @@ function HtmlViewer({ url }: { url: string }) {
 }
 
 // ---------------------------------------------------------------------------
+// Text / code viewer (SQL scripts...): shown as plain text, never interpreted
+// ---------------------------------------------------------------------------
+
+function CodeViewer({ url, filename, className }: { url: string; filename?: string; className?: string }) {
+  const [text, setText] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setText(null);
+    setFailed(false);
+    fetch(url)
+      .then((res) => (res.ok ? res.text() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((body) => { if (!cancelled) setText(body); })
+      .catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; };
+  }, [url]);
+
+  const copy = useCallback(async () => {
+    if (text === null) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard refused (permissions): the learner can still download
+    }
+  }, [text]);
+
+  const lineCount = text === null ? 0 : text.split('\n').length;
+
+  return (
+    <div className={clsx('rounded-xl overflow-hidden border border-[var(--border)] bg-white dark:bg-surface-dark-card', className)}>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border)]">
+        <div className="flex items-center gap-2 min-w-0">
+          <FileCode className="w-4 h-4 shrink-0 text-brand-navy dark:text-brand-gold" />
+          <span className="text-sm font-medium text-[var(--text-primary)] truncate">{filename || 'Fichier'}</span>
+          {lineCount > 0 && <span className="text-xs text-[var(--text-secondary)] shrink-0">{lineCount} lignes</span>}
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={copy}
+            disabled={text === null}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] text-[var(--text-primary)] hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? 'Copié' : 'Copier'}
+          </button>
+          <a
+            href={url}
+            download={filename || ''}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-brand-navy text-white hover:bg-brand-navy-deep"
+          >
+            <Download className="w-3.5 h-3.5" /> Télécharger
+          </a>
+        </div>
+      </div>
+      {failed ? (
+        <p className="px-4 py-10 text-center text-sm text-[var(--text-secondary)]">
+          Aperçu indisponible : téléchargez le fichier pour l'ouvrir.
+        </p>
+      ) : text === null ? (
+        <div className="flex justify-center py-10">
+          <div className="w-6 h-6 border-2 border-brand-navy border-t-transparent rounded-full animate-spin" />
+        </div>
+      ) : (
+        <pre className="m-0 max-h-[70vh] overflow-auto bg-[#1e1e2e] text-[#e4e4ef] text-xs sm:text-[13px] leading-relaxed p-4 font-mono whitespace-pre">
+          <code>{text}</code>
+        </pre>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Main Component
 // ---------------------------------------------------------------------------
 
@@ -218,6 +295,11 @@ export default function DocumentViewer({ url, pdfPreviewUrl, mimeType, filename,
         </video>
       </div>
     );
+  }
+
+  // Text / code (SQL scripts...)
+  if (type.startsWith('text/plain')) {
+    return <CodeViewer url={url} filename={filename} className={className} />;
   }
 
   // HTML

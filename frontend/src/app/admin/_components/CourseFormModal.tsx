@@ -1088,7 +1088,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
 
                               {lesson.type === 'document' && (
                                 <FileUpload
-                                  accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.ods,.odp"
+                                  accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.ods,.odp,.sql,.txt"
                                   label="Fichier du cours"
                                   hint="PDF, Word, PowerPoint, Excel — max 50 MB"
                                   value={lesson.fileName}

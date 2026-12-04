@@ -76,7 +76,26 @@ const ALLOWED_DOC_TYPES = new Set([
   'application/vnd.oasis.opendocument.presentation', // .odp
   'text/html',                                       // .html
 ]);
+// Plain text files (SQL scripts, exercises): recognized by their extension,
+// since browsers send .sql as application/sql, text/x-sql or nothing at all.
+// They are stored as text/plain and shown as code to the learner.
+const TEXT_EXTENSIONS = new Set(['.sql', '.txt']);
+const TEXT_MIME_TYPES = new Set([
+  '', 'text/plain', 'application/sql', 'application/x-sql', 'text/x-sql', 'application/octet-stream',
+]);
+const MAX_TEXT_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
 const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500 MB
+
+/** A real text file: valid UTF-8 without NUL bytes (not a renamed binary) */
+function isUtf8Text(buffer: Buffer): boolean {
+  if (buffer.includes(0)) return false;
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 async function getCourseIdForLesson(lessonId: string): Promise<string | null> {
   const row = await queryOne<{ course_id: string }>(
@@ -329,7 +348,7 @@ export async function lessonRoutes(app: FastifyInstance): Promise<void> {
 
     // Verify lesson exists
     const lesson = await queryOne(
-      'SELECT id, module_id, type FROM academy_core.lessons WHERE id = $1',
+      'SELECT id, module_id, type, content FROM academy_core.lessons WHERE id = $1',
       [request.params.id],
     );
     if (!lesson) {
@@ -342,25 +361,28 @@ export async function lessonRoutes(app: FastifyInstance): Promise<void> {
       return reply.code(400).send({ success: false, error: 'No file provided' });
     }
 
-    const mimeType = file.mimetype;
+    const isText = TEXT_EXTENSIONS.has(path.extname(file.filename).toLowerCase())
+      && TEXT_MIME_TYPES.has(file.mimetype || '');
+    const mimeType = isText ? 'text/plain' : file.mimetype;
     const isVideo = ALLOWED_VIDEO_TYPES.has(mimeType);
     const isAudio = ALLOWED_AUDIO_TYPES.has(mimeType);
-    const isDoc = ALLOWED_DOC_TYPES.has(mimeType);
+    const isDoc = isText || ALLOWED_DOC_TYPES.has(mimeType);
 
     if (!isVideo && !isAudio && !isDoc) {
       return reply.code(400).send({
         success: false,
-        error: `Unsupported file type: ${mimeType}. Allowed: video, audio, pdf, office documents, html`,
+        error: `Unsupported file type: ${mimeType}. Allowed: video, audio, pdf, office documents, html, .sql and .txt files`,
       });
     }
+    const maxSize = isText ? MAX_TEXT_FILE_SIZE : MAX_FILE_SIZE;
 
     // Read file into buffer
     const chunks: Buffer[] = [];
     let totalSize = 0;
     for await (const chunk of file.file) {
       totalSize += chunk.length;
-      if (totalSize > MAX_FILE_SIZE) {
-        return reply.code(413).send({ success: false, error: 'File exceeds 500 MB limit' });
+      if (totalSize > maxSize) {
+        return reply.code(413).send({ success: false, error: `File exceeds ${isText ? '2' : '500'} MB limit` });
       }
       chunks.push(chunk);
     }
@@ -371,12 +393,15 @@ export async function lessonRoutes(app: FastifyInstance): Promise<void> {
     }
 
     const buffer = Buffer.concat(chunks);
+    if (isText && !isUtf8Text(buffer)) {
+      return reply.code(400).send({ success: false, error: 'A .sql or .txt file must be UTF-8 text' });
+    }
     const ext = path.extname(file.filename) || (isVideo ? '.mp4' : isAudio ? '.mp3' : '.pdf');
     const bucket = (isVideo || isAudio) ? BUCKETS.VIDEOS : BUCKETS.DOCUMENTS;
     const key = `${request.params.id}/${randomUUID()}${ext}`;
 
     // Upload original file
-    const url = await uploadFile(bucket, key, buffer, mimeType);
+    const url = await uploadFile(bucket, key, buffer, isText ? 'text/plain; charset=utf-8' : mimeType);
 
     // For Office documents, also convert to PDF and upload the preview
     let pdfPreviewUrl: string | undefined;
