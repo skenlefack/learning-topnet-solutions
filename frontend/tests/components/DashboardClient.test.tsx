@@ -85,9 +85,9 @@ describe('DashboardClient', () => {
     expect(screen.getByTestId('course-grid')).toHaveTextContent('1 courses');
   });
 
-  it('renders LivePanel with sessions', () => {
+  it('hides LivePanel while live classes are disabled', () => {
     render(<DashboardClient />);
-    expect(screen.getByTestId('live-panel')).toHaveTextContent('1 sessions');
+    expect(screen.queryByTestId('live-panel')).not.toBeInTheDocument();
   });
 
   it('renders CertificationPanel with certs', () => {

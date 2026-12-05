@@ -17,6 +17,7 @@ import HeroBanner from './HeroBanner';
 import StatsGrid from './StatsGrid';
 import CourseGrid from './CourseGrid';
 import LivePanel from './LivePanel';
+import { LIVE_ENABLED } from '@/lib/features';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -189,7 +190,7 @@ export default function DashboardClient({ initialDashboard }: DashboardClientPro
   );
 
   const { data: liveRes, isLoading: liveLoading } = useSWR(
-    token ? ['live-sessions', token] : null,
+    token && LIVE_ENABLED ? ['live-sessions', token] : null,
     ([, t]) => liveApi.sessions(t),
     { revalidateOnFocus: true, refreshInterval: 30_000 },
   );
@@ -266,9 +267,11 @@ export default function DashboardClient({ initialDashboard }: DashboardClientPro
               enrollments={enrollments}
             />
           </SectionErrorBoundary>
-          <SectionErrorBoundary name="Sessions live">
-            <LivePanel sessions={liveSessions} isLoading={liveLoading} />
-          </SectionErrorBoundary>
+          {LIVE_ENABLED && (
+            <SectionErrorBoundary name="Sessions live">
+              <LivePanel sessions={liveSessions} isLoading={liveLoading} />
+            </SectionErrorBoundary>
+          )}
           <SectionErrorBoundary name="Certifications">
             <CertificationPanel
               certifications={certifications}

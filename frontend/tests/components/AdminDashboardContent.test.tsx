@@ -79,9 +79,10 @@ describe('AdminDashboardContent', () => {
 
   it('renders the hub with one card per section', async () => {
     render(<AdminDashboardContent />);
-    for (const title of ['Catégories', 'Cours', 'Parcours', 'Quiz', 'Utilisateurs', 'Sessions Live', 'Certificats', 'Commandes', 'Paiements', 'Analytique', 'Tenants']) {
+    for (const title of ['Catégories', 'Cours', 'Parcours', 'Quiz', 'Utilisateurs', 'Certificats', 'Commandes', 'Paiements', 'Analytique', 'Tenants']) {
       expect(screen.getAllByText(title).length).toBeGreaterThan(0);
     }
+    expect(screen.queryByText('Sessions Live')).not.toBeInTheDocument(); // live classes disabled
   });
 
   it('shows the overview figures', async () => {

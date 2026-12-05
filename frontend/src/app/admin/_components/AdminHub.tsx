@@ -16,6 +16,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useAuthStore } from '@/lib/store';
 import { adminApi } from '@/lib/api';
 import { formatPrice } from '@/lib/cart';
+import { LIVE_ENABLED } from '@/lib/features';
 
 export type AdminSection =
   | 'categories' | 'courses' | 'paths' | 'quiz'
@@ -39,7 +40,7 @@ interface SectionDef {
 type T = ReturnType<typeof useTranslations>;
 type Fmt = { n: (v?: number) => string; money: (v?: number, c?: string) => string };
 
-export const SECTIONS: { group: string; items: SectionDef[] }[] = [
+const ALL_SECTIONS: { group: string; items: SectionDef[] }[] = [
   {
     group: 'catalog',
     items: [
@@ -127,6 +128,11 @@ export const SECTIONS: { group: string; items: SectionDef[] }[] = [
     ],
   },
 ];
+
+// Live sessions are hidden while no BigBlueButton server exists
+export const SECTIONS = ALL_SECTIONS.map(g => ({
+  ...g, items: g.items.filter(i => LIVE_ENABLED || i.key !== 'sessions'),
+}));
 
 export const SECTION_KEYS = SECTIONS.flatMap(g => g.items.map(i => i.key));
 
@@ -218,7 +224,7 @@ export function AdminHub({ onOpen }: { onOpen: (key: AdminSection) => void }) {
       </motion.section>
 
       {/* Attention needed */}
-      {(o.orders_awaiting > 0 || o.sessions_live > 0) && (
+      {(o.orders_awaiting > 0 || (LIVE_ENABLED && o.sessions_live > 0)) && (
         <motion.div variants={rise} className="flex flex-wrap gap-2">
           {o.orders_awaiting > 0 && (
             <button
@@ -228,7 +234,7 @@ export function AdminHub({ onOpen }: { onOpen: (key: AdminSection) => void }) {
               <AlertCircle className="w-4 h-4" /> {t('hub.alertOrders', { count: o.orders_awaiting })}
             </button>
           )}
-          {o.sessions_live > 0 && (
+          {LIVE_ENABLED && o.sessions_live > 0 && (
             <button
               onClick={() => onOpen('sessions')}
               className="inline-flex items-center gap-2 rounded-full bg-rose-50 px-4 py-2 text-sm font-medium text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100 dark:bg-rose-900/20 dark:text-rose-300 dark:ring-rose-800 transition-colors"

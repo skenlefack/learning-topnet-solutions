@@ -39,6 +39,7 @@ import { courseApi, learningApi, liveApi } from '@/lib/api';
 import { t, LEVEL_META, formatDuration } from '@/lib/utils';
 import CoursePurchaseActions from '@/app/_components/CoursePurchaseActions';
 import OfferOnlyNotice from '@/app/_components/OfferOnlyNotice';
+import { LIVE_ENABLED } from '@/lib/features';
 
 // ---------------------------------------------------------------------------
 // Animation
@@ -89,7 +90,7 @@ export default function CourseDetailPage() {
   );
 
   const { data: liveRes } = useSWR(
-    token && id ? ['live-course', id] : null,
+    token && id && LIVE_ENABLED ? ['live-course', id] : null,
     () => liveApi.forCourse(token!, id),
   );
 

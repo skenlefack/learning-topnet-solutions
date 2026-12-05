@@ -30,6 +30,7 @@ import {
 import clsx from 'clsx';
 import { useTranslations } from 'next-intl';
 import { useAuthStore } from '@/lib/store';
+import { LIVE_ENABLED } from '@/lib/features';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -58,7 +59,7 @@ const NAV_KEYS = [
   { href: '/dashboard', key: 'dashboard', icon: LayoutDashboard },
   { href: '/catalog', key: 'catalog', icon: GraduationCap },
   { href: '/courses', key: 'myCourses', icon: BookOpen },
-  { href: '/live', key: 'live', icon: Video },
+  ...(LIVE_ENABLED ? [{ href: '/live', key: 'live', icon: Video } as const] : []),
   { href: '/resources', key: 'resources', icon: FileText },
   { href: '/certificates', key: 'certificates', icon: Award },
   { href: '/community', key: 'community', icon: Users },

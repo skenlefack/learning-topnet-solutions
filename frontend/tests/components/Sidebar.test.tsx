@@ -45,7 +45,7 @@ describe('Sidebar', () => {
     render(<Sidebar open={true} onClose={onClose} />);
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
     expect(screen.getByText('Mes cours')).toBeInTheDocument();
-    expect(screen.getByText('Lives')).toBeInTheDocument();
+    expect(screen.queryByText('Lives')).not.toBeInTheDocument(); // live classes disabled
     expect(screen.getByText('Certifications')).toBeInTheDocument();
     expect(screen.getByText('Communaut\u00e9')).toBeInTheDocument();
   });
