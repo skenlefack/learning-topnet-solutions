@@ -35,6 +35,7 @@ const courseQuerySchema = z.object({
   status: z.enum(['draft', 'published', 'archived']).optional(),
   search: z.string().max(200).optional(),
   lang: z.enum(['fr', 'en', 'ar', 'pt']).default('fr'),
+  sort: z.enum(['recommended', 'popular', 'newest', 'progress']).optional(),
 }).merge(paginationSchema);
 
 // Pricing: a paid course may have a unit price (smallest currency unit, tax
@@ -62,6 +63,7 @@ const createCourseSchema = z.object({
   slug: z.string().min(3).max(255).regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
   level: courseLevelSchema,
   categoryId: z.string().uuid().nullable().optional(),
+  sortOrder: z.number().int().min(0).max(9999).optional(),
   status: z.enum(['draft', 'published']).default('draft'),
   estimatedHours: z.number().positive().optional(),
   passingScore: z.number().int().min(0).max(100).default(70),
@@ -76,6 +78,7 @@ const updateCourseSchema = z.object({
   descriptionHtml: descriptionHtmlSchema.optional(),
   level: courseLevelSchema.optional(),
   categoryId: z.string().uuid().nullable().optional(),
+  sortOrder: z.number().int().min(0).max(9999).optional(),
   status: z.enum(['draft', 'published', 'archived']).optional(),
   estimatedHours: z.number().positive().optional(),
   passingScore: z.number().int().min(0).max(100).optional(),
@@ -101,6 +104,10 @@ const overrideSchema = z.object({
 
 const ADMIN_ROLES = ['admin_country', 'admin_rec', 'admin_continental'] as const;
 const CREATOR_ROLES = ['trainer', ...ADMIN_ROLES] as const;
+
+// Path order: category order, then the course number within its category
+export const RECOMMENDED_ORDER = `(SELECT cc.sort_order FROM academy_core.course_categories cc WHERE cc.id = c.category_id) NULLS LAST,
+  c.sort_order, c.created_at DESC`;
 
 async function invalidateCourseCache(courseId?: string): Promise<void> {
   await cacheDel('courses:*');
@@ -130,6 +137,7 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
           status: { type: 'string', enum: ['draft', 'published', 'archived'] },
           search: { type: 'string', maxLength: 200 },
           lang: { type: 'string', enum: ['fr', 'en', 'ar', 'pt'], default: 'fr' },
+          sort: { type: 'string', enum: ['recommended', 'popular', 'newest', 'progress'] },
         },
       },
     },
@@ -165,7 +173,9 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
         idx++;
       }
 
-      baseSql += ' ORDER BY c.created_at DESC';
+      baseSql += q.sort === 'newest' ? ` ORDER BY c.published_at DESC NULLS LAST, c.created_at DESC`
+        : q.sort === 'popular' ? ` ORDER BY enrollment_count DESC, ${RECOMMENDED_ORDER}`
+        : ` ORDER BY ${RECOMMENDED_ORDER}`;
 
       const result = await paginate(baseSql, params, q.page, q.limit);
 
@@ -271,10 +281,10 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
       `INSERT INTO academy_core.courses
          (tenant_id, tenant_level, title, description, slug, level, category_id, status,
           estimated_hours, passing_score, tags, created_by, thumbnail_url, metadata,
-          published_at, is_paid, price, currency)
+          published_at, is_paid, price, currency, sort_order)
        VALUES ($1, $2, $3::jsonb, $4::jsonb, $5, $6, $7, $8::course_status, $9, $10, $11, $12, $13, $14::jsonb,
                CASE WHEN $8::course_status = 'published'::course_status THEN NOW() ELSE NULL END,
-               $15, $16, $17)
+               $15, $16, $17, $18)
        RETURNING *`,
       [
         user.tenantId, user.tenantLevel,
@@ -285,6 +295,7 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
         body.tags, user.sub, body.thumbnailUrl ?? null,
         metadata ? JSON.stringify(metadata) : null,
         body.isPaid, body.isPaid ? (body.price ?? null) : null, body.currency,
+        body.sortOrder ?? 0,
       ],
     );
 
@@ -360,6 +371,7 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
          price = CASE WHEN NOT COALESCE($12, is_paid) THEN NULL
                       WHEN $15 THEN $13 ELSE price END,
          currency = COALESCE($14, currency),
+         sort_order = COALESCE($17, sort_order),
          published_at = CASE WHEN $6 = 'published' AND published_at IS NULL THEN NOW() ELSE published_at END,
          updated_at = NOW()
        WHERE id = $1 RETURNING *`,
@@ -374,6 +386,7 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
         body.isPaid ?? null, body.price ?? null, body.currency ?? null,
         body.price !== undefined, // $15: price sent (null = sold only through offers)
         body.categoryId !== undefined, // $16: category sent (null = none); omitted keeps it
+        body.sortOrder ?? null,
       ],
     );
 

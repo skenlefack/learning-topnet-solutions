@@ -4,6 +4,7 @@
 // ============================================================================
 import { FastifyInstance } from 'fastify';
 import { query, queryOne } from '@topnet-academy/shared';
+import { RECOMMENDED_ORDER } from './courses';
 
 export async function publicRoutes(app: FastifyInstance) {
   // ─────────────────────────────────────────────────────────────────────────
@@ -111,7 +112,7 @@ export async function publicRoutes(app: FastifyInstance) {
           (SELECT COUNT(*) FROM academy_core.enrollments e WHERE e.course_id = c.id) AS enrollment_count
         FROM academy_core.courses c
         WHERE ${where}
-        ORDER BY c.published_at DESC NULLS LAST, c.created_at DESC
+        ORDER BY ${RECOMMENDED_ORDER}
         LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`,
         [...params, limit, offset],
       );

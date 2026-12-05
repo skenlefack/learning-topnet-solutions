@@ -68,6 +68,7 @@ interface CourseFormData {
   level: string;
   categoryId?: string;
   estimatedHours?: number;
+  sortOrder?: number;
   passingScore: number;
   isPaid: boolean;
   price?: number;
@@ -174,6 +175,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
     slug: '',
     level: 'beginner',
     estimatedHours: undefined,
+    sortOrder: undefined,
     passingScore: 70,
     isPaid: false,
     price: undefined,
@@ -214,6 +216,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
         level: editCourse.level || 'beginner',
         categoryId: editCourse.category_id || undefined,
         estimatedHours: editCourse.estimated_hours ?? undefined,
+        sortOrder: editCourse.sort_order ?? undefined,
         passingScore: editCourse.passing_score ?? 70,
         isPaid: Boolean(editCourse.is_paid ?? editCourse.isPaid),
         price: editCourse.price ?? undefined,
@@ -389,6 +392,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
         categoryId: form.categoryId || null,
         status: form.status,
         estimatedHours: form.estimatedHours || undefined,
+        sortOrder: form.sortOrder ?? 0,
         passingScore: form.passingScore,
         isPaid: form.isPaid,
         // Paid without a price: sold only through offers
@@ -758,6 +762,18 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                     value={form.passingScore}
                     onChange={e => setForm(prev => ({ ...prev, passingScore: Number(e.target.value) }))}
                     className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5" title={t('sortOrderHint')}>{t('sortOrder')}</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={9999}
+                    value={form.sortOrder ?? ''}
+                    onChange={e => setForm(prev => ({ ...prev, sortOrder: e.target.value ? Number(e.target.value) : undefined }))}
+                    className={inputClass}
+                    placeholder="1"
                   />
                 </div>
               </div>

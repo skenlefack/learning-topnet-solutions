@@ -50,6 +50,7 @@ const LEVELS = [
 ];
 
 const SORT_OPTIONS = [
+  { value: 'recommended', i18nKey: 'recommendedOrder' },
   { value: 'popular', i18nKey: 'popularity' },
   { value: 'newest', i18nKey: 'newest' },
   { value: 'progress', i18nKey: 'progressSort' },
@@ -77,7 +78,7 @@ export default function CoursesPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [level, setLevel] = useState('');
   const [category, setCategory] = useState('');
-  const [sort, setSort] = useState('popular');
+  const [sort, setSort] = useState('recommended');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const [filtersOpen, setFiltersOpen] = useState(false);

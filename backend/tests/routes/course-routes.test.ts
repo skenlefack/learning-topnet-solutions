@@ -172,6 +172,17 @@ describe('Course Routes — API (Fastify inject)', () => {
       expect(body.meta.page).toBe(1);
     });
 
+    it('lists courses in path order by default and newest first on request', async () => {
+      const empty = { data: [], meta: { total: 0, page: 1, limit: 20, totalPages: 0 } };
+      mockPaginate.mockResolvedValueOnce(empty).mockResolvedValueOnce(empty);
+
+      await app.inject({ method: 'GET', url: '/courses', headers: { authorization: `Bearer ${signToken()}` } });
+      await app.inject({ method: 'GET', url: '/courses?sort=newest', headers: { authorization: `Bearer ${signToken()}` } });
+
+      expect(mockPaginate.mock.calls[0][0]).toMatch(/ORDER BY \(SELECT cc\.sort_order[\s\S]*c\.sort_order/);
+      expect(mockPaginate.mock.calls[1][0]).toContain('ORDER BY c.published_at DESC');
+    });
+
     it('should pass query params (page, limit, level, status, search)', async () => {
       mockPaginate.mockResolvedValueOnce({
         data: [],
@@ -401,7 +412,8 @@ describe('Course Routes — API (Fastify inject)', () => {
 
       expect(res.statusCode).toBe(201);
       const params = mockQueryOne.mock.calls[0][1];
-      expect(params.slice(-3)).toEqual([true, null, 'XAF']);
+      expect(params.slice(14, 17)).toEqual([true, null, 'XAF']);
+      expect(params[17]).toBe(0); // display order
     });
 
     it('stores one rich description per language', async () => {
@@ -468,6 +480,19 @@ describe('Course Routes — API (Fastify inject)', () => {
       const params = mockQueryOne.mock.calls[0][1];
       expect(params[4]).toBeNull();
       expect(params[15]).toBe(true);
+    });
+
+    it('updates the display order', async () => {
+      mockQueryOne.mockResolvedValueOnce({ id: COURSE, sort_order: 3 });
+
+      const res = await app.inject({
+        method: 'PUT', url: `/courses/${COURSE}`, headers: admin(), payload: { sortOrder: 3 },
+      });
+
+      expect(res.statusCode).toBe(200);
+      const [sql, params] = mockQueryOne.mock.calls[0];
+      expect(sql).toContain('sort_order = COALESCE($17, sort_order)');
+      expect(params[16]).toBe(3);
     });
   });
 
