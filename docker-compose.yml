@@ -43,7 +43,7 @@ services:
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql
       - ./infra/postgres/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     networks:
       - academy-net
     healthcheck:
@@ -61,7 +61,7 @@ services:
     volumes:
       - redis_data:/data
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     networks:
       - academy-net
     healthcheck:
@@ -100,7 +100,7 @@ services:
     volumes:
       - kafka_data:/tmp/kraft-combined-logs
     ports:
-      - "9094:9094"
+      - "127.0.0.1:9094:9094"
     networks:
       - academy-net
     healthcheck:
@@ -180,7 +180,7 @@ services:
       STORAGE_PUBLIC_URL: ${APP_URL:-https://learning.topnet-solutions.com}/storage
       CONVERTER_URL: http://converter:4010
     ports:
-      - "4001:4001"
+      - "127.0.0.1:4001:4001"
     networks:
       - academy-net
     depends_on:
@@ -218,7 +218,7 @@ services:
       EMAIL_FROM: ${EMAIL_FROM:-noreply@topnet-solutions.com}
       APP_URL: ${APP_URL:-https://learning.topnet-solutions.com}
     ports:
-      - "4002:4002"
+      - "127.0.0.1:4002:4002"
     networks:
       - academy-net
     depends_on:
@@ -252,7 +252,7 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-academy_minio}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-academy_minio_secret}
     ports:
-      - "4003:4003"
+      - "127.0.0.1:4003:4003"
     networks:
       - academy-net
     depends_on:
@@ -291,7 +291,7 @@ services:
     extra_hosts:
       - "bbb.topnet-solutions.com:10.202.101.145"
     ports:
-      - "4004:4004"
+      - "127.0.0.1:4004:4004"
     networks:
       - academy-net
     depends_on:
@@ -323,7 +323,7 @@ services:
       PAYMENT_ENCRYPTION_KEY: ${PAYMENT_ENCRYPTION_KEY:-topnet-payment-encryption-key-2026}
       APP_URL: ${APP_URL:-https://learning.topnet-solutions.com}
     ports:
-      - "4005:4005"
+      - "127.0.0.1:4005:4005"
     networks:
       - academy-net
     depends_on:
@@ -358,7 +358,7 @@ services:
       NEXT_PUBLIC_APP_URL: ${APP_URL:-https://learning.topnet-solutions.com}
       JWT_SECRET: ${JWT_SECRET:-topnet-academy-jwt-secret-2026}
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     networks:
       - academy-net
     depends_on:
@@ -389,7 +389,7 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./infra/nginx/traefik-dynamic.yml:/etc/traefik/dynamic.yml
       - letsencrypt_data:/letsencrypt
