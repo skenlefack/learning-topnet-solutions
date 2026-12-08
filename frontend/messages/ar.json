@@ -435,7 +435,17 @@
     "enrollCourse": "التسجيل في الدورة",
     "searchPlaceholder": "ابحث عن دورة، موضوع...",
     "search": "بحث",
-    "noCourses": "لا توجد دورات متاحة حاليًا."
+    "noCourses": "لا توجد دورات متاحة حاليًا.",
+    "categoriesBadge": "استكشف حسب الموضوع",
+    "categoriesHighlight": "التدريبية",
+    "categoriesTitlePrefix": "مجالاتنا",
+    "categoriesStatCategories": "مجالات",
+    "categoriesStatCourses": "دورة إجمالاً",
+    "categoriesExplore": "استكشف",
+    "categoriesPopular": "الأكثر شعبية",
+    "categoriesShare": "من الكتالوج",
+    "categoriesEmpty": "ستتوفر الفئات قريباً.",
+    "categoriesSeeCatalog": "تصفح الكتالوج الكامل"
   },
   "about": {
     "title": "التميز في خدمة تنمية أفريقيا",

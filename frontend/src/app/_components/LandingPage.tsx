@@ -7,12 +7,13 @@
 import { Suspense, useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, animate, useInView, useMotionValue, useMotionTemplate } from 'framer-motion';
 import {
   Loader2, Mail, Lock, AlertTriangle, ArrowRight, Search,
   ChevronLeft, ChevronRight, X, Menu, Play, Users, BookOpen,
   Award, Globe, Heart, ShieldCheck, Microscope, Leaf, Fish,
-  TrendingUp, Boxes, Bug, Beef, User, Layers, Target,
+  TrendingUp, Boxes, Bug, Beef, User, Layers, Target, Sparkles,
+  icons as lucideIcons, type LucideIcon,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
@@ -503,59 +504,349 @@ function StatsBar({ onSignup }: { onSignup: () => void }) {
 // CATEGORIES
 // ═══════════════════════════════════════════════════════════════════════════
 
+const FALLBACK_CATEGORY_COLORS = ['#1B0CB3', '#00B341', '#A09060', '#0D0670'];
+
+function resolveCategoryIcon(name?: string): LucideIcon {
+  return (name && (lucideIcons as Record<string, LucideIcon>)[name]) || BookOpen;
+}
+
+// Animated number that counts up once the element scrolls into view
+function CountUp({ value, duration = 1.2 }: { value: number; duration?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, margin: '-40px' });
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    if (!inView) return;
+    const controls = animate(0, value, {
+      duration,
+      ease: 'easeOut',
+      onUpdate: (v) => setDisplay(Math.round(v)),
+    });
+    return () => controls.stop();
+  }, [inView, value, duration]);
+
+  return <span ref={ref}>{display}</span>;
+}
+
+function CategoryCard({
+  cat, index, total, featured, lang,
+}: { cat: any; index: number; total: number; featured: boolean; lang: string }) {
+  const t_sections = useTranslations('sections');
+  const color: string = cat.color || FALLBACK_CATEGORY_COLORS[index % FALLBACK_CATEGORY_COLORS.length];
+  const Icon = resolveCategoryIcon(cat.icon);
+  const count: number = cat.course_count || 0;
+  const share = total > 0 ? Math.round((count / total) * 100) : 0;
+  const description = getLocalText(cat.description, lang);
+
+  // Spotlight that follows the cursor
+  const mouseX = useMotionValue(-200);
+  const mouseY = useMotionValue(-200);
+  const spotlight = useMotionTemplate`radial-gradient(320px circle at ${mouseX}px ${mouseY}px, ${color}22, transparent 70%)`;
+
+  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseX.set(e.clientX - rect.left);
+    mouseY.set(e.clientY - rect.top);
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-60px' }}
+      transition={{ duration: 0.5, delay: Math.min(index * 0.07, 0.5), ease: 'easeOut' }}
+      className={clsx(featured && 'sm:col-span-2 lg:row-span-2')}
+    >
+      <Link href={`/category/${cat.slug || cat.id}`} className="block h-full focus:outline-none group">
+        <motion.div
+          onMouseMove={handleMove}
+          onMouseLeave={() => { mouseX.set(-200); mouseY.set(-200); }}
+          whileHover={{ y: -6 }}
+          transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+          className={clsx(
+            'relative h-full overflow-hidden rounded-2xl p-[1.5px]',
+            'shadow-[0_4px_20px_rgba(0,0,0,0.05)] hover:shadow-[0_20px_45px_-12px_rgba(13,6,112,0.25)]',
+            'transition-shadow duration-300 group-focus-visible:ring-2 group-focus-visible:ring-[#1B0CB3]',
+          )}
+          style={{ background: `linear-gradient(135deg, ${color}55, #dee2e6 40%, #dee2e6 60%, ${color}33)` }}
+        >
+          {/* Gradient border revealed on hover */}
+          <div
+            className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+            style={{ background: `linear-gradient(135deg, ${color}, #00B341 50%, ${color})` }}
+          />
+
+          <div
+            className={clsx(
+              'relative h-full rounded-[15px] overflow-hidden flex flex-col',
+              featured ? 'p-7 lg:p-8 text-white' : 'p-6 bg-white',
+            )}
+            style={featured ? { background: `linear-gradient(140deg, ${color} 0%, #0D0670 100%)` } : undefined}
+          >
+            {/* Cursor spotlight */}
+            {!featured && (
+              <motion.div className="pointer-events-none absolute inset-0" style={{ background: spotlight }} />
+            )}
+
+            {/* Watermark icon */}
+            <Icon
+              className={clsx(
+                'pointer-events-none absolute transition-transform duration-700 ease-out group-hover:rotate-12 group-hover:scale-110',
+                featured ? '-right-8 -bottom-8 w-56 h-56 text-white/[0.08]' : '-right-5 -bottom-5 w-28 h-28',
+              )}
+              style={featured ? undefined : { color: `${color}0d` }}
+            />
+
+            {featured && (
+              <>
+                <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-white/[0.06]" />
+                <div className="absolute -left-10 bottom-10 w-40 h-40 rounded-full bg-[#00B341]/20 blur-2xl" />
+              </>
+            )}
+
+            <div className="relative z-10 flex items-start justify-between gap-3 mb-5">
+              <div
+                className={clsx(
+                  'rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6',
+                  featured ? 'w-16 h-16 bg-white/15 backdrop-blur-sm ring-1 ring-white/25' : 'w-14 h-14',
+                )}
+                style={featured ? undefined : { background: `linear-gradient(135deg, ${color}26, ${color}0d)`, boxShadow: `inset 0 0 0 1px ${color}22` }}
+              >
+                <Icon className={featured ? 'w-8 h-8 text-white' : 'w-7 h-7'} style={featured ? undefined : { color }} />
+              </div>
+
+              {featured ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#00B341] text-white shadow-lg shadow-[#00B341]/30">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {t_sections('categoriesPopular')}
+                </span>
+              ) : (
+                <span
+                  className="px-2.5 py-1 rounded-full text-[11px] font-bold tabular-nums"
+                  style={{ color, backgroundColor: `${color}12` }}
+                >
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+              )}
+            </div>
+
+            <div className="relative z-10 flex-1">
+              <h3
+                className={clsx(
+                  'font-bold leading-snug mb-2 transition-colors',
+                  featured ? 'text-2xl lg:text-3xl text-white' : 'text-base text-[#212529] group-hover:text-[#1B0CB3]',
+                )}
+              >
+                {getLocalText(cat.name, lang)}
+              </h3>
+              {description && (
+                <p
+                  className={clsx(
+                    'leading-relaxed',
+                    featured ? 'text-sm text-white/75 line-clamp-4 max-w-md' : 'text-xs text-[#6c757d] line-clamp-2',
+                  )}
+                >
+                  {description}
+                </p>
+              )}
+            </div>
+
+            {/* Footer: count, share bar, CTA */}
+            <div className="relative z-10 mt-6">
+              <div className="flex items-end justify-between mb-2">
+                <div className="flex items-baseline gap-1.5">
+                  <span className={clsx('font-extrabold tabular-nums', featured ? 'text-4xl text-white' : 'text-2xl text-[#212529]')}>
+                    <CountUp value={count} />
+                  </span>
+                  <span className={clsx('text-xs font-medium', featured ? 'text-white/70' : 'text-[#6c757d]')}>
+                    {t_sections('coursesAvailable')}
+                  </span>
+                </div>
+                <span className={clsx('text-[11px] font-semibold tabular-nums', featured ? 'text-white/60' : 'text-[#adb5bd]')}>
+                  {share}% {t_sections('categoriesShare')}
+                </span>
+              </div>
+
+              <div className={clsx('h-1.5 rounded-full overflow-hidden', featured ? 'bg-white/15' : 'bg-[#f1f3f5]')}>
+                <motion.div
+                  initial={{ width: 0 }}
+                  whileInView={{ width: `${Math.max(share, 4)}%` }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 1.1, delay: 0.2 + Math.min(index * 0.07, 0.5), ease: 'easeOut' }}
+                  className="h-full rounded-full"
+                  style={{ background: featured ? 'linear-gradient(90deg, #00B341, #ffffff)' : `linear-gradient(90deg, ${color}, ${color}99)` }}
+                />
+              </div>
+
+              <div
+                className={clsx(
+                  'mt-5 inline-flex items-center gap-2 text-sm font-semibold',
+                  featured
+                    ? 'px-5 py-2.5 rounded-xl bg-white text-[#0D0670] shadow-lg group-hover:bg-[#00B341] group-hover:text-white transition-colors'
+                    : 'text-[#1B0CB3]',
+                )}
+              >
+                {t_sections('categoriesExplore')}
+                <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1.5 rtl:rotate-180 rtl:group-hover:-translate-x-1.5" />
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </Link>
+    </motion.div>
+  );
+}
+
 function CategoriesSection() {
   const t_sections = useTranslations('sections');
+  const language = useAuthStore((s) => s.language);
   const [categories, setCategories] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     categoryApi.list()
       .then((res: any) => setCategories(res.data || []))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
+  // Most popular category first — it becomes the featured tile
+  const sorted = [...categories].sort((a, b) => (b.course_count || 0) - (a.course_count || 0));
+  const totalCourses = sorted.reduce((sum, c) => sum + (c.course_count || 0), 0);
+
   return (
-    <section id="categories" className="py-16 bg-[#f8f9fa]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <h2 className="text-2xl lg:text-3xl font-bold text-[#212529] mb-3">
-            {t_sections('categoriesTitle')}
+    <section id="categories" className="relative py-20 lg:py-24 bg-[#f8f9fa] overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div
+          className="absolute inset-0 opacity-[0.35]"
+          style={{
+            backgroundImage: 'radial-gradient(#1B0CB3 0.8px, transparent 0.8px)',
+            backgroundSize: '22px 22px',
+            maskImage: 'radial-gradient(ellipse at top, black 20%, transparent 70%)',
+            WebkitMaskImage: 'radial-gradient(ellipse at top, black 20%, transparent 70%)',
+          }}
+        />
+        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-[#1B0CB3]/[0.07] blur-3xl" />
+        <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-[#00B341]/[0.08] blur-3xl" />
+      </div>
+
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-14"
+        >
+          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest text-[#1B0CB3] bg-white border border-[#1B0CB3]/15 shadow-sm mb-5">
+            <span className="relative flex w-2 h-2">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-[#00B341] opacity-75 animate-ping" />
+              <span className="relative inline-flex w-2 h-2 rounded-full bg-[#00B341]" />
+            </span>
+            {t_sections('categoriesBadge')}
+          </span>
+          <h2 className="text-3xl lg:text-5xl font-extrabold text-[#212529] tracking-tight mb-4">
+            {t_sections('categoriesTitlePrefix')}{' '}
+            <span className="relative inline-block">
+              <span className="bg-gradient-to-r from-[#1B0CB3] via-[#00B341] to-[#A09060] bg-clip-text text-transparent">
+                {t_sections('categoriesHighlight')}
+              </span>
+              <motion.svg
+                viewBox="0 0 200 12"
+                preserveAspectRatio="none"
+                className="absolute left-0 -bottom-2 w-full h-3"
+                aria-hidden
+              >
+                <motion.path
+                  d="M2 9 Q 50 2, 100 7 T 198 5"
+                  fill="none"
+                  stroke="#00B341"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  initial={{ pathLength: 0 }}
+                  whileInView={{ pathLength: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 1, delay: 0.4, ease: 'easeInOut' }}
+                />
+              </motion.svg>
+            </span>
           </h2>
-          <p className="text-[#6c757d] max-w-2xl mx-auto">
+          <p className="text-[#6c757d] text-base lg:text-lg max-w-2xl mx-auto">
             {t_sections('categoriesDesc')}
           </p>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {categories.map((cat) => (
-            <Link key={cat.id} href={`/category/${cat.slug || cat.id}`}>
-              <motion.div
-                whileHover={{ y: -3 }}
-                className="flex items-center gap-4 p-5 rounded-xl bg-white border border-[#dee2e6]/60 hover:shadow-[0_0.5rem_1rem_rgba(0,0,0,0.08)] transition-shadow text-left group cursor-pointer"
+          {!loading && sorted.length > 0 && (
+            <div className="mt-8 inline-flex items-center divide-x divide-[#dee2e6] rounded-2xl bg-white border border-[#dee2e6]/70 shadow-sm">
+              <div className="px-6 py-3 flex items-baseline gap-2">
+                <span className="text-2xl font-extrabold text-[#1B0CB3] tabular-nums"><CountUp value={sorted.length} /></span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-[#6c757d]">{t_sections('categoriesStatCategories')}</span>
+              </div>
+              <div className="px-6 py-3 flex items-baseline gap-2">
+                <span className="text-2xl font-extrabold text-[#00B341] tabular-nums"><CountUp value={totalCourses} /></span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-[#6c757d]">{t_sections('categoriesStatCourses')}</span>
+              </div>
+            </div>
+          )}
+        </motion.div>
+
+        {/* Grid */}
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                className={clsx(
+                  'rounded-2xl bg-white border border-[#dee2e6]/60 p-6 animate-pulse',
+                  i === 0 ? 'sm:col-span-2 lg:row-span-2 min-h-[260px]' : 'min-h-[220px]',
+                )}
               >
-                <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: (cat.color || '#1B0CB3') + '15' }}
-                >
-                  <BookOpen className="w-6 h-6" style={{ color: cat.color || '#1B0CB3' }} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-semibold text-[#212529] group-hover:text-[#1B0CB3] transition-colors">
-                    {getLocalText(cat.name, 'fr')}
-                  </div>
-                  <div className="text-xs text-[#6c757d] mt-0.5">
-                    {cat.course_count || 0} {t_sections('coursesAvailable')}
-                  </div>
-                  {cat.description && (
-                    <div className="text-xs text-[#adb5bd] mt-1 line-clamp-1">
-                      {getLocalText(cat.description, 'fr')}
-                    </div>
-                  )}
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#adb5bd] group-hover:text-[#1B0CB3] transition-colors shrink-0" />
-              </motion.div>
+                <div className="w-14 h-14 rounded-2xl bg-gray-100 mb-5" />
+                <div className="h-4 w-2/3 bg-gray-200 rounded mb-3" />
+                <div className="h-3 w-full bg-gray-100 rounded mb-2" />
+                <div className="h-3 w-1/2 bg-gray-100 rounded" />
+              </div>
+            ))}
+          </div>
+        ) : sorted.length === 0 ? (
+          <div className="text-center py-12">
+            <Layers className="w-12 h-12 text-[#dee2e6] mx-auto mb-4" />
+            <p className="text-[#6c757d] text-sm">{t_sections('categoriesEmpty')}</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 auto-rows-fr gap-5">
+            {sorted.map((cat, i) => (
+              <CategoryCard
+                key={cat.id}
+                cat={cat}
+                index={i}
+                total={totalCourses}
+                featured={i === 0 && sorted.length > 2}
+                lang={language}
+              />
+            ))}
+          </div>
+        )}
+
+        {!loading && sorted.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+            className="mt-12 text-center"
+          >
+            <Link
+              href="/catalog"
+              className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#1B0CB3] to-[#0D0670] shadow-[0_10px_30px_-10px_rgba(27,12,179,0.6)] hover:shadow-[0_14px_36px_-10px_rgba(27,12,179,0.75)] hover:-translate-y-0.5 transition-all"
+            >
+              {t_sections('categoriesSeeCatalog')}
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1 rtl:rotate-180" />
             </Link>
-          ))}
-        </div>
+          </motion.div>
+        )}
       </div>
     </section>
   );

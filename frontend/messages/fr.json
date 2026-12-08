@@ -435,7 +435,17 @@
     "enrollCourse": "S'inscrire au cours",
     "searchPlaceholder": "Rechercher un cours, un sujet...",
     "search": "Rechercher",
-    "noCourses": "Aucun cours disponible pour le moment."
+    "noCourses": "Aucun cours disponible pour le moment.",
+    "categoriesBadge": "Explorez par thématique",
+    "categoriesHighlight": "de formation",
+    "categoriesTitlePrefix": "Nos domaines",
+    "categoriesStatCategories": "domaines",
+    "categoriesStatCourses": "cours au total",
+    "categoriesExplore": "Explorer",
+    "categoriesPopular": "Le plus populaire",
+    "categoriesShare": "du catalogue",
+    "categoriesEmpty": "Les catégories seront bientôt disponibles.",
+    "categoriesSeeCatalog": "Voir tout le catalogue"
   },
   "about": {
     "title": "L'excellence au service du développement de l'Afrique",

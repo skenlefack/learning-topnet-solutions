@@ -435,7 +435,17 @@
     "enrollCourse": "Enroll in course",
     "searchPlaceholder": "Search for a course, topic...",
     "search": "Search",
-    "noCourses": "No courses available at this time."
+    "noCourses": "No courses available at this time.",
+    "categoriesBadge": "Explore by topic",
+    "categoriesHighlight": "areas",
+    "categoriesTitlePrefix": "Our training",
+    "categoriesStatCategories": "areas",
+    "categoriesStatCourses": "courses in total",
+    "categoriesExplore": "Explore",
+    "categoriesPopular": "Most popular",
+    "categoriesShare": "of the catalog",
+    "categoriesEmpty": "Categories will be available soon.",
+    "categoriesSeeCatalog": "Browse the full catalog"
   },
   "about": {
     "title": "Excellence in service of Africa's development",
