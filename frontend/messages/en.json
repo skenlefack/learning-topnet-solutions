@@ -445,7 +445,18 @@
     "categoriesPopular": "Most popular",
     "categoriesShare": "of the catalog",
     "categoriesEmpty": "Categories will be available soon.",
-    "categoriesSeeCatalog": "Browse the full catalog"
+    "categoriesSeeCatalog": "Browse the full catalog",
+    "coursesBadge": "Freshly published",
+    "coursesTitlePrefix": "Latest published",
+    "coursesHighlight": "courses",
+    "coursesAllLevels": "All levels",
+    "coursesNew": "New",
+    "coursesFree": "Free",
+    "coursesPremium": "Premium",
+    "coursesModules": "modules",
+    "coursesLearners": "learners",
+    "coursesNoneForLevel": "No course published for this level yet.",
+    "coursesViewDetails": "View details"
   },
   "about": {
     "title": "Excellence in service of Africa's development",

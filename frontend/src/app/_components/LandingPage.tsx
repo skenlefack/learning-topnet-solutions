@@ -7,12 +7,12 @@
 import { Suspense, useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { motion, AnimatePresence, animate, useInView, useMotionValue, useMotionTemplate } from 'framer-motion';
+import { motion, AnimatePresence, animate, useInView, useMotionValue, useMotionTemplate, useSpring, useTransform } from 'framer-motion';
 import {
   Loader2, Mail, Lock, AlertTriangle, ArrowRight, Search,
   ChevronLeft, ChevronRight, X, Menu, Play, Users, BookOpen,
   Award, Globe, Heart, ShieldCheck, Microscope, Leaf, Fish,
-  TrendingUp, Boxes, Bug, Beef, User, Layers, Target, Sparkles,
+  TrendingUp, Boxes, Bug, Beef, User, Layers, Target, Sparkles, Clock,
   icons as lucideIcons, type LucideIcon,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -21,6 +21,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useAuthStore } from '@/lib/store';
 import { publicApi, categoryApi } from '@/lib/api';
+import { formatPrice } from '@/lib/cart';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DATA
@@ -51,13 +52,6 @@ const LEVEL_COLORS: Record<string, string> = {
   intermediate: '#1B0CB3',
   advanced: '#A09060',
   expert: '#0D0670',
-};
-
-const LEVEL_LABELS: Record<string, string> = {
-  beginner: 'Débutant',
-  intermediate: 'Intermédiaire',
-  advanced: 'Avancé',
-  expert: 'Expert',
 };
 
 // Fallback courses when API is unavailable (matches seed data)
@@ -862,135 +856,321 @@ function getLocalText(text: Record<string, string> | string | undefined, lang: s
   return text[lang] || text.fr || text.en || Object.values(text)[0] || '';
 }
 
-function CoursesSection({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void }) {
+const COURSE_LEVELS = ['beginner', 'intermediate', 'advanced', 'expert'] as const;
+const NEW_COURSE_DAYS = 30;
+
+function CourseCard({
+  course, index, category, lang, onSignup,
+}: { course: any; index: number; category?: any; lang: string; onSignup: () => void }) {
   const t_sections = useTranslations('sections');
+  const t_levels = useTranslations('levels');
+  const levelColor = LEVEL_COLORS[course.level] || '#1B0CB3';
+  const accent: string = category?.color || levelColor;
+  const title = getLocalText(course.title, lang);
+  const description = getLocalText(course.description, lang);
+  const href = `/catalog/${course.slug || course.id}`;
+  const isNew = course.published_at
+    && Date.now() - new Date(course.published_at).getTime() < NEW_COURSE_DAYS * 24 * 3600 * 1000;
+  const price = !course.is_paid
+    ? t_sections('coursesFree')
+    : course.price
+      ? formatPrice(Number(course.price), course.currency || 'XAF', lang)
+      : t_sections('coursesPremium');
+
+  // 3D tilt following the cursor
+  const px = useMotionValue(0.5);
+  const py = useMotionValue(0.5);
+  const rotateX = useSpring(useTransform(py, [0, 1], [6, -6]), { stiffness: 200, damping: 20 });
+  const rotateY = useSpring(useTransform(px, [0, 1], [-6, 6]), { stiffness: 200, damping: 20 });
+  const glareX = useTransform(px, (v) => `${v * 100}%`);
+  const glareY = useTransform(py, (v) => `${v * 100}%`);
+  const glare = useMotionTemplate`radial-gradient(400px circle at ${glareX} ${glareY}, rgba(255,255,255,0.18), transparent 60%)`;
+
+  const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    px.set((e.clientX - rect.left) / rect.width);
+    py.set((e.clientY - rect.top) / rect.height);
+  };
+  const handleLeave = () => { px.set(0.5); py.set(0.5); };
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 30, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.95 }}
+      transition={{ duration: 0.45, delay: Math.min(index * 0.08, 0.4), ease: 'easeOut' }}
+      style={{ perspective: 1000 }}
+    >
+      <motion.div
+        onMouseMove={handleMove}
+        onMouseLeave={handleLeave}
+        style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
+        whileHover={{ y: -6 }}
+        className={clsx(
+          'group relative h-full flex flex-col rounded-2xl overflow-hidden bg-white border border-[#dee2e6]/70',
+          'shadow-[0_4px_20px_rgba(0,0,0,0.05)] hover:shadow-[0_24px_50px_-16px_rgba(13,6,112,0.3)] transition-shadow duration-300',
+        )}
+      >
+        {/* Accent bar that grows on hover */}
+        <div
+          className="absolute top-0 left-0 h-1 w-0 group-hover:w-full transition-all duration-500 z-20"
+          style={{ background: `linear-gradient(90deg, ${accent}, #00B341)` }}
+        />
+
+        {/* Cover */}
+        <Link href={href} className="relative block aspect-[16/9] overflow-hidden">
+          {course.thumbnail_url ? (
+            <Image
+              src={course.thumbnail_url}
+              alt={title}
+              fill
+              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              className="object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+            />
+          ) : (
+            <div
+              className="absolute inset-0 flex items-center justify-center"
+              style={{ background: `linear-gradient(135deg, ${accent} 0%, #0D0670 100%)` }}
+            >
+              <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/[0.08]" />
+              <div className="absolute -left-6 -bottom-12 w-36 h-36 rounded-full bg-[#00B341]/20 blur-xl" />
+              <BookOpen className="relative w-14 h-14 text-white/80 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6" />
+            </div>
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0D0670]/80 via-[#0D0670]/10 to-transparent" />
+          <motion.div className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: glare }} />
+
+          {/* Badges */}
+          <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {isNew && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide bg-[#00B341] text-white shadow-lg shadow-[#00B341]/30">
+                  <Sparkles className="w-3 h-3" />
+                  {t_sections('coursesNew')}
+                </span>
+              )}
+              {category && (
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/95 text-[#212529] shadow-sm backdrop-blur-sm max-w-[180px] truncate">
+                  {getLocalText(category.name, lang)}
+                </span>
+              )}
+            </div>
+            <span
+              className={clsx(
+                'shrink-0 px-2.5 py-1 rounded-full text-xs font-extrabold shadow-sm',
+                course.is_paid ? 'bg-white text-[#0D0670]' : 'bg-[#00B341] text-white',
+              )}
+            >
+              {price}
+            </span>
+          </div>
+
+          {/* Level on the image bottom */}
+          <div className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold text-white bg-black/30 backdrop-blur-sm">
+            <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: levelColor, boxShadow: `0 0 0 2px ${levelColor}55` }} />
+            {(COURSE_LEVELS as readonly string[]).includes(course.level) ? t_levels(course.level) : course.level}
+          </div>
+
+          {/* Play hint */}
+          <div className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-lg opacity-0 translate-y-3 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+            <Play className="w-4 h-4 text-[#1B0CB3] fill-[#1B0CB3] ml-0.5" />
+          </div>
+        </Link>
+
+        {/* Body */}
+        <div className="flex-1 flex flex-col p-5">
+          <Link href={href}>
+            <h3 className="text-base font-bold text-[#212529] leading-snug line-clamp-2 mb-2 group-hover:text-[#1B0CB3] transition-colors">
+              {title}
+            </h3>
+          </Link>
+          {description && (
+            <p className="text-xs text-[#6c757d] leading-relaxed line-clamp-2 mb-4">{description}</p>
+          )}
+
+          <div className="mt-auto grid grid-cols-3 gap-2 mb-5">
+            {[
+              { icon: Clock, value: course.estimated_hours ? `${course.estimated_hours}h` : '—' },
+              { icon: Layers, value: `${course.module_count || 0}`, label: t_sections('coursesModules') },
+              { icon: Users, value: (course.enrollment_count || 0).toLocaleString(lang), label: t_sections('coursesLearners') },
+            ].map((m, i) => (
+              <div key={i} className="flex flex-col items-center justify-center rounded-xl bg-[#f8f9fa] py-2 group-hover:bg-[#1B0CB3]/[0.04] transition-colors">
+                <m.icon className="w-3.5 h-3.5 mb-1" style={{ color: accent }} />
+                <span className="text-sm font-bold text-[#212529] tabular-nums leading-none">{m.value}</span>
+                {m.label && <span className="text-[10px] text-[#adb5bd] mt-0.5">{m.label}</span>}
+              </div>
+            ))}
+          </div>
+
+          <div className="flex gap-2">
+            <Link
+              href={href}
+              className="flex-1 py-2.5 rounded-xl text-xs font-semibold text-center text-[#495057] border border-[#dee2e6] hover:border-[#1B0CB3]/40 hover:text-[#1B0CB3] transition-colors"
+            >
+              {t_sections('coursesViewDetails')}
+            </Link>
+            <button
+              onClick={onSignup}
+              className="group/btn flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#1B0CB3] to-[#0D0670] shadow-[0_8px_20px_-8px_rgba(27,12,179,0.6)] hover:shadow-[0_10px_24px_-8px_rgba(27,12,179,0.8)] transition-shadow"
+            >
+              {t_sections('enrollCourse')}
+              <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-1 rtl:rotate-180" />
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+function CoursesSection({ onSignup }: { onLogin: () => void; onSignup: () => void }) {
+  const t_sections = useTranslations('sections');
+  const t_levels = useTranslations('levels');
+  const language = useAuthStore((s) => s.language);
+  const [level, setLevel] = useState<string>('all');
   const [courses, setCourses] = useState<any[]>([]);
+  const [categories, setCategories] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    publicApi.courses({ limit: 6, lang: 'fr' })
-      .then((res) => {
-        setCourses(res.data || []);
-      })
-      .catch(() => setCourses([]))
-      .finally(() => setLoading(false));
+    categoryApi.list()
+      .then((res: any) => setCategories(Object.fromEntries((res.data || []).map((c: any) => [c.id, c]))))
+      .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    publicApi.courses({ limit: 6, lang: language, ...(level !== 'all' && { level }) })
+      .then((res) => { if (!cancelled) setCourses(res.data || []); })
+      .catch(() => { if (!cancelled) setCourses([]); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [level, language]);
+
+  const filters = [
+    { key: 'all', label: t_sections('coursesAllLevels'), color: '#1B0CB3' },
+    ...COURSE_LEVELS.map((l) => ({ key: l, label: t_levels(l), color: LEVEL_COLORS[l] })),
+  ];
+
   return (
-    <section id="courses" className="py-16 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-end justify-between mb-12">
+    <section id="courses" className="relative py-20 lg:py-24 bg-white overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute top-20 -right-40 w-[28rem] h-[28rem] rounded-full bg-[#1B0CB3]/[0.05] blur-3xl" />
+        <div className="absolute bottom-0 -left-40 w-[28rem] h-[28rem] rounded-full bg-[#A09060]/[0.07] blur-3xl" />
+      </div>
+
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-10"
+        >
           <div>
-            <h2 className="text-2xl lg:text-3xl font-bold text-[#212529] mb-3">
-              {t_sections('latestCourses')}
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest text-[#00B341] bg-[#00B341]/[0.08] border border-[#00B341]/20 mb-5">
+              <Sparkles className="w-3.5 h-3.5" />
+              {t_sections('coursesBadge')}
+            </span>
+            <h2 className="text-3xl lg:text-5xl font-extrabold text-[#212529] tracking-tight mb-4">
+              {t_sections('coursesTitlePrefix')}{' '}
+              <span className="bg-gradient-to-r from-[#1B0CB3] via-[#00B341] to-[#A09060] bg-clip-text text-transparent">
+                {t_sections('coursesHighlight')}
+              </span>
             </h2>
-            <p className="text-[#6c757d]">
+            <p className="text-[#6c757d] text-base lg:text-lg max-w-2xl">
               {t_sections('expertDeveloped')}
             </p>
           </div>
-          <button className="hidden sm:inline-flex items-center gap-2 text-sm font-semibold text-[#1B0CB3] hover:text-[#0D0670]">
-            {t_sections('seeAll')} <ArrowRight className="w-4 h-4" />
-          </button>
+          <Link
+            href="/catalog"
+            className="group hidden sm:inline-flex self-start lg:self-auto items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-[#1B0CB3] border border-[#1B0CB3]/20 hover:bg-[#1B0CB3] hover:text-white transition-colors"
+          >
+            {t_sections('seeAll')}
+            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1 rtl:rotate-180" />
+          </Link>
+        </motion.div>
+
+        {/* Level filters */}
+        <div className="flex gap-2 overflow-x-auto pb-2 mb-8 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none]">
+          {filters.map((f) => {
+            const active = level === f.key;
+            return (
+              <button
+                key={f.key}
+                onClick={() => setLevel(f.key)}
+                className={clsx(
+                  'relative shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-colors',
+                  active ? 'text-white' : 'text-[#495057] bg-[#f8f9fa] hover:bg-[#f1f3f5]',
+                )}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="course-level-pill"
+                    className="absolute inset-0 rounded-full shadow-md"
+                    style={{ backgroundColor: f.color }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+                  />
+                )}
+                {f.key !== 'all' && (
+                  <span className="relative w-2 h-2 rounded-full" style={{ backgroundColor: active ? '#fff' : f.color }} />
+                )}
+                <span className="relative">{f.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="rounded-xl overflow-hidden bg-white border border-[#dee2e6]/60 animate-pulse">
-                <div className="h-40 bg-gray-100" />
+              <div key={i} className="rounded-2xl overflow-hidden bg-white border border-[#dee2e6]/60 animate-pulse">
+                <div className="aspect-[16/9] bg-gray-100" />
                 <div className="p-5 space-y-3">
                   <div className="h-4 bg-gray-200 rounded w-3/4" />
-                  <div className="h-3 bg-gray-100 rounded w-1/2" />
-                  <div className="h-9 bg-gray-100 rounded" />
+                  <div className="h-3 bg-gray-100 rounded w-full" />
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="h-12 bg-gray-100 rounded-xl" />
+                    <div className="h-12 bg-gray-100 rounded-xl" />
+                    <div className="h-12 bg-gray-100 rounded-xl" />
+                  </div>
+                  <div className="h-10 bg-gray-100 rounded-xl" />
                 </div>
               </div>
             ))}
           </div>
         ) : courses.length === 0 ? (
-          <div className="text-center py-12">
+          <div className="text-center py-16 rounded-2xl border border-dashed border-[#dee2e6]">
             <BookOpen className="w-12 h-12 text-[#dee2e6] mx-auto mb-4" />
-            <p className="text-[#6c757d] text-sm">{t_sections('noCourses')}</p>
+            <p className="text-[#6c757d] text-sm">
+              {level === 'all' ? t_sections('noCourses') : t_sections('coursesNoneForLevel')}
+            </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {courses.map((course) => {
-              const color = LEVEL_COLORS[course.level] || '#1B0CB3';
-              const title = getLocalText(course.title, 'fr');
-              const tags = course.tags || [];
-              const category = tags[0] || course.level;
-
-              return (
-                <motion.div
+          <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <AnimatePresence>
+              {courses.map((course, i) => (
+                <CourseCard
                   key={course.id}
-                  whileHover={{ y: -4 }}
-                  className="rounded-xl overflow-hidden bg-white border border-[#dee2e6]/60 hover:shadow-[0_0.5rem_1rem_rgba(0,0,0,0.1)] transition-all group"
-                >
-                  {/* Course image — full width */}
-                  <Link href={`/catalog/${course.slug || course.id}`}>
-                    <div className="relative aspect-[16/9] overflow-hidden cursor-pointer">
-                      {course.thumbnail_url ? (
-                        <Image
-                          src={course.thumbnail_url}
-                          alt={title}
-                          fill
-                          className="object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
-                      ) : (
-                        <div
-                          className="w-full h-full flex items-center justify-center"
-                          style={{ background: `linear-gradient(135deg, ${color}20, ${color}08)` }}
-                        >
-                          <Image src="/logo-topnet.jpg" alt="" width={200} height={200} className="opacity-20" />
-                        </div>
-                      )}
-                      <div className="absolute top-3 left-3">
-                        <span className="px-2.5 py-1 rounded-md text-xs font-medium text-white shadow-sm" style={{ backgroundColor: color }}>
-                          {category}
-                        </span>
-                      </div>
-                      <div className="absolute top-3 right-3">
-                        <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-white/90 text-[#495057] shadow-sm">
-                          {LEVEL_LABELS[course.level] || course.level}
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-
-                  {/* Course body */}
-                  <div className="p-5">
-                    <Link href={`/catalog/${course.slug || course.id}`}>
-                      <h3 className="text-sm font-semibold text-[#212529] mb-3 line-clamp-2 group-hover:text-[#1B0CB3] transition-colors cursor-pointer">
-                        {title}
-                      </h3>
-                    </Link>
-                    <div className="flex items-center gap-4 text-xs text-[#6c757d] mb-4">
-                      <span className="flex items-center gap-1">
-                        <Play className="w-3.5 h-3.5" /> {course.estimated_hours ? `${course.estimated_hours}h` : '—'}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5" /> {(course.enrollment_count || 0).toLocaleString('fr-FR')}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <BookOpen className="w-3.5 h-3.5" /> {course.module_count || 0} modules
-                      </span>
-                    </div>
-                    <button
-                      onClick={onSignup}
-                      className="w-full py-2.5 rounded-lg text-xs font-semibold border border-[#1B0CB3] text-[#1B0CB3] hover:bg-[#1B0CB3] hover:text-white transition-colors"
-                    >
-                      {t_sections('enrollCourse')}
-                    </button>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
+                  course={course}
+                  index={i}
+                  category={categories[course.category_id]}
+                  lang={language}
+                  onSignup={onSignup}
+                />
+              ))}
+            </AnimatePresence>
+          </motion.div>
         )}
 
         <div className="sm:hidden mt-8 text-center">
-          <button className="inline-flex items-center gap-2 text-sm font-semibold text-[#1B0CB3]">
-            {t_sections('seeAll')} <ArrowRight className="w-4 h-4" />
-          </button>
+          <Link href="/catalog" className="inline-flex items-center gap-2 text-sm font-semibold text-[#1B0CB3]">
+            {t_sections('seeAll')} <ArrowRight className="w-4 h-4 rtl:rotate-180" />
+          </Link>
         </div>
       </div>
     </section>

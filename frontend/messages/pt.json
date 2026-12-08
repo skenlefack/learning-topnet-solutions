@@ -445,7 +445,18 @@
     "categoriesPopular": "Mais popular",
     "categoriesShare": "do catálogo",
     "categoriesEmpty": "As categorias estarão disponíveis em breve.",
-    "categoriesSeeCatalog": "Ver todo o catálogo"
+    "categoriesSeeCatalog": "Ver todo o catálogo",
+    "coursesBadge": "Publicados recentemente",
+    "coursesTitlePrefix": "Últimos cursos",
+    "coursesHighlight": "publicados",
+    "coursesAllLevels": "Todos os níveis",
+    "coursesNew": "Novo",
+    "coursesFree": "Gratuito",
+    "coursesPremium": "Premium",
+    "coursesModules": "módulos",
+    "coursesLearners": "alunos",
+    "coursesNoneForLevel": "Nenhum curso publicado para este nível ainda.",
+    "coursesViewDetails": "Ver detalhes"
   },
   "about": {
     "title": "Excelência ao serviço do desenvolvimento de África",

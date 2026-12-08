@@ -445,7 +445,18 @@
     "categoriesPopular": "الأكثر شعبية",
     "categoriesShare": "من الكتالوج",
     "categoriesEmpty": "ستتوفر الفئات قريباً.",
-    "categoriesSeeCatalog": "تصفح الكتالوج الكامل"
+    "categoriesSeeCatalog": "تصفح الكتالوج الكامل",
+    "coursesBadge": "منشورة حديثاً",
+    "coursesTitlePrefix": "أحدث الدورات",
+    "coursesHighlight": "المنشورة",
+    "coursesAllLevels": "كل المستويات",
+    "coursesNew": "جديد",
+    "coursesFree": "مجاني",
+    "coursesPremium": "مميز",
+    "coursesModules": "وحدات",
+    "coursesLearners": "متعلم",
+    "coursesNoneForLevel": "لا توجد دورات منشورة لهذا المستوى حالياً.",
+    "coursesViewDetails": "عرض التفاصيل"
   },
   "about": {
     "title": "التميز في خدمة تنمية أفريقيا",
