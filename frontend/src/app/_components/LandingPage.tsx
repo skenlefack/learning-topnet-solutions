@@ -12,7 +12,7 @@ import {
   Loader2, Mail, Lock, AlertTriangle, ArrowRight, Search,
   ChevronLeft, ChevronRight, X, Menu, Play, Users, BookOpen,
   Award, Globe, Heart, ShieldCheck, Microscope, Leaf, Fish,
-  TrendingUp, Boxes, Bug, Beef, User, Layers, Target, Sparkles, Clock,
+  TrendingUp, Boxes, Bug, Beef, User, Layers, Target, Sparkles, Clock, GraduationCap, Route, ClipboardCheck, Trophy,
   icons as lucideIcons, type LucideIcon,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -1181,19 +1181,171 @@ function CoursesSection({ onSignup }: { onLogin: () => void; onSignup: () => voi
 // CERTIFICATION PATHS
 // ═══════════════════════════════════════════════════════════════════════════
 
-const PATH_LEVEL_META: Record<string, { color: string; badge: string; icon: string }> = {
-  debutant: { color: '#00B341', badge: 'Foundation', icon: '🌱' },
-  intermediaire: { color: '#1B0CB3', badge: 'Practitioner', icon: '📘' },
-  avance: { color: '#A09060', badge: 'Senior Specialist', icon: '🎯' },
-  expert: { color: '#0D0670', badge: 'Master', icon: '👑' },
-};
+const PATH_ACCENTS = ['#00B341', '#1B0CB3', '#A09060', '#0D0670'];
+const PATH_HIDDEN_TAGS = ['certifiant'];
+const PATH_MAX_SEGMENTS = 14;
+
+function PathCard({ path, index, lang, onSignup }: { path: any; index: number; lang: string; onSignup: () => void }) {
+  const t_sections = useTranslations('sections');
+  const accent = PATH_ACCENTS[index % PATH_ACCENTS.length];
+  const title = getLocalText(path.title, lang);
+  const description = getLocalText(path.description, lang);
+  const href = `/paths/${path.slug || path.id}`;
+  const courseCount: number = path.course_count || 0;
+  const hours = Math.round(parseFloat(path.estimated_hours) || 0);
+  const tags: string[] = (path.tags || []).filter((t: string) => !PATH_HIDDEN_TAGS.includes(t)).slice(0, 3);
+  const segments = Math.min(courseCount, PATH_MAX_SEGMENTS);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 40 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-60px' }}
+      transition={{ duration: 0.55, delay: Math.min(index * 0.12, 0.5), ease: 'easeOut' }}
+    >
+      <motion.div
+        whileHover={{ y: -8 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+        className="group relative h-full flex flex-col rounded-3xl overflow-hidden bg-white shadow-[0_10px_40px_-12px_rgba(0,0,0,0.45)] hover:shadow-[0_30px_60px_-15px_rgba(0,0,0,0.6)] transition-shadow duration-300"
+      >
+        {/* Cover */}
+        <Link href={href} className="relative block h-44 overflow-hidden">
+          {path.thumbnail_url ? (
+            <Image
+              src={path.thumbnail_url}
+              alt={title}
+              fill
+              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              className="object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+            />
+          ) : (
+            <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${accent} 0%, #0D0670 100%)` }}>
+              <div
+                className="absolute inset-0 opacity-20"
+                style={{ backgroundImage: 'radial-gradient(#fff 1px, transparent 1px)', backgroundSize: '16px 16px' }}
+              />
+              <GraduationCap className="absolute -right-6 -bottom-8 w-44 h-44 text-white/10 transition-transform duration-700 group-hover:-rotate-12 group-hover:scale-110" />
+            </div>
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+
+          {/* Certificate ribbon */}
+          <div className="absolute top-4 right-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wide bg-white/95 text-[#0D0670] shadow-lg">
+            <Award className="w-3.5 h-3.5" style={{ color: accent }} />
+            {t_sections('pathsCertificate')}
+          </div>
+
+          {/* Number */}
+          <div className="absolute top-4 left-4 w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-md ring-1 ring-white/30 flex items-center justify-center text-white font-extrabold tabular-nums">
+            {String(index + 1).padStart(2, '0')}
+          </div>
+
+          {tags.length > 0 && (
+            <div className="absolute bottom-3 left-4 right-4 flex flex-wrap gap-1.5">
+              {tags.map((tag) => (
+                <span key={tag} className="px-2 py-0.5 rounded-md text-[11px] font-semibold text-white bg-white/15 backdrop-blur-sm">
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </Link>
+
+        {/* Body */}
+        <div className="flex-1 flex flex-col p-6">
+          <Link href={href}>
+            <h3 className="text-lg font-bold text-[#212529] leading-snug mb-2 line-clamp-2 group-hover:text-[#1B0CB3] transition-colors">
+              {title}
+            </h3>
+          </Link>
+          {description && (
+            <p className="text-sm text-[#6c757d] leading-relaxed line-clamp-3 mb-5">{description}</p>
+          )}
+
+          <div className="mt-auto flex items-center gap-5 mb-5">
+            <div className="flex items-center gap-2">
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${accent}15` }}>
+                <BookOpen className="w-4 h-4" style={{ color: accent }} />
+              </div>
+              <div className="leading-tight">
+                <div className="text-base font-extrabold text-[#212529] tabular-nums"><CountUp value={courseCount} /></div>
+                <div className="text-[11px] text-[#adb5bd]">{t_sections('pathsCourses')}</div>
+              </div>
+            </div>
+            {hours > 0 && (
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${accent}15` }}>
+                  <Clock className="w-4 h-4" style={{ color: accent }} />
+                </div>
+                <div className="leading-tight">
+                  <div className="text-base font-extrabold text-[#212529] tabular-nums"><CountUp value={hours} /></div>
+                  <div className="text-[11px] text-[#adb5bd]">{t_sections('pathsHours')}</div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Journey: one segment per course, lighting up in sequence on hover */}
+          {segments > 0 && (
+            <div className="mb-6">
+              <div className="flex items-center gap-1">
+                {Array.from({ length: segments }).map((_, i) => (
+                  <span
+                    key={i}
+                    className="h-2 flex-1 rounded-full bg-[#e9ecef] transition-colors duration-300"
+                    style={{ transitionDelay: `${i * 45}ms` }}
+                  >
+                    <span
+                      className="block h-full w-full rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                      style={{ backgroundColor: accent, transitionDelay: `${i * 45}ms` }}
+                    />
+                  </span>
+                ))}
+                <span
+                  className="relative overflow-hidden ml-1 w-7 h-7 rounded-full flex items-center justify-center bg-[#e9ecef] text-[#adb5bd] group-hover:text-white transition-all duration-300 group-hover:scale-110"
+                  style={{ transitionDelay: `${segments * 45}ms` }}
+                >
+                  <Trophy className="w-3.5 h-3.5 relative z-10" />
+                  <span
+                    className="absolute inset-0 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                    style={{ backgroundColor: accent, transitionDelay: `${segments * 45}ms` }}
+                  />
+                </span>
+              </div>
+              <div className="mt-2 text-[11px] font-medium text-[#adb5bd]">
+                {t_sections('pathsJourney', { count: courseCount })}
+              </div>
+            </div>
+          )}
+
+          <div className="flex gap-2">
+            <Link
+              href={href}
+              className="flex-1 py-3 rounded-xl text-sm font-semibold text-center text-[#495057] border border-[#dee2e6] hover:border-[#1B0CB3]/40 hover:text-[#1B0CB3] transition-colors"
+            >
+              {t_sections('pathsView')}
+            </Link>
+            <button
+              onClick={onSignup}
+              className="group/btn flex-1 inline-flex items-center justify-center gap-1.5 py-3 rounded-xl text-sm font-semibold text-white shadow-lg transition-transform hover:-translate-y-0.5"
+              style={{ background: `linear-gradient(135deg, ${accent}, #0D0670)` }}
+            >
+              {t_sections('pathsStart')}
+              <ArrowRight className="w-4 h-4 transition-transform group-hover/btn:translate-x-1 rtl:rotate-180" />
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
 
 function PathsSection({ onSignup }: { onSignup: () => void }) {
   const t_sections = useTranslations('sections');
+  const language = useAuthStore((s) => s.language);
   const [paths, setPaths] = useState<any[]>([]);
 
   useEffect(() => {
-    publicApi.courses({ limit: 0 }).catch(() => {}); // warm cache
     fetch('/api/courses/paths/public')
       .then(r => r.json())
       .then(res => setPaths(res.data || []))
@@ -1202,105 +1354,102 @@ function PathsSection({ onSignup }: { onSignup: () => void }) {
 
   if (paths.length === 0) return null;
 
-  return (
-    <section className="py-16 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <h2 className="text-2xl lg:text-3xl font-bold text-[#212529] mb-3">
-            Parcours de certification
-          </h2>
-          <p className="text-[#6c757d] max-w-2xl mx-auto">
-            Progressez du niveau débutant au niveau expert grâce à nos parcours certifiants.
-            Chaque niveau débloque le suivant.
-          </p>
-        </div>
+  const steps = [
+    { icon: Route, title: t_sections('pathsStep1'), desc: t_sections('pathsStep1Desc') },
+    { icon: BookOpen, title: t_sections('pathsStep2'), desc: t_sections('pathsStep2Desc') },
+    { icon: ClipboardCheck, title: t_sections('pathsStep3'), desc: t_sections('pathsStep3Desc') },
+    { icon: Award, title: t_sections('pathsStep4'), desc: t_sections('pathsStep4Desc') },
+  ];
 
-        {/* Progress steps */}
-        <div className="flex items-center justify-center gap-2 mb-10">
-          {['debutant', 'intermediaire', 'avance', 'expert'].map((lvl, i) => {
-            const meta = PATH_LEVEL_META[lvl];
-            return (
-              <div key={lvl} className="flex items-center gap-2">
-                <div className="flex flex-col items-center">
-                  <div
-                    className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold"
-                    style={{ backgroundColor: meta.color }}
-                  >
+  return (
+    <section id="paths" className="relative py-20 lg:py-28 overflow-hidden bg-[#0D0670]">
+      {/* Background decoration */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute inset-0 bg-gradient-to-br from-[#1B0CB3] via-[#0D0670] to-[#070340]" />
+        <div
+          className="absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage: 'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+            maskImage: 'radial-gradient(ellipse at center, black 30%, transparent 75%)',
+            WebkitMaskImage: 'radial-gradient(ellipse at center, black 30%, transparent 75%)',
+          }}
+        />
+        <motion.div
+          animate={{ scale: [1, 1.15, 1], opacity: [0.35, 0.55, 0.35] }}
+          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -top-40 -right-20 w-[32rem] h-[32rem] rounded-full bg-[#00B341]/30 blur-3xl"
+        />
+        <motion.div
+          animate={{ scale: [1, 1.2, 1], opacity: [0.25, 0.45, 0.25] }}
+          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
+          className="absolute -bottom-40 -left-20 w-[30rem] h-[30rem] rounded-full bg-[#A09060]/25 blur-3xl"
+        />
+      </div>
+
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-14"
+        >
+          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest text-white bg-white/10 border border-white/20 backdrop-blur-sm mb-5">
+            <GraduationCap className="w-4 h-4 text-[#00B341]" />
+            {t_sections('pathsBadge')}
+          </span>
+          <h2 className="text-3xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">
+            {t_sections('pathsTitlePrefix')}{' '}
+            <span className="bg-gradient-to-r from-[#00B341] via-[#7CE3A1] to-[#D9C98F] bg-clip-text text-transparent">
+              {t_sections('pathsHighlight')}
+            </span>
+          </h2>
+          <p className="text-white/70 text-base lg:text-lg max-w-2xl mx-auto">
+            {t_sections('pathsDesc')}
+          </p>
+        </motion.div>
+
+        {/* How it works */}
+        <div className="relative mb-16">
+          <div className="hidden lg:block absolute top-7 left-[12.5%] right-[12.5%] h-0.5 bg-white/10">
+            <motion.div
+              initial={{ scaleX: 0 }}
+              whileInView={{ scaleX: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 1.4, delay: 0.3, ease: 'easeInOut' }}
+              className="h-full origin-left rtl:origin-right bg-gradient-to-r from-[#00B341] via-[#7CE3A1] to-[#D9C98F]"
+            />
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4">
+            {steps.map((step, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: 0.3 + i * 0.25 }}
+                className="relative flex flex-col items-center text-center group/step"
+              >
+                <div className="relative w-14 h-14 rounded-2xl flex items-center justify-center bg-white/10 ring-1 ring-white/20 backdrop-blur-md mb-3 transition-all duration-300 group-hover/step:bg-[#00B341] group-hover/step:ring-[#00B341] group-hover/step:scale-110">
+                  <step.icon className="w-6 h-6 text-white" />
+                  <span className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-[#00B341] text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-[#0D0670]">
                     {i + 1}
-                  </div>
-                  <span className="text-[10px] font-semibold mt-1" style={{ color: meta.color }}>
-                    {meta.badge}
                   </span>
                 </div>
-                {i < 3 && (
-                  <div className="w-8 sm:w-16 h-0.5 bg-[#dee2e6] -mt-4" />
-                )}
-              </div>
-            );
-          })}
+                <div className="text-sm font-bold text-white">{step.title}</div>
+                <div className="text-xs text-white/55 mt-0.5">{step.desc}</div>
+              </motion.div>
+            ))}
+          </div>
         </div>
 
         {/* Path cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {paths.map((path: any) => {
-            const title = getLocalText(path.title, 'fr');
-            const desc = getLocalText(path.description, 'fr');
-            const slug = path.slug || path.id;
-            // Detect level from slug/tags
-            const tags = path.tags || [];
-            const lvlKey = tags.find((t: string) => PATH_LEVEL_META[t]) || 'debutant';
-            const meta = PATH_LEVEL_META[lvlKey] || PATH_LEVEL_META.debutant;
-
-            return (
-              <motion.div
-                key={path.id}
-                whileHover={{ y: -4 }}
-                className="rounded-xl overflow-hidden bg-white border border-[#dee2e6]/60 hover:shadow-lg transition-all group"
-              >
-                {/* Color header */}
-                <div className="h-2" style={{ backgroundColor: meta.color }} />
-                <div className="p-5">
-                  <div className="flex items-center gap-2 mb-3">
-                    <span className="text-lg">{meta.icon}</span>
-                    <span
-                      className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white uppercase tracking-wider"
-                      style={{ backgroundColor: meta.color }}
-                    >
-                      {meta.badge}
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-semibold text-[#212529] mb-2 line-clamp-2 group-hover:text-[#1B0CB3] transition-colors">
-                    {title}
-                  </h3>
-                  <p className="text-xs text-[#6c757d] line-clamp-3 mb-4">
-                    {desc}
-                  </p>
-                  <div className="flex items-center gap-3 text-[10px] text-[#adb5bd] mb-4">
-                    <span>{path.course_count || 2} cours</span>
-                    <span>&bull;</span>
-                    <span>{path.estimated_hours || '—'}h</span>
-                    <span>&bull;</span>
-                    <span>{path.passing_score || 70}% requis</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <Link
-                      href={`/paths/${slug}`}
-                      className="flex-1 py-2 rounded-lg text-xs font-semibold text-center border text-[#495057] border-[#dee2e6] hover:bg-[#f8f9fa] transition-colors"
-                    >
-                      Voir le détail
-                    </Link>
-                    <button
-                      onClick={onSignup}
-                      className="flex-1 py-2 rounded-lg text-xs font-semibold text-center text-white transition-colors"
-                      style={{ backgroundColor: meta.color }}
-                    >
-                      S'inscrire
-                    </button>
-                  </div>
-                </div>
-              </motion.div>
-            );
-          })}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+          {paths.map((path: any, i: number) => (
+            <PathCard key={path.id} path={path} index={i} lang={language} onSignup={onSignup} />
+          ))}
         </div>
       </div>
     </section>
