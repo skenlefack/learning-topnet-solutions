@@ -130,15 +130,14 @@ export default function CategoryPage() {
         const current = cats.find((c: any) => c.slug === slug || c.id === slug);
         setCategory(current);
 
-        // Fetch all courses
-        const coursesRes: any = await publicApi.courses({ limit: 100 });
-        const all = coursesRes.data || [];
-        setAllCourses(all);
-
-        // Filter courses by category
-        if (current) {
-          setCourses(all.filter((c: any) => c.category_id === current.id));
-        }
+        // The category's courses are filtered by the API: the catalog holds far
+        // more courses than one page, so filtering a page here would miss most
+        const [coursesRes, categoryRes]: any[] = await Promise.all([
+          publicApi.courses({ limit: 100 }),
+          current ? publicApi.courses({ categoryId: current.id, limit: 100 }) : null,
+        ]);
+        setAllCourses(coursesRes.data || []);
+        if (categoryRes) setCourses(categoryRes.data || []);
       } catch {}
       finally { setLoading(false); }
     })();

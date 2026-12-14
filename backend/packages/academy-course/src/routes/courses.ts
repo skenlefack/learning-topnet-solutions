@@ -36,6 +36,7 @@ const courseQuerySchema = z.object({
   search: z.string().max(200).optional(),
   lang: z.enum(['fr', 'en', 'ar', 'pt']).default('fr'),
   sort: z.enum(['recommended', 'popular', 'newest', 'progress']).optional(),
+  categoryId: z.string().uuid().optional(),
 }).merge(paginationSchema);
 
 // Pricing: a paid course may have a unit price (smallest currency unit, tax
@@ -138,6 +139,7 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
           search: { type: 'string', maxLength: 200 },
           lang: { type: 'string', enum: ['fr', 'en', 'ar', 'pt'], default: 'fr' },
           sort: { type: 'string', enum: ['recommended', 'popular', 'newest', 'progress'] },
+          categoryId: { type: 'string', format: 'uuid' },
         },
       },
     },
@@ -170,6 +172,11 @@ export async function courseRoutes(app: FastifyInstance): Promise<void> {
       if (q.search) {
         baseSql += ` AND (c.title->>'${q.lang}' ILIKE $${idx} OR c.description->>'${q.lang}' ILIKE $${idx})`;
         params.push(`%${q.search}%`);
+        idx++;
+      }
+      if (q.categoryId) {
+        baseSql += ` AND c.category_id = $${idx}`;
+        params.push(q.categoryId);
         idx++;
       }
 

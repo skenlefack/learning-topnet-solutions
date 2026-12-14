@@ -44,7 +44,7 @@ async function apiFetch<T>(path: string, options: FetchOptions = {}): Promise<T>
 export const publicApi = {
   stats: () =>
     apiFetch<{ success: boolean; data: { courses: number; enrollments: number; certifications: number; paths: number } }>('/api/public/stats'),
-  courses: (params?: { limit?: number; offset?: number; lang?: string; level?: string; search?: string }) =>
+  courses: (params?: { limit?: number; offset?: number; lang?: string; level?: string; search?: string; categoryId?: string }) =>
     apiFetch<{ success: boolean; data: any[]; meta: { total: number; limit: number; offset: number } }>('/api/public/courses', { params }),
   course: (id: string, params?: { lang?: string }) =>
     apiFetch<{ success: boolean; data: any }>(`/api/public/courses/${id}`, { params }),
@@ -127,7 +127,7 @@ export const trainerApi = {
 
 // === Course Service ===
 export const courseApi = {
-  list: (token: string, params?: { level?: string; search?: string; page?: number; limit?: number; language?: string; sort?: string }) =>
+  list: (token: string, params?: { level?: string; search?: string; page?: number; limit?: number; language?: string; sort?: string; categoryId?: string }) =>
     apiFetch<{ data: any[]; total: number; page: number; limit: number }>('/api/courses', { token, params }),
   get: (token: string, id: string) =>
     apiFetch(`/api/courses/${id}`, { token }),

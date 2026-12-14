@@ -74,11 +74,12 @@ export async function publicRoutes(app: FastifyInstance) {
           lang: { type: 'string', default: 'fr' },
           level: { type: 'string' },
           search: { type: 'string' },
+          categoryId: { type: 'string', format: 'uuid' },
         },
       },
     },
   }, async (request, reply) => {
-    const { limit = 12, offset = 0, lang = 'fr', level, search } = request.query as any;
+    const { limit = 12, offset = 0, lang = 'fr', level, search, categoryId } = request.query as any;
 
     try {
       const conditions = [`c.status = 'published'`];
@@ -94,6 +95,11 @@ export async function publicRoutes(app: FastifyInstance) {
         conditions.push(`(c.title->>'${lang}' ILIKE $${paramIdx} OR c.title->>'en' ILIKE $${paramIdx} OR c.description->>'${lang}' ILIKE $${paramIdx})`);
         params.push(`%${search}%`);
         paramIdx++;
+      }
+
+      if (categoryId) {
+        conditions.push(`c.category_id = $${paramIdx++}`);
+        params.push(categoryId);
       }
 
       const where = conditions.join(' AND ');

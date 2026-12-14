@@ -102,7 +102,7 @@ export default function CoursesPage() {
   // ---- Data fetching ----
 
   const courseKey = token
-    ? ['courses', debouncedSearch, level, sort, page, limit]
+    ? ['courses', debouncedSearch, level, sort, category, page, limit]
     : null;
 
   const { data: coursesRes, isLoading } = useSWR(courseKey, () =>
@@ -110,6 +110,7 @@ export default function CoursesPage() {
       search: debouncedSearch || undefined,
       level: level || undefined,
       sort: sort || undefined,
+      categoryId: category || undefined,
       page,
       limit,
     }),
@@ -134,12 +135,9 @@ export default function CoursesPage() {
     return map;
   }, [enrollRes]);
 
-  // Client-side status + category filter
+  // Client-side status filter (the category is filtered by the API)
   const displayed = useMemo(() => {
     let filtered = courses;
-    if (category) {
-      filtered = filtered.filter((c: any) => c.category_id === category);
-    }
     if (status) {
       filtered = filtered.filter((c: any) => {
         const enr = enrollMap[c.id];
@@ -150,7 +148,7 @@ export default function CoursesPage() {
       });
     }
     return filtered;
-  }, [courses, status, category, enrollMap]);
+  }, [courses, status, enrollMap]);
 
   // ---- Enroll handler ----
   const handleEnroll = useCallback(async (courseId: string) => {
