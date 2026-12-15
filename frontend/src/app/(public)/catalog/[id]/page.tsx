@@ -160,7 +160,8 @@ export default function CatalogDetailPage() {
         </div>
 
         {/* Course image over the whole banner, under a veil that keeps the text readable:
-            even on small screens (text spans the width), darker on the text side above */}
+            even on small screens (text spans the width); above, dense under the title and
+            fading to fully transparent on the right */}
         {course.thumbnail_url && (
           <div className="absolute inset-0 pointer-events-none select-none">
             <Image
@@ -175,7 +176,7 @@ export default function CatalogDetailPage() {
             <div className="absolute inset-0 md:hidden" style={{ background: `${color}d9` }} />
             <div
               className="absolute inset-0 hidden md:block"
-              style={{ background: `linear-gradient(to right, ${color}f0 0%, ${color}cc 45%, ${color}59 100%)` }}
+              style={{ background: `linear-gradient(to right, ${color}f2 0%, ${color}e6 50%, ${color}99 68%, ${color}00 88%)` }}
             />
           </div>
         )}
