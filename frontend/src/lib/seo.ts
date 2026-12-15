@@ -25,7 +25,8 @@ function serviceUrl(service: Service, path: string): string {
  */
 export async function serverFetch<T>(service: Service, path: string, revalidate = 600): Promise<T | null> {
   try {
-    const res = await fetch(serviceUrl(service, path), { next: { revalidate } });
+    // revalidate 0: read fresh, bypassing the cache
+    const res = await fetch(serviceUrl(service, path), revalidate > 0 ? { next: { revalidate } } : { cache: 'no-store' });
     if (!res.ok) return null;
     const json = await res.json();
     return (json?.data ?? null) as T | null;

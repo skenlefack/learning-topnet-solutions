@@ -7,8 +7,10 @@ import { serverFetch, text, describe, breadcrumbLd, SITE_URL, SITE_NAME, DEFAULT
 interface Props { params: { slug: string }; children: React.ReactNode }
 
 async function load(slug: string) {
-  const categories = await serverFetch<any[]>('course', '/courses/categories');
-  const category = categories?.find((c) => c.slug === slug || c.id === slug) ?? null;
+  const find = (list: any[] | null) => list?.find((c) => c.slug === slug || c.id === slug) ?? null;
+  // A category created or renamed since the list was cached: read it again, fresh
+  const category = find(await serverFetch<any[]>('course', '/courses/categories'))
+    ?? find(await serverFetch<any[]>('course', '/courses/categories', 0));
   const courses = category
     ? await serverFetch<any[]>('course', `/public/courses?categoryId=${category.id}&limit=100&lang=fr`)
     : null;
