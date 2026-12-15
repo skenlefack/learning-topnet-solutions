@@ -122,13 +122,15 @@ export default function LoginPage() {
         <div className="absolute right-10 bottom-10 w-48 h-48 rounded-full bg-white/[0.03]" />
 
         <div className="relative z-10 max-w-md text-center">
-          <Image
-            src="/logo-topnet.jpg"
-            alt="Topnet Solutions"
-            width={200}
-            height={200}
-            className="w-[200px] h-auto mx-auto mb-8 object-contain rounded-xl shadow-2xl"
-          />
+          <Link href="/" aria-label="Retour à l'accueil" title="Retour à l'accueil" className="block w-fit mx-auto mb-8 rounded-xl transition-transform hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40">
+            <Image
+              src="/logo-topnet.jpg"
+              alt="Topnet Solutions"
+              width={200}
+              height={200}
+              className="w-[200px] h-auto object-contain rounded-xl shadow-2xl"
+            />
+          </Link>
           <h1 className="text-3xl font-bold text-white mb-4">
             Bienvenue sur Topnet Solutions Academy
           </h1>
@@ -158,13 +160,15 @@ export default function LoginPage() {
         >
           {/* Mobile logo */}
           <div className="lg:hidden flex justify-center mb-8">
-            <Image
-              src="/logo-topnet.jpg"
-              alt="Topnet Solutions"
-              width={160}
-              height={160}
-              className="w-[160px] h-auto object-contain"
-            />
+            <Link href="/" aria-label="Retour à l'accueil" title="Retour à l'accueil">
+              <Image
+                src="/logo-topnet.jpg"
+                alt="Topnet Solutions"
+                width={160}
+                height={160}
+                className="w-[160px] h-auto object-contain"
+              />
+            </Link>
           </div>
 
           {/* Card */}
