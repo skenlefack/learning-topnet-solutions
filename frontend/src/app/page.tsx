@@ -7,7 +7,7 @@
 import type { Metadata } from 'next';
 import LandingPage from './_components/LandingPage';
 import { LandingDataProvider } from './_components/LandingData';
-import { serverFetch } from '@/lib/seo';
+import { serverFetch, slimCourse } from '@/lib/seo';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
@@ -20,7 +20,7 @@ export default async function HomePage() {
     serverFetch<any[]>('course', '/courses/paths/public'),
   ]);
   return (
-    <LandingDataProvider value={{ categories, courses, paths }}>
+    <LandingDataProvider value={{ categories, courses: courses?.map(slimCourse) ?? null, paths }}>
       <LandingPage />
     </LandingDataProvider>
   );

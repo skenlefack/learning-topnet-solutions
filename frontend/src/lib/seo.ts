@@ -35,6 +35,22 @@ export async function serverFetch<T>(service: Service, path: string, revalidate 
   }
 }
 
+/**
+ * The fields of a course that list pages show. Data passed from the server to a
+ * client component is embedded in the page: the rich description (metadata)
+ * and the keywords alone weigh more than everything else.
+ */
+export function slimCourse(c: any) {
+  const {
+    id, slug, title, description, level, estimated_hours, thumbnail_url, published_at, created_at,
+    category_id, is_paid, price, currency, module_count, enrollment_count,
+  } = c;
+  return {
+    id, slug, title, description, level, estimated_hours, thumbnail_url, published_at, created_at,
+    category_id, is_paid, price, currency, module_count, enrollment_count,
+  };
+}
+
 export function text(t: Record<string, string> | string | undefined | null, lang = 'fr'): string {
   if (!t) return '';
   if (typeof t === 'string') return t;
