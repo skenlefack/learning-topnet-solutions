@@ -374,24 +374,7 @@
     "slide5CTA": "Learn more",
     "freeSignup": "Sign up free"
   },
-  "categories": {
-    "animalHealth": "Animal Health",
-    "epidemiology": "Epidemiology",
-    "animalProduction": "Animal Production",
-    "fisheryAquaculture": "Fisheries & Aquaculture",
-    "tradeMarketing": "Trade & Marketing",
-    "animalWelfare": "Animal Welfare",
-    "geneticResources": "Genetic Resources",
-    "beekeeping": "Beekeeping",
-    "environmentBiodiversity": "Environment & Biodiversity",
-    "environment": "Environment & Biodiversity",
-    "fisheries": "Fisheries & Aquaculture"
-  },
   "stats": {
-    "courses": "65+ Courses available",
-    "learners": "12,000+ Enrolled learners",
-    "states": "55 Member States",
-    "certificates": "3,200+ Certificates issued",
     "coursesLabel": "Courses available",
     "learnersLabel": "Enrolled learners",
     "pathsLabel": "Learning paths",
@@ -424,8 +407,6 @@
     "noPrerequisites": "No prerequisites — this course is open to everyone."
   },
   "sections": {
-    "competencies": "Areas of expertise",
-    "competenciesDesc": "Explore our 9 training areas covering all animal resources of the African continent",
     "categoriesTitle": "Course Categories",
     "categoriesDesc": "Browse our training categories developed by Topnet Solutions experts",
     "coursesAvailable": "courses available",
@@ -492,21 +473,9 @@
     "feature4Desc": "French, English, Arabic and Portuguese"
   },
   "footer": {
-    "programs": "Programs",
     "resources": "Resources",
-    "usefulLinks": "Useful links",
-    "helpCenter": "Help center",
-    "privacy": "Privacy policy",
-    "terms": "Terms of use",
-    "accessibility": "Accessibility",
     "website": "Topnet Solutions",
-    "africanUnion": "African Union",
-    "aagris": "AAGRIS",
-    "aris": "topnet",
-    "brandDescription": "Topnet Solutions — Official online certified training platform.",
     "copyright": "Topnet Solutions — All rights reserved",
-    "privacyPolicy": "Privacy policy",
-    "termsOfUse": "Terms of use",
     "brandTagline": "Topnet Solutions' certified online learning platform: courses, paths and skills tests.",
     "training": "Learning",
     "catalog": "Course catalog",

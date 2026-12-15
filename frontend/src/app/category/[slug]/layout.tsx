@@ -2,20 +2,10 @@
 // as schema.org data (an ItemList of Course), read on the server
 import type { Metadata } from 'next';
 import JsonLd from '@/app/_components/JsonLd';
-import { serverFetch, text, describe, breadcrumbLd, SITE_URL, SITE_NAME, DEFAULT_IMAGE } from '@/lib/seo';
+import { text, describe, breadcrumbLd, SITE_URL, SITE_NAME, DEFAULT_IMAGE } from '@/lib/seo';
+import { loadCategory as load } from './data';
 
 interface Props { params: { slug: string }; children: React.ReactNode }
-
-async function load(slug: string) {
-  const find = (list: any[] | null) => list?.find((c) => c.slug === slug || c.id === slug) ?? null;
-  // A category created or renamed since the list was cached: read it again, fresh
-  const category = find(await serverFetch<any[]>('course', '/courses/categories'))
-    ?? find(await serverFetch<any[]>('course', '/courses/categories', 0));
-  const courses = category
-    ? await serverFetch<any[]>('course', `/public/courses?categoryId=${category.id}&limit=100&lang=fr`)
-    : null;
-  return { category, courses: courses ?? [] };
-}
 
 export async function generateMetadata({ params }: Omit<Props, 'children'>): Promise<Metadata> {
   const { category, courses } = await load(params.slug);

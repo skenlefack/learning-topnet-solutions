@@ -374,24 +374,7 @@
     "slide5CTA": "En savoir plus",
     "freeSignup": "Inscription gratuite"
   },
-  "categories": {
-    "animalHealth": "Santé animale",
-    "epidemiology": "Épidémiologie",
-    "animalProduction": "Production animale",
-    "fisheryAquaculture": "Pêche & Aquaculture",
-    "tradeMarketing": "Commerce & Marketing",
-    "animalWelfare": "Bien-être animal",
-    "geneticResources": "Ressources génétiques",
-    "beekeeping": "Apiculture",
-    "environmentBiodiversity": "Environnement & Biodiversité",
-    "environment": "Environnement & Biodiversité",
-    "fisheries": "Pêche & Aquaculture"
-  },
   "stats": {
-    "courses": "65+ Cours disponibles",
-    "learners": "12 000+ Apprenants inscrits",
-    "states": "55 États membres",
-    "certificates": "3 200+ Certificats délivrés",
     "coursesLabel": "Cours disponibles",
     "learnersLabel": "Apprenants inscrits",
     "pathsLabel": "Parcours",
@@ -424,8 +407,6 @@
     "noPrerequisites": "Aucun prérequis — ce cours est ouvert à tous."
   },
   "sections": {
-    "competencies": "Domaines de compétence",
-    "competenciesDesc": "Explorez nos 9 domaines de formation couvrant l'ensemble des ressources animales du continent africain",
     "categoriesTitle": "Catégories de cours",
     "categoriesDesc": "Parcourez nos catégories de formation développées par les experts Topnet Solutions",
     "coursesAvailable": "cours disponibles",
@@ -492,21 +473,9 @@
     "feature4Desc": "Français, anglais, arabe et portugais"
   },
   "footer": {
-    "programs": "Programmes",
     "resources": "Ressources",
-    "usefulLinks": "Liens utiles",
-    "helpCenter": "Centre d'aide",
-    "privacy": "Politique de confidentialité",
-    "terms": "Conditions d'utilisation",
-    "accessibility": "Accessibilité",
     "website": "Topnet Solutions",
-    "africanUnion": "Union Africaine",
-    "aagris": "AAGRIS",
-    "aris": "topnet",
-    "brandDescription": "Topnet Solutions — Plateforme de formation en ligne certifiante.",
     "copyright": "Topnet Solutions — Tous droits réservés",
-    "privacyPolicy": "Politique de confidentialité",
-    "termsOfUse": "Conditions d'utilisation",
     "brandTagline": "La plateforme de formation en ligne certifiante de Topnet Solutions : cours, parcours et tests de compétences.",
     "training": "Formation",
     "catalog": "Catalogue des cours",

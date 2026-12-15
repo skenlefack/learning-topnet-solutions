@@ -374,24 +374,7 @@
     "slide5CTA": "اعرف المزيد",
     "freeSignup": "سجّل مجاناً"
   },
-  "categories": {
-    "animalHealth": "صحة الحيوان",
-    "epidemiology": "علم الأوبئة",
-    "animalProduction": "الإنتاج الحيواني",
-    "fisheryAquaculture": "الصيد وتربية الأحياء المائية",
-    "fisheries": "الثروة السمكية والاستزراع المائي",
-    "tradeMarketing": "التجارة والتسويق",
-    "animalWelfare": "رعاية الحيوان",
-    "geneticResources": "الموارد الوراثية",
-    "beekeeping": "تربية النحل",
-    "environmentBiodiversity": "البيئة والتنوع البيولوجي",
-    "environment": "البيئة والتنوع البيولوجي"
-  },
   "stats": {
-    "courses": "65+ دورة متاحة",
-    "learners": "12,000+ متعلم مسجل",
-    "states": "55 دولة عضو",
-    "certificates": "3,200+ شهادة صادرة",
     "coursesLabel": "دورات متاحة",
     "learnersLabel": "متعلمون مسجلون",
     "pathsLabel": "مسارات تعليمية",
@@ -424,8 +407,6 @@
     "noPrerequisites": "لا توجد متطلبات مسبقة — هذه الدورة مفتوحة للجميع."
   },
   "sections": {
-    "competencies": "مجالات الخبرة",
-    "competenciesDesc": "استكشف مجالات التدريب الـ 9 التي تغطي جميع الموارد الحيوانية في القارة الأفريقية",
     "categoriesTitle": "فئات الدورات",
     "categoriesDesc": "تصفح فئات التدريب التي طورها خبراء Topnet Solutions",
     "coursesAvailable": "دورات متاحة",
@@ -492,21 +473,9 @@
     "feature4Desc": "الفرنسية والإنجليزية والعربية والبرتغالية"
   },
   "footer": {
-    "programs": "البرامج",
     "resources": "الموارد",
-    "usefulLinks": "روابط مفيدة",
-    "helpCenter": "مركز المساعدة",
-    "privacy": "سياسة الخصوصية",
-    "terms": "شروط الاستخدام",
-    "accessibility": "إمكانية الوصول",
     "website": "Topnet Solutions",
-    "africanUnion": "الاتحاد الأفريقي",
-    "aagris": "AAGRIS",
-    "aris": "topnet",
-    "brandDescription": "Topnet Solutions — منصة التدريب المعتمد عبر الإنترنت.",
     "copyright": "Topnet Solutions — جميع الحقوق محفوظة",
-    "privacyPolicy": "سياسة الخصوصية",
-    "termsOfUse": "شروط الاستخدام",
     "brandTagline": "منصة التدريب الإلكتروني المعتمد من Topnet Solutions: دورات ومسارات واختبارات كفاءات.",
     "training": "التدريب",
     "catalog": "كتالوج الدورات",

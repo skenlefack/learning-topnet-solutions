@@ -11,8 +11,8 @@ import { motion, AnimatePresence, animate, useInView, useMotionValue, useMotionT
 import {
   Loader2, Mail, Lock, AlertTriangle, ArrowRight, Search,
   ChevronLeft, ChevronRight, X, Menu, Play, Users, BookOpen,
-  Award, Globe, Heart, ShieldCheck, Microscope, Leaf, Fish,
-  TrendingUp, Boxes, Bug, Beef, User, Layers, Target, Sparkles, Clock, GraduationCap, Route, ClipboardCheck, Trophy,
+  Award, Globe, ShieldCheck,
+  User, Layers, Target, Sparkles, Clock, GraduationCap, Route, ClipboardCheck, Trophy,
   BadgeCheck, ExternalLink, ArrowUp,
   icons as lucideIcons, type LucideIcon,
 } from 'lucide-react';
@@ -37,34 +37,12 @@ const SLIDE_IMAGES = [
   '/slider5.jpg',
 ];
 
-const CATEGORIES_DATA = [
-  { key: 'animalHealth', icon: ShieldCheck, count: 12, color: '#1B0CB3' },
-  { key: 'epidemiology', icon: Microscope, count: 8, color: '#00B341' },
-  { key: 'animalProduction', icon: Beef, count: 10, color: '#A09060' },
-  { key: 'fisheries', icon: Fish, count: 7, color: '#0D0670' },
-  { key: 'tradeMarketing', icon: TrendingUp, count: 6, color: '#1B0CB3' },
-  { key: 'animalWelfare', icon: Heart, count: 5, color: '#00B341' },
-  { key: 'geneticResources', icon: Boxes, count: 4, color: '#0D0670' },
-  { key: 'beekeeping', icon: Bug, count: 3, color: '#A09060' },
-  { key: 'environment', icon: Leaf, count: 6, color: '#00B341' },
-];
-
 const LEVEL_COLORS: Record<string, string> = {
   beginner: '#00B341',
   intermediate: '#1B0CB3',
   advanced: '#A09060',
   expert: '#0D0670',
 };
-
-// Fallback courses when API is unavailable (matches seed data)
-const FALLBACK_COURSES = [
-  { id: '1', slug: 'surveillance-epidemiologique', title: { fr: 'Surveillance épidémiologique', en: 'Epidemiological Surveillance' }, level: 'beginner', estimated_hours: 12, module_count: 8, enrollment_count: 245, tags: ['surveillance', 'epidemiologie'] },
-  { id: '2', slug: 'surveillance-ppr', title: { fr: 'Surveillance et contrôle de la PPR', en: 'PPR Surveillance and Control' }, level: 'intermediate', estimated_hours: 40, module_count: 5, enrollment_count: 187, tags: ['sante-animale', 'ppr'] },
-  { id: '3', slug: 'aquaculture-durable', title: { fr: 'Aquaculture durable en Afrique', en: 'Sustainable Aquaculture in Africa' }, level: 'beginner', estimated_hours: 30, module_count: 4, enrollment_count: 312, tags: ['peche', 'aquaculture'] },
-  { id: '4', slug: 'normes-sps-commerce', title: { fr: 'Normes SPS et commerce régional africain', en: 'SPS Standards and African Trade' }, level: 'advanced', estimated_hours: 45, module_count: 5, enrollment_count: 98, tags: ['commerce', 'sps'] },
-  { id: '5', slug: 'ressources-genetiques', title: { fr: 'Conservation des ressources génétiques animales', en: 'Animal Genetic Resources Conservation' }, level: 'intermediate', estimated_hours: 35, module_count: 4, enrollment_count: 156, tags: ['genetique', 'biodiversite'] },
-  { id: '6', slug: 'apiculture-sante-abeilles', title: { fr: 'Apiculture et santé des abeilles en Afrique', en: 'Beekeeping and Bee Health in Africa' }, level: 'beginner', estimated_hours: 25, module_count: 4, enrollment_count: 423, tags: ['apiculture', 'abeilles'] },
-];
 
 const NAV_LINKS = [
   { key: 'home', href: '#' },
