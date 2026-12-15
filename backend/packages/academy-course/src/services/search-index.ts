@@ -165,10 +165,15 @@ function wordsOf(text: string): string[] {
   return normalize(text).split(' ').map(stem);
 }
 
-/** Does the text contain the word: whole words for short ones, prefixes from 4 letters */
+/**
+ * Does the text contain the word: whole words for short ones, prefixes from
+ * 4 letters, and inside compound words from 6 ("sécurité" in "cybersécurité")
+ */
 function contains(words: string[], variant: string): boolean {
   if (variant.length < 4) return words.includes(variant);
-  return words.some((w) => w.startsWith(variant) || (w.length >= 4 && variant.startsWith(w)));
+  return words.some((w) => w.startsWith(variant)
+    || (w.length >= 4 && variant.startsWith(w))
+    || (variant.length >= 6 && w.includes(variant)));
 }
 
 function fr(t: Record<string, string> | undefined | null): string {
@@ -298,10 +303,15 @@ export function search(index: SearchIndex, q: string, opts: { category?: string 
     .slice(0, 4);
 
   // Level tests: the job tests of the categories found, and the certifications prepared by the results
-  const topCategories = new Set(courses.slice(0, 8).map((c) => c.category?.name).filter(Boolean));
-  const topSlugs = new Set(courses.slice(0, 8).map((c) => c.slug));
+  // ... the job tests first, ordered by how many of the top results their category holds
+  const top = courses.slice(0, 10);
+  const catWeight = new Map<string, number>();
+  top.forEach((c, i) => c.category && catWeight.set(c.category.name, (catWeight.get(c.category.name) ?? 0) + (10 - i)));
+  const topSlugs = new Set(top.slice(0, 5).map((c) => c.slug));
+  const weightOf = (t: IndexedTrack) => (t.kind === 'track' ? 100 + (catWeight.get(t.category ?? '') ?? 0) : 0);
   const tests = index.tracks
-    .filter((t) => (t.kind === 'track' && t.category && topCategories.has(t.category)) || (t.prepCourse && topSlugs.has(t.prepCourse)))
+    .filter((t) => (t.kind === 'track' && t.category && catWeight.has(t.category)) || (t.prepCourse && topSlugs.has(t.prepCourse)))
+    .sort((a, b) => weightOf(b) - weightOf(a))
     .slice(0, 3)
     .map(({ code, kind, name, shortName }) => ({ code, kind, name, shortName }));
 

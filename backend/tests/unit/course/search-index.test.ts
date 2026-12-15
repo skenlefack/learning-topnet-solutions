@@ -72,6 +72,13 @@ describe('search', () => {
     expect(r.partial).toBe(false);
   });
 
+  it('finds a word inside a compound word of the category', () => {
+    const r = search({ ...index, courses: [course('soc', 'Le centre opérationnel', {
+      category: { name: 'Cybersécurité défensive & gouvernance', slug: 'cybersecurite' },
+    })] }, 'securite');
+    expect(r.courses.map((c) => c.slug)).toEqual(['soc']);
+  });
+
   it('understands short forms like "IA"', () => {
     expect(search(index, 'ia').courses[0].slug).toBe('ia');
   });
