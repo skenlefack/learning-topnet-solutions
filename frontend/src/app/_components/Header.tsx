@@ -187,6 +187,14 @@ export default function Header({ onMenuToggle }: HeaderProps) {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      // Enter: the full results page, with its guiding assistant
+                      if (e.key === 'Enter' && searchQuery.trim()) {
+                        router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+                        setSearchOpen(false);
+                        setSearchResults(null);
+                      }
+                    }}
                     placeholder={t('search')}
                     className={clsx(
                       'w-full pl-8 pr-8 py-2 rounded-lg text-sm',
@@ -229,7 +237,7 @@ export default function Header({ onMenuToggle }: HeaderProps) {
                               <button
                                 key={c.id}
                                 onClick={() => {
-                                  router.push(`/courses/${c.slug || c.id}`);
+                                  router.push(`/courses/${c.id}`);
                                   setSearchOpen(false);
                                   setSearchQuery('');
                                   setSearchResults(null);
@@ -256,7 +264,7 @@ export default function Header({ onMenuToggle }: HeaderProps) {
                               <button
                                 key={m.id}
                                 onClick={() => {
-                                  router.push(`/courses/${m.course_slug || m.course_id}`);
+                                  router.push(`/courses/${m.course_id}`);
                                   setSearchOpen(false);
                                   setSearchQuery('');
                                   setSearchResults(null);
@@ -285,7 +293,7 @@ export default function Header({ onMenuToggle }: HeaderProps) {
                               <button
                                 key={l.id}
                                 onClick={() => {
-                                  router.push(`/courses/${l.course_slug || l.course_id}`);
+                                  router.push(`/courses/${l.course_id}`);
                                   setSearchOpen(false);
                                   setSearchQuery('');
                                   setSearchResults(null);

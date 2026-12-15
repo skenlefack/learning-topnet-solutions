@@ -5,6 +5,83 @@
 import { FastifyInstance } from 'fastify';
 import { query, queryOne } from '@topnet-academy/shared';
 import { RECOMMENDED_ORDER } from './courses';
+import { search, type SearchIndex } from '../services/search-index';
+
+// The search index is rebuilt from the database at most every 5 minutes
+const INDEX_TTL_MS = 5 * 60 * 1000;
+let searchIndex: { builtAt: number; index: SearchIndex } | null = null;
+
+async function loadSearchIndex(): Promise<SearchIndex> {
+  if (searchIndex && Date.now() - searchIndex.builtAt < INDEX_TTL_MS) return searchIndex.index;
+  const [courses, paths, offers, tracks] = await Promise.all([
+    query<any>(
+      `SELECT c.id, c.slug, c.title, c.description, c.level, c.estimated_hours, c.is_paid, c.price, c.currency,
+              c.thumbnail_url, c.tags, c.sort_order, k.name->>'fr' AS category_name, k.slug AS category_slug,
+              COALESCE((SELECT array_agg(m.title->>'fr' ORDER BY m.sort_order) FROM academy_core.modules m WHERE m.course_id = c.id), '{}') AS modules,
+              COALESCE((SELECT array_agg(l.title->>'fr' ORDER BY m.sort_order, l.sort_order)
+                        FROM academy_core.lessons l JOIN academy_core.modules m ON m.id = l.module_id
+                        WHERE m.course_id = c.id AND l.type <> 'quiz'), '{}') AS lessons
+       FROM academy_core.courses c
+       LEFT JOIN academy_core.course_categories k ON k.id = c.category_id
+       WHERE c.status = 'published'`,
+    ),
+    query<any>(
+      `SELECT p.id, p.slug, p.title, p.description, p.tags, p.estimated_hours,
+              COALESCE(array_agg(pc.course_id ORDER BY pc.sort_order) FILTER (WHERE pc.course_id IS NOT NULL), '{}') AS course_ids
+       FROM academy_core.learning_paths p
+       LEFT JOIN academy_core.learning_path_courses pc ON pc.path_id = p.id
+       WHERE p.is_published
+       GROUP BY p.id`,
+    ),
+    query<any>(
+      `SELECT code, name, price, currency, course_ids FROM academy_core.offers
+       WHERE is_active AND kind = 'course_access'`,
+    ),
+    query<any>(
+      `SELECT code, kind, name, short_name, metadata FROM academy_core.skill_tracks
+       WHERE is_active ORDER BY sort_order`,
+    ),
+  ]);
+  const index: SearchIndex = {
+    courses: courses.map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      title: c.title || {},
+      description: c.description || {},
+      level: c.level,
+      estimatedHours: c.estimated_hours == null ? null : Number(c.estimated_hours),
+      isPaid: Boolean(c.is_paid),
+      price: c.price == null ? null : Number(c.price),
+      currency: c.currency || 'XAF',
+      thumbnailUrl: c.thumbnail_url ?? null,
+      tags: c.tags || [],
+      sortOrder: c.sort_order ?? 0,
+      category: c.category_slug ? { name: c.category_name, slug: c.category_slug } : null,
+      modules: (c.modules || []).filter(Boolean),
+      lessons: (c.lessons || []).filter(Boolean),
+    })),
+    paths: paths.map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      title: p.title || {},
+      description: p.description || {},
+      tags: p.tags || [],
+      estimatedHours: p.estimated_hours == null ? null : Number(p.estimated_hours),
+      courseIds: p.course_ids || [],
+    })),
+    offers: offers.map((o) => ({ code: o.code, name: o.name, price: Number(o.price), currency: o.currency, courseIds: o.course_ids || [] })),
+    tracks: tracks.map((t) => ({
+      code: t.code,
+      kind: t.kind,
+      name: t.name || {},
+      shortName: t.short_name || t.name || {},
+      category: t.metadata?.category ?? null,
+      prepCourse: t.metadata?.prepCourse ?? null,
+    })),
+  };
+  searchIndex = { builtAt: Date.now(), index };
+  return index;
+}
 
 export async function publicRoutes(app: FastifyInstance) {
   // ─────────────────────────────────────────────────────────────────────────
@@ -210,6 +287,33 @@ export async function publicRoutes(app: FastifyInstance) {
       });
     } catch (err: any) {
       app.log.warn(`[public/courses/:id] DB unavailable: ${err.message}`);
+      return reply.code(503).send({ success: false, error: 'Service temporarily unavailable' });
+    }
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // GET /search?q=&category= — Course search (public, accent and case insensitive)
+  // ─────────────────────────────────────────────────────────────────────────
+  app.get('/search', {
+    schema: {
+      summary: 'Search courses, paths and level tests (public)',
+      description: 'Ranked search on titles, keywords, category, summary, module and lesson titles; without q, lists a category',
+      tags: ['Public'],
+      querystring: {
+        type: 'object',
+        properties: {
+          q: { type: 'string', maxLength: 200, default: '' },
+          category: { type: 'string', maxLength: 100 },
+        },
+      },
+    },
+  }, async (request, reply) => {
+    const { q = '', category } = request.query as { q?: string; category?: string };
+    try {
+      const index = await loadSearchIndex();
+      return reply.send({ success: true, data: search(index, q, { category }) });
+    } catch (err: any) {
+      app.log.warn(`[public/search] DB unavailable: ${err.message}`);
       return reply.code(503).send({ success: false, error: 'Service temporarily unavailable' });
     }
   });

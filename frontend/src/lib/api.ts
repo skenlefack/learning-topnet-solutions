@@ -320,9 +320,60 @@ export const notificationApi = {
 };
 
 // === Search API ===
+export interface SearchCourseHit {
+  id: string;
+  slug: string;
+  title: Record<string, string>;
+  description: Record<string, string>;
+  level: string;
+  estimatedHours: number | null;
+  isPaid: boolean;
+  price: number | null;
+  currency: string;
+  thumbnailUrl: string | null;
+  category: { name: string; slug: string } | null;
+  score: number;
+  matches: Array<{ type: 'module' | 'lesson'; title: string }>;
+}
+
+export interface SearchPathHit {
+  id: string;
+  slug: string;
+  title: Record<string, string>;
+  description: Record<string, string>;
+  estimatedHours: number | null;
+  courseCount: number;
+  matchedCourses: number;
+  score: number;
+  offer: { code: string; name: Record<string, string>; price: number; currency: string } | null;
+}
+
+/** Public course search (GET /api/public/search): accent and case insensitive, ranked */
+export interface SearchResult {
+  query: string;
+  partial: boolean;
+  courses: SearchCourseHit[];
+  paths: SearchPathHit[];
+  tests: Array<{ code: string; kind: 'track' | 'cert'; name: Record<string, string>; shortName: Record<string, string> }>;
+  facets: {
+    categories: Array<{ name: string; slug: string; count: number }>;
+    levels: Array<{ level: string; count: number }>;
+  };
+}
+
 export const searchApi = {
-  global: (token: string, params: { q: string; lang?: string }) =>
-    apiFetch<{ data: { courses: any[]; modules: any[]; lessons: any[] } }>('/api/courses/search', { token, params }),
+  search: (params: { q?: string; category?: string }) =>
+    apiFetch<{ success: boolean; data: SearchResult }>('/api/public/search', { params }),
+  /** Header quick search: the top courses, and the modules and lessons that matched */
+  global: async (_token: string, params: { q: string; lang?: string }) => {
+    const res = await searchApi.search({ q: params.q });
+    const top = res.data.courses.slice(0, 5);
+    const matched = (type: 'module' | 'lesson') => top.flatMap((c) =>
+      c.matches.filter((m) => m.type === type).map((m, i) => ({
+        id: `${c.id}-${type}-${i}`, title: { fr: m.title }, course_id: c.id, course_title: c.title,
+      }))).slice(0, 4);
+    return { data: { courses: top, modules: matched('module'), lessons: matched('lesson') } };
+  },
 };
 
 // === Community APIs ===

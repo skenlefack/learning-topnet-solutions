@@ -16,6 +16,7 @@ const NAV_LINKS = [
   { label: 'Tests IT', href: '/skills' },
   { label: 'Formations', href: '/catalog' },
   { label: 'Offres', href: '/shop' },
+  { label: 'Rechercher', href: '/search' },
 ];
 
 export default function SiteHeader() {

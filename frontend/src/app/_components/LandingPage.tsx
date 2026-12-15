@@ -384,11 +384,18 @@ function HeroSlider({ onLogin, onSignup }: { onLogin: () => void; onSignup: () =
 
 function SearchSection() {
   const t_sections = useTranslations('sections');
+  const router = useRouter();
   const [query, setQuery] = useState('');
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = query.trim();
+    router.push(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
+  };
 
   return (
     <section className="relative -mt-8 z-30 max-w-3xl mx-auto px-4">
-      <div className="bg-white rounded-2xl shadow-[0_1rem_3rem_rgba(0,0,0,0.1)] p-2">
+      <form onSubmit={submit} role="search" className="bg-white rounded-2xl shadow-[0_1rem_3rem_rgba(0,0,0,0.1)] p-2">
         <div className="flex items-center gap-3">
           <Search className="w-5 h-5 text-[#adb5bd] ml-4 shrink-0" />
           <input
@@ -396,13 +403,14 @@ function SearchSection() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t_sections('searchPlaceholder')}
+            aria-label={t_sections('searchPlaceholder')}
             className="flex-1 py-3.5 text-sm text-[#212529] placeholder:text-[#adb5bd] focus:outline-none bg-transparent"
           />
-          <button className="px-6 py-3 rounded-xl text-sm font-semibold bg-[#1B0CB3] text-white hover:bg-[#0D0670] transition-colors shrink-0">
+          <button type="submit" className="px-6 py-3 rounded-xl text-sm font-semibold bg-[#1B0CB3] text-white hover:bg-[#0D0670] transition-colors shrink-0">
             {t_sections('search')}
           </button>
         </div>
-      </div>
+      </form>
     </section>
   );
 }
