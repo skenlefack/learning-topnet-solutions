@@ -159,17 +159,23 @@ export default function CatalogDetailPage() {
           <div className="absolute -left-10 bottom-0 w-60 h-60 rounded-full bg-[#00B341]/[0.06]" />
         </div>
 
-        {/* Course image — faded on the right */}
+        {/* Course image over the whole banner, under a veil that keeps the text readable:
+            even on small screens (text spans the width), darker on the text side above */}
         {course.thumbnail_url && (
-          <div className="absolute right-0 top-0 bottom-0 w-1/3 lg:w-2/5 pointer-events-none select-none hidden md:block">
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent to-transparent" style={{ background: `linear-gradient(to right, ${color}f2 0%, transparent 100%)` }} />
+          <div className="absolute inset-0 pointer-events-none select-none">
             <Image
               src={course.thumbnail_url}
               alt=""
-              width={600}
-              height={400}
-              className="w-full h-full object-cover opacity-20"
+              fill
+              sizes="100vw"
+              priority
+              className="object-cover"
               aria-hidden="true"
+            />
+            <div className="absolute inset-0 md:hidden" style={{ background: `${color}d9` }} />
+            <div
+              className="absolute inset-0 hidden md:block"
+              style={{ background: `linear-gradient(to right, ${color}f0 0%, ${color}cc 45%, ${color}59 100%)` }}
             />
           </div>
         )}
