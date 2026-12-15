@@ -1,13 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { commerceApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
+import { rememberNext, safeNext } from '@/lib/afterPayment';
 import { ArrowLeft, ShoppingCart, Tag, AlertCircle } from 'lucide-react';
 
 export default function OfferDetailPage() {
   const { code } = useParams<{ code: string }>();
+  // Page to return to once paid (e.g. the skill test being bought)
+  const next = safeNext(useSearchParams().get('next'));
   const [offer, setOffer] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [coupon, setCoupon] = useState('');
@@ -28,7 +31,8 @@ export default function OfferDetailPage() {
 
   const handlePurchase = async () => {
     if (!token) {
-      router.push('/login?redirect=/shop/' + code);
+      const back = `/shop/${code}${next ? `?next=${encodeURIComponent(next)}` : ''}`;
+      router.push(`/register?redirect=${encodeURIComponent(back)}`);
       return;
     }
     setSubmitting(true);
@@ -40,7 +44,8 @@ export default function OfferDetailPage() {
         useInstallments,
       }) as any;
       if (res.success && res.data) {
-        router.push(`/orders/${res.data.ref}`);
+        rememberNext(res.data.ref, next);
+        router.push(`/orders/${res.data.ref}${next ? `?next=${encodeURIComponent(next)}` : ''}`);
       }
     } catch (err: any) {
       setError(err.message || 'Erreur lors de la creation de la commande');

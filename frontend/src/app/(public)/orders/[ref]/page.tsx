@@ -5,16 +5,17 @@
 // ============================================================================
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import clsx from 'clsx';
 import {
   ArrowLeft, Copy, Check, Smartphone, RefreshCw, CreditCard, Landmark, Wallet, Lock,
-  CheckCircle2, XCircle, AlertTriangle, Clock, Loader2, ShieldCheck, BookOpen, Package, Info,
+  CheckCircle2, XCircle, AlertTriangle, Clock, Loader2, ShieldCheck, BookOpen, Package, Info, PlayCircle,
 } from 'lucide-react';
 import { commerceApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
 import { formatPrice } from '@/lib/cart';
+import { recallNext } from '@/lib/afterPayment';
 import CheckoutSteps from '@/app/_components/checkout/CheckoutSteps';
 import PaymentTrust from '@/app/_components/checkout/PaymentTrust';
 import { ORDER_STATUS, localText, orderTitle } from '../status';
@@ -94,6 +95,10 @@ export default function OrderDetailPage() {
   const t = useTranslations('orders');
   const tc = useTranslations('checkout');
   const { ref } = useParams<{ ref: string }>();
+  const nextParam = useSearchParams().get('next');
+  // Page to return to once paid (e.g. the skill test being bought)
+  const [nextAfterPaid, setNextAfterPaid] = useState<string | null>(null);
+  useEffect(() => { if (ref) setNextAfterPaid(recallNext(ref, nextParam)); }, [ref, nextParam]);
   const [data, setData] = useState<{ order: any; providers: any[] } | null>(null);
   const [loading, setLoading] = useState(true);
   const [payLoading, setPayLoading] = useState(false);
@@ -274,9 +279,16 @@ export default function OrderDetailPage() {
               <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{tc('paidTitle')}</h1>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-2 max-w-md mx-auto">{tc('paidText')}</p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <Link href="/courses" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1B0CB3] text-white text-sm font-semibold hover:bg-[#0D0670] transition-colors">
-                  <BookOpen className="w-4 h-4" /> {tc('goToCourses')}
-                </Link>
+                {/* Bought for a skill test: straight back to it */}
+                {nextAfterPaid ? (
+                  <Link href={nextAfterPaid} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#00B341] text-white text-sm font-semibold hover:bg-[#009930] transition-colors">
+                    <PlayCircle className="w-4 h-4" /> {nextAfterPaid.startsWith('/skills/') ? 'Commencer mon test' : 'Continuer'}
+                  </Link>
+                ) : (
+                  <Link href="/courses" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1B0CB3] text-white text-sm font-semibold hover:bg-[#0D0670] transition-colors">
+                    <BookOpen className="w-4 h-4" /> {tc('goToCourses')}
+                  </Link>
+                )}
                 <Link href="/orders" className="inline-flex items-center px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
                   {t('title')}
                 </Link>

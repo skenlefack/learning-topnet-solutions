@@ -1,19 +1,35 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { skillsApi } from '@/lib/api';
+import Link from 'next/link';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { skillsApi, commerceApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
-import { ArrowLeft, Play, Clock, HelpCircle, Award, Lock, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, Play, Clock, HelpCircle, Award, Lock, ShoppingBag, UserPlus, CreditCard, Ticket } from 'lucide-react';
+
+interface Wallet {
+  credits: number;
+  freeTests: number;
+  unlimitedUntil: string | null;
+}
+
+function money(amount: number, currency = 'XAF'): string {
+  return `${Number(amount).toLocaleString('fr-FR')} ${currency === 'XAF' ? 'FCFA' : currency}`;
+}
 
 export default function SkillTrackDetailPage() {
   const { track: trackCode } = useParams<{ track: string }>();
+  const searchParams = useSearchParams();
   const [track, setTrack] = useState<any>(null);
   const [formats, setFormats] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedFormat, setSelectedFormat] = useState('');
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
+  const [wallet, setWallet] = useState<Wallet | null>(null);
+  const [testOffers, setTestOffers] = useState<any[]>([]);
+  // Paid test: 'confirm' asks before using a credit, 'buy' shows the offers to pay first
+  const [step, setStep] = useState<'choose' | 'confirm' | 'buy'>('choose');
   const router = useRouter();
   const { token } = useAuthStore();
 
@@ -25,17 +41,39 @@ export default function SkillTrackDetailPage() {
           fmt.applicable_to?.includes(t.data?.kind),
         );
         setFormats(applicable);
-        if (applicable.length > 0) setSelectedFormat(applicable[0].code);
+        // Back from sign-up or payment: keep the format chosen before
+        const wanted = searchParams.get('format');
+        const initial = applicable.find((fmt: any) => fmt.code === wanted) || applicable[0];
+        if (initial) setSelectedFormat(initial.code);
       })
       .catch(() => setError('Track not found'))
       .finally(() => setLoading(false));
-  }, [trackCode]);
+    commerceApi.offers()
+      .then((res) => setTestOffers((res.data || []).filter((o: any) => o.kind === 'credits' || o.kind === 'unlimited_pass')))
+      .catch(() => {});
+  }, [trackCode, searchParams]);
 
-  const handleStart = async () => {
-    if (!token) {
-      router.push('/login?redirect=/skills/' + trackCode);
-      return;
-    }
+  useEffect(() => {
+    if (!token) { setWallet(null); return; }
+    commerceApi.wallet(token)
+      .then((res) => setWallet(res.data))
+      .catch(() => setWallet(null));
+  }, [token]);
+
+  const format = formats.find((f: any) => f.code === selectedFormat);
+  const isPaid = !!format && !format.is_free;
+  const unlimited = !!wallet?.unlimitedUntil && new Date(wallet.unlimitedUntil) > new Date();
+  const hasAccess = unlimited || (wallet?.credits ?? 0) > 0;
+  const backHere = `/skills/${trackCode}?format=${selectedFormat}`;
+
+  const chooseFormat = (code: string) => {
+    setSelectedFormat(code);
+    setStep('choose');
+    setError('');
+  };
+
+  const startTest = async () => {
+    if (!token) return;
     setStarting(true);
     setError('');
     try {
@@ -46,14 +84,28 @@ export default function SkillTrackDetailPage() {
         router.push(`/test/${trackCode}`);
       }
     } catch (err: any) {
-      if (err.message?.includes('payment_required') || err.message?.includes('402')) {
-        setError('Vous devez acheter des credits pour passer ce test.');
+      if (err.message?.includes('payment_required') || err.message?.includes('402') || /requires a paid offer/i.test(err.message || '')) {
+        setStep('buy');
       } else {
-        setError(err.message || 'Erreur lors du demarrage du test');
+        setError(err.message || 'Erreur lors du démarrage du test');
       }
     } finally {
       setStarting(false);
     }
+  };
+
+  const handleStart = () => {
+    // Every test, free or paid, needs an account: sign up first, then come back here
+    if (!token) {
+      router.push(`/register?redirect=${encodeURIComponent(backHere)}`);
+      return;
+    }
+    if (!isPaid) {
+      void startTest();
+      return;
+    }
+    // Paid test: never open it silently; pay first, or confirm the use of a credit
+    setStep(hasAccess ? 'confirm' : 'buy');
   };
 
   if (loading) {
@@ -118,7 +170,7 @@ export default function SkillTrackDetailPage() {
             {formats.map((fmt: any) => (
               <button
                 key={fmt.code}
-                onClick={() => setSelectedFormat(fmt.code)}
+                onClick={() => chooseFormat(fmt.code)}
                 className={`p-4 rounded-lg border text-left transition-all ${
                   selectedFormat === fmt.code
                     ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/20'
@@ -157,28 +209,96 @@ export default function SkillTrackDetailPage() {
         {error && (
           <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-600 dark:text-red-400">
             {error}
-            {error.includes('credits') && (
-              <button onClick={() => router.push('/shop')} className="underline ml-2 font-medium flex items-center gap-1 mt-1">
-                <ShoppingBag className="w-3.5 h-3.5" /> Voir les offres
-              </button>
-            )}
           </div>
         )}
 
-        <button
-          onClick={handleStart}
-          disabled={starting || !selectedFormat}
-          className="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-        >
-          {starting ? (
-            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
-          ) : (
-            <>
-              <Play className="w-5 h-5" />
-              {token ? 'Commencer le test' : 'Se connecter pour commencer'}
-            </>
-          )}
-        </button>
+        {/* Paid test, credit available: explicit consent before using it */}
+        {step === 'confirm' && (
+          <div className="mb-4 p-4 rounded-xl border border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-800">
+            <p className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+              <Ticket className="w-4 h-4 text-blue-600" />
+              {unlimited
+                ? `Votre pass illimité est actif jusqu'au ${new Date(wallet!.unlimitedUntil!).toLocaleDateString('fr-FR')}.`
+                : `Ce test utilise 1 crédit. Il vous en reste ${wallet?.credits ?? 0}.`}
+            </p>
+            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+              Une fois commencé, le test ne peut pas être mis en pause : prévoyez {format?.duration_sec ? `${Math.round(format.duration_sec / 60)} minutes` : 'le temps nécessaire'} au calme.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2 mt-3">
+              <button
+                onClick={startTest}
+                disabled={starting}
+                className="flex-1 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {starting ? <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" /> : <Play className="w-4 h-4" />}
+                {unlimited ? 'Commencer le test' : 'Utiliser 1 crédit et commencer'}
+              </button>
+              <button onClick={() => setStep('choose')} className="py-2.5 px-4 rounded-lg text-sm font-medium text-gray-600 hover:bg-white dark:hover:bg-gray-700">
+                Annuler
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Paid test without credit: pay first, then come back to this test */}
+        {step === 'buy' && (
+          <div className="mb-4 p-4 rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800">
+            <p className="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+              <Lock className="w-4 h-4 text-amber-600" /> Ce test est payant
+            </p>
+            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+              Choisissez une formule et réglez-la (Mobile Money ou carte) : vous reviendrez ensuite ici pour commencer le test.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+              {testOffers.map((o: any) => (
+                <Link
+                  key={o.code}
+                  href={`/shop/${o.code}?next=${encodeURIComponent(backHere)}`}
+                  className={`p-3 rounded-lg border bg-white dark:bg-gray-800 hover:shadow-md transition-shadow ${o.is_highlighted || o.code === 'TEST-COMPLET' ? 'border-blue-500' : 'border-gray-200 dark:border-gray-700'}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-gray-900 dark:text-white">{o.name?.fr || o.code}</span>
+                    <span className="text-sm font-bold text-blue-600">{money(o.price, o.currency)}</span>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    {o.kind === 'unlimited_pass' ? `Tests illimités pendant ${o.days} jours` : `${o.credits} test${o.credits > 1 ? 's' : ''} complet${o.credits > 1 ? 's' : ''}`}
+                  </p>
+                </Link>
+              ))}
+              {testOffers.length === 0 && (
+                <Link href="/shop" className="p-3 rounded-lg border border-gray-200 bg-white text-sm font-medium text-blue-600 flex items-center gap-2">
+                  <ShoppingBag className="w-4 h-4" /> Voir les offres
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
+
+        {step === 'choose' && (
+          <button
+            onClick={handleStart}
+            disabled={starting || !selectedFormat}
+            className="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          >
+            {starting ? (
+              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white" />
+            ) : !token ? (
+              <><UserPlus className="w-5 h-5" /> Créer mon compte pour commencer</>
+            ) : isPaid && !hasAccess ? (
+              <><CreditCard className="w-5 h-5" /> Payer et passer ce test</>
+            ) : (
+              <><Play className="w-5 h-5" /> Commencer le test</>
+            )}
+          </button>
+        )}
+        {!token && step === 'choose' && (
+          <p className="mt-3 text-center text-sm text-gray-500">
+            Déjà inscrit ?{' '}
+            <Link href={`/login?redirect=${encodeURIComponent(backHere)}`} className="font-semibold text-blue-600 hover:underline">
+              Se connecter
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   );
