@@ -5,6 +5,8 @@ import localFont from 'next/font/local';
 import { Toaster } from 'react-hot-toast';
 import ThemeProvider from './_components/ThemeProvider';
 import LocaleSync from './_components/LocaleSync';
+import JsonLd from './_components/JsonLd';
+import { SITE_URL, SITE_NAME, DEFAULT_DESCRIPTION, DEFAULT_IMAGE, organizationLd } from '@/lib/seo';
 import './globals.css';
 
 // Self-hosted (Noto Sans Arabic, arabic subset, variable 400–700): next/font/google
@@ -17,17 +19,49 @@ const notoSansArabic = localFont({
 });
 
 export const metadata: Metadata = {
-  title: 'Topnet Solutions Academy | Plateforme de Formation en Ligne',
-  description: 'Plateforme de formation en ligne de Topnet Solutions. Développez vos compétences avec nos formations professionnelles certifiantes.',
-  keywords: ['Topnet Solutions', 'e-learning', 'formation', 'certification', 'academy', 'Cameroun'],
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'Topnet Solutions Academy : formations informatiques en ligne certifiantes',
+    // Each page sets its own title; the brand is appended
+    template: '%s | Topnet Solutions Academy',
+  },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    'formation en ligne', 'formation informatique', 'cours en ligne', 'e-learning Cameroun', 'formation certifiante',
+    'bureautique', 'Excel', 'cybersécurité', 'réseaux', 'cloud', 'développement web', 'data', 'intelligence artificielle',
+    'certification informatique', 'test de niveau informatique', 'Douala', 'Yaoundé', 'Afrique', 'Topnet Solutions',
+  ],
   authors: [{ name: 'Topnet Solutions', url: 'https://topnet-solutions.com' }],
+  creator: 'Topnet Solutions',
+  publisher: 'Topnet Solutions',
+  category: 'education',
   openGraph: {
-    title: 'Topnet Solutions Academy',
-    description: 'Plateforme de formation en ligne de Topnet Solutions. Formations professionnelles certifiantes.',
-    url: 'https://learning.topnet-solutions.com',
-    siteName: 'Topnet Solutions Academy',
-    locale: 'fr',
+    title: 'Topnet Solutions Academy : formations informatiques en ligne certifiantes',
+    description: DEFAULT_DESCRIPTION,
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    locale: 'fr_FR',
     type: 'website',
+    images: [{ url: DEFAULT_IMAGE, alt: SITE_NAME }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Topnet Solutions Academy',
+    description: DEFAULT_DESCRIPTION,
+    images: [DEFAULT_IMAGE],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
+  },
+  // Search Console / Bing Webmaster ownership, set on the server when the accounts exist
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION
+      ? { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION }
+      : undefined,
   },
 };
 
@@ -43,6 +77,26 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="Topnet Academy" />
+        {/* The organisation and the site, with its search box (sitelinks search box) */}
+        <JsonLd
+          data={[
+            organizationLd,
+            {
+              '@type': 'WebSite',
+              '@id': `${SITE_URL}/#website`,
+              url: SITE_URL,
+              name: SITE_NAME,
+              description: DEFAULT_DESCRIPTION,
+              inLanguage: 'fr',
+              publisher: { '@id': `${SITE_URL}/#organization` },
+              potentialAction: {
+                '@type': 'SearchAction',
+                target: { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/search?q={search_term_string}` },
+                'query-input': 'required name=search_term_string',
+              },
+            },
+          ]}
+        />
       </head>
       <body className={`font-sans antialiased ${notoSansArabic.variable}`}>
         <NextIntlClientProvider messages={messages}>

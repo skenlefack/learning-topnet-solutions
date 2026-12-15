@@ -23,6 +23,7 @@ import Link from 'next/link';
 import { useAuthStore } from '@/lib/store';
 import { publicApi, categoryApi } from '@/lib/api';
 import { formatPrice } from '@/lib/cart';
+import { useLandingData } from './LandingData';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DATA
@@ -321,9 +322,10 @@ function HeroSlider({ onLogin, onSignup }: { onLogin: () => void; onSignup: () =
               transition={{ duration: 0.5, delay: 0.2 }}
               className="max-w-3xl"
             >
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight mb-4">
+              {/* The page's main heading (one H1 per page) */}
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight mb-4">
                 {SLIDES[current].title}
-              </h2>
+              </h1>
               <p className="text-lg text-white/70 mb-8 max-w-2xl leading-relaxed">
                 {SLIDES[current].subtitle}
               </p>
@@ -704,15 +706,17 @@ function CategoryCard({
 function CategoriesSection() {
   const t_sections = useTranslations('sections');
   const language = useAuthStore((s) => s.language);
-  const [categories, setCategories] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initial = useLandingData().categories;
+  const [categories, setCategories] = useState<any[]>(initial ?? []);
+  const [loading, setLoading] = useState(!initial);
 
   useEffect(() => {
+    if (initial) return; // already read on the server
     categoryApi.list()
       .then((res: any) => setCategories(res.data || []))
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, []);
+  }, [initial]);
 
   // Most popular category first — it becomes the featured tile
   const sorted = [...categories].sort((a, b) => (b.course_count || 0) - (a.course_count || 0));
@@ -1037,18 +1041,29 @@ function CoursesSection({ onSignup }: { onLogin: () => void; onSignup: () => voi
   const t_sections = useTranslations('sections');
   const t_levels = useTranslations('levels');
   const language = useAuthStore((s) => s.language);
+  const initial = useLandingData();
   const [level, setLevel] = useState<string>('all');
-  const [courses, setCourses] = useState<any[]>([]);
-  const [categories, setCategories] = useState<Record<string, any>>({});
-  const [loading, setLoading] = useState(true);
+  const [courses, setCourses] = useState<any[]>(initial.courses ?? []);
+  const [categories, setCategories] = useState<Record<string, any>>(
+    Object.fromEntries((initial.categories ?? []).map((c: any) => [c.id, c])),
+  );
+  const [loading, setLoading] = useState(!initial.courses);
+  // The first list (all levels, French) comes from the server
+  const serverList = useRef(!!initial.courses);
 
   useEffect(() => {
+    if (initial.categories) return;
     categoryApi.list()
       .then((res: any) => setCategories(Object.fromEntries((res.data || []).map((c: any) => [c.id, c]))))
       .catch(() => {});
-  }, []);
+  }, [initial.categories]);
 
   useEffect(() => {
+    if (serverList.current && level === 'all' && language === 'fr') {
+      serverList.current = false;
+      return;
+    }
+    serverList.current = false;
     let cancelled = false;
     setLoading(true);
     publicApi.courses({ limit: 6, lang: language, ...(level !== 'all' && { level }) })
@@ -1352,14 +1367,16 @@ function PathCard({ path, index, lang, onSignup }: { path: any; index: number; l
 function PathsSection({ onSignup }: { onSignup: () => void }) {
   const t_sections = useTranslations('sections');
   const language = useAuthStore((s) => s.language);
-  const [paths, setPaths] = useState<any[]>([]);
+  const initial = useLandingData().paths;
+  const [paths, setPaths] = useState<any[]>(initial ?? []);
 
   useEffect(() => {
+    if (initial) return; // already read on the server
     fetch('/api/courses/paths/public')
       .then(r => r.json())
       .then(res => setPaths(res.data || []))
       .catch(() => {});
-  }, []);
+  }, [initial]);
 
   if (paths.length === 0) return null;
 
@@ -1597,18 +1614,17 @@ function Footer() {
   const t_footer = useTranslations('footer');
   const router = useRouter();
   const { language, setLanguage } = useAuthStore();
-  const [categories, setCategories] = useState<any[]>([]);
+  const initial = useLandingData().categories;
+  const topFive = (list: any[]) => [...list].sort((a, b) => (b.course_count || 0) - (a.course_count || 0)).slice(0, 5);
+  const [categories, setCategories] = useState<any[]>(initial ? topFive(initial) : []);
   const [certNumber, setCertNumber] = useState('');
 
   useEffect(() => {
+    if (initial) return; // already read on the server
     categoryApi.list()
-      .then((res: any) => setCategories(
-        [...(res.data || [])]
-          .sort((a, b) => (b.course_count || 0) - (a.course_count || 0))
-          .slice(0, 5),
-      ))
+      .then((res: any) => setCategories(topFive(res.data || [])))
       .catch(() => {});
-  }, []);
+  }, [initial]);
 
   const verify = (e: React.FormEvent) => {
     e.preventDefault();

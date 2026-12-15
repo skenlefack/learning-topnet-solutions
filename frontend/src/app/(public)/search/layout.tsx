@@ -1,6 +1,13 @@
-'use client';
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import SiteHeader from '@/app/_components/SiteHeader';
+
+// Server layout: its metadata (the header is a client component rendered inside)
+export const metadata: Metadata = {
+  title: 'Rechercher une formation',
+  description: 'Trouvez la formation en ligne qu’il vous faut parmi tous nos cours et parcours certifiants, avec l’aide de notre assistant d’orientation.',
+  alternates: { canonical: '/search' },
+};
 
 export default function SearchLayout({ children }: { children: React.ReactNode }) {
   return (

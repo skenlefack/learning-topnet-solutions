@@ -169,4 +169,27 @@ describe('Edge Middleware', () => {
       expect(NextResponse.next).toHaveBeenCalled();
     });
   });
+
+  // =========================================================================
+  // SEO: crawler files and renamed category addresses
+  // =========================================================================
+
+  describe('SEO', () => {
+    it('should serve the sitemap without auth', () => {
+      middleware(createRequest('/sitemap.xml'));
+      expect(NextResponse.next).toHaveBeenCalled();
+      expect(NextResponse.redirect).not.toHaveBeenCalled();
+    });
+
+    it('should redirect an old category address permanently to the new one', () => {
+      const res: any = middleware(createRequest('/category/apiculture'));
+      expect(NextResponse.redirect).toHaveBeenCalledWith(expect.anything(), 301);
+      expect(res.url).toBe('https://learning.topnet-solutions.com/category/cloud-devops');
+    });
+
+    it('should leave a current category address alone', () => {
+      middleware(createRequest('/category/cloud-devops'));
+      expect(NextResponse.redirect).not.toHaveBeenCalled();
+    });
+  });
 });
