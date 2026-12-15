@@ -3,11 +3,15 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { skillsApi } from '@/lib/api';
-import { Monitor, Shield, Cloud, Code, Database, Network, Award, Briefcase, ShoppingBag } from 'lucide-react';
+import {
+  Monitor, Shield, Cloud, Code, Database, Network, Award, Briefcase, ShoppingBag,
+  FileText, Wrench, Server, Smartphone, HardDrive, Sparkles, Cpu, Megaphone, Palette,
+} from 'lucide-react';
 
 const trackIcons: Record<string, any> = {
-  SUPPORT: Monitor, SECU: Shield, CLOUD: Cloud, DEV: Code,
-  DATA: Database, NET: Network, PM: Briefcase,
+  SUPPORT: Monitor, BUREAU: FileText, MAINT: Wrench, NET: Network, SYSADMIN: Server,
+  SECU: Shield, CLOUD: Cloud, DEV: Code, MOBILE: Smartphone, DB: HardDrive,
+  DATA: Database, IAGEN: Sparkles, IOT: Cpu, PM: Briefcase, DIGITAL: Megaphone, DESIGN: Palette,
 };
 
 export default function SkillsCatalogPage() {
@@ -24,6 +28,21 @@ export default function SkillsCatalogPage() {
 
   const skillTracks = tracks.filter(t => t.kind === 'track');
   const certTracks = tracks.filter(t => t.kind === 'cert');
+  // Certifications grouped under the job track that prepares for them, in the job tracks' order
+  const certGroups = [
+    ...skillTracks.map((job) => ({
+      key: job.code,
+      title: job.short_name?.fr || job.name?.fr || job.code,
+      Icon: trackIcons[job.code] || Award,
+      items: certTracks.filter((c) => c.metadata?.relatedTrack === job.code),
+    })),
+    {
+      key: 'OTHER',
+      title: 'Autres certifications',
+      Icon: Award,
+      items: certTracks.filter((c) => !skillTracks.some((job) => job.code === c.metadata?.relatedTrack)),
+    },
+  ].filter((g) => g.items.length > 0);
 
   if (loading) {
     return (
@@ -109,8 +128,13 @@ export default function SkillsCatalogPage() {
         <Award className="w-5 h-5 text-yellow-500" />
         Examens blancs de certification ({certTracks.length})
       </h2>
+      {certGroups.map((group) => (
+      <div key={group.key} className="mb-8">
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-3 flex items-center gap-2">
+        <group.Icon className="w-4 h-4 text-blue-600" /> {group.title}
+      </h3>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {certTracks.map((track) => {
+        {group.items.map((track) => {
           const domainCount = Object.keys(track.domains || {}).length;
           return (
             <div
@@ -142,6 +166,8 @@ export default function SkillsCatalogPage() {
           );
         })}
       </div>
+      </div>
+      ))}
 
       {tracks.length === 0 && (
         <div className="text-center py-16 text-gray-500">

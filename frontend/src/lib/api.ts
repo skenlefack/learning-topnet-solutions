@@ -90,6 +90,54 @@ export const pathExamApi = {
 };
 
 // === Skills API (standalone IT skill tests) ===
+export type AdvisorCourseStatus = 'priority' | 'reinforce' | 'mastered' | 'foundation' | 'capstone' | 'certprep' | 'next';
+
+export interface AdvisorPlanCourse {
+  id: string;
+  slug: string;
+  title: Record<string, string>;
+  level: string;
+  estimatedHours: number | null;
+  isPaid: boolean;
+  price: number | null;
+  currency: string;
+  thumbnailUrl: string | null;
+  status: AdvisorCourseStatus;
+  domains: string[];
+  owned: boolean;
+  score: number | null;
+}
+
+export interface AdvisorOfferChoice {
+  code: string;
+  name: Record<string, string>;
+  tagline: Record<string, string>;
+  price: number;
+  currency: string;
+  courseCount: number;
+  unitTotal: number;
+  savings: number;
+  coversPriority: number;
+  includesCapstone: boolean;
+  isHighlighted: boolean;
+}
+
+/** Training plan built from a test result (GET /skills/result/:id/advice) */
+export interface SkillAdvice {
+  track: { code: string; kind: 'track' | 'cert'; name: Record<string, string>; shortName: Record<string, string> };
+  firstName: string | null;
+  score: { pct: number; level: string; readiness: number | null; readinessLevel: string | null };
+  profile: 'beginner' | 'intermediate' | 'advanced';
+  domains: Array<{ code: string; label: string; pct: number; status: 'strong' | 'average' | 'weak'; courses: string[] }>;
+  courses: AdvisorPlanCourse[];
+  path: { slug: string; title: Record<string, string>; estimatedHours: number | null } | null;
+  offers: { complete: AdvisorOfferChoice | null; targeted: AdvisorOfferChoice | null; all: AdvisorOfferChoice[] };
+  targetedCourseIds: string[];
+  targetedUnit: { courseIds: string[]; total: number; currency: string; hours: number } | null;
+  freeCourse: AdvisorPlanCourse | null;
+  hours: { complete: number; targeted: number };
+}
+
 export const skillsApi = {
   tracks: (params?: { tenantId?: string }) =>
     apiFetch<{ success: boolean; data: any[] }>('/api/assessment/skills/tracks', { params }),
@@ -107,6 +155,8 @@ export const skillsApi = {
     apiFetch<{ success: boolean; data: any[] }>('/api/assessment/skills/history', { token }),
   recommendations: (token: string, attemptId: string) =>
     apiFetch<{ success: boolean; data: { weakDomains: any[]; courses: any[]; trackCode: string } }>(`/api/assessment/skills/result/${attemptId}/recommendations`, { token }),
+  advice: (token: string, attemptId: string) =>
+    apiFetch<{ success: boolean; data: SkillAdvice }>(`/api/assessment/skills/result/${attemptId}/advice`, { token }),
   verify: (certCode: string) =>
     apiFetch<{ success: boolean; data: any }>(`/api/assessment/skills/verify/${certCode}`),
 };

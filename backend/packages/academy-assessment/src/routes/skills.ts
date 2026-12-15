@@ -19,7 +19,26 @@ import {
   selectSkillQuestions,
   scoreSkillAttempt,
   getAnswerKey,
+  readinessFor,
 } from '../services/scoring-engine';
+import { buildAdvice, type AdvisorCourse, type TrackMeta } from '../services/advisor';
+
+const COURSE_COLUMNS = `id, slug, title, level, estimated_hours, is_paid, price, currency, thumbnail_url, sort_order`;
+
+function toAdvisorCourse(r: any): AdvisorCourse {
+  return {
+    id: r.id,
+    slug: r.slug,
+    title: r.title,
+    level: r.level,
+    estimatedHours: r.estimated_hours == null ? null : Number(r.estimated_hours),
+    isPaid: Boolean(r.is_paid),
+    price: r.price == null ? null : Number(r.price),
+    currency: r.currency || 'XAF',
+    thumbnailUrl: r.thumbnail_url ?? null,
+    sortOrder: r.sort_order ?? 0,
+  };
+}
 
 const startTestSchema = z.object({
   trackCode: z.string().min(1).max(30),
@@ -425,6 +444,128 @@ export async function skillRoutes(app: FastifyInstance) {
       [req.user.sub],
     );
     return reply.send({ success: true, data: rows });
+  });
+
+  // GET /skills/result/:attemptId/advice — training plan for the orientation advisor
+  app.get('/result/:attemptId/advice', {
+    schema: {
+      summary: 'Training plan built from a test result',
+      description: 'Courses of the path qualified by the domain scores, best offers and the free course to start with',
+      tags: ['Skills'],
+      security: BearerSecurity,
+      params: { type: 'object', properties: { attemptId: { type: 'string', format: 'uuid' } }, required: ['attemptId'] },
+    },
+    preHandler: [app.authenticate],
+  }, async (req: any, reply) => {
+    const attempt = await queryOne<any>(
+      `SELECT a.user_id, a.score, a.skill_level, a.readiness, a.domain_scores,
+              st.code, st.kind, st.name, st.short_name, st.domains, st.metadata
+       FROM academy_core.assessment_attempts a
+       JOIN academy_core.skill_tracks st ON st.id = a.skill_track_id
+       WHERE a.id = $1 AND (a.user_id = $2 OR $3 = true) AND a.submitted_at IS NOT NULL`,
+      [req.params.attemptId, req.user.sub, req.user.role?.includes('admin')],
+    );
+    if (!attempt) return reply.code(404).send({ success: false, error: 'Result not found' });
+
+    const meta: TrackMeta = attempt.metadata || {};
+    const base = attempt.kind === 'cert'
+      ? (meta.relatedTrack
+        ? await queryOne<any>(`SELECT code, name, metadata FROM academy_core.skill_tracks WHERE code = $1`, [meta.relatedTrack])
+        : null)
+      : { code: attempt.code, name: attempt.name, metadata: meta };
+    const baseMeta: TrackMeta = base?.metadata || {};
+
+    // The path: published courses of the category, in their path order
+    const pathRows = baseMeta.category
+      ? await query<any>(
+        `SELECT ${COURSE_COLUMNS.split(', ').map((c) => 'c.' + c).join(', ')}
+         FROM academy_core.courses c
+         JOIN academy_core.course_categories k ON k.id = c.category_id
+         WHERE k.name->>'fr' = $1 AND c.status = 'published'
+         ORDER BY c.sort_order, c.created_at`,
+        [baseMeta.category],
+      )
+      : [];
+    const pathSlugs = new Set(pathRows.map((r) => r.slug));
+    const named = [
+      ...Object.values(meta.domainCourses ?? {}).flat(),
+      ...(meta.prepCourse ? [meta.prepCourse] : []),
+      ...(meta.relatedCourses ?? []),
+    ].filter((s) => !pathSlugs.has(s));
+    const extraRows = named.length
+      ? await query<any>(
+        `SELECT ${COURSE_COLUMNS} FROM academy_core.courses WHERE slug = ANY($1) AND status = 'published'`,
+        [named],
+      )
+      : [];
+    const pathCourses = pathRows.map(toAdvisorCourse);
+    const extraCourses = extraRows.map(toAdvisorCourse);
+    const allIds = [...pathCourses, ...extraCourses].map((c) => c.id);
+
+    const [path, owned, offers, user] = await Promise.all([
+      allIds.length
+        ? queryOne<any>(
+          `SELECT p.slug, p.title, p.estimated_hours
+           FROM academy_core.learning_paths p
+           JOIN academy_core.learning_path_courses pc ON pc.path_id = p.id
+           WHERE p.is_published AND pc.course_id = ANY($1)
+           GROUP BY p.id ORDER BY count(*) DESC LIMIT 1`,
+          [pathCourses.map((c) => c.id)],
+        )
+        : null,
+      allIds.length
+        ? query<{ course_id: string }>(
+          `SELECT course_id FROM academy_core.enrollments
+           WHERE user_id = $1 AND course_id = ANY($2) AND status::text IN ('active', 'paused', 'completed')`,
+          [attempt.user_id, allIds],
+        )
+        : [],
+      allIds.length
+        ? query<any>(
+          `SELECT code, name, tagline, price, currency, course_ids, is_highlighted
+           FROM academy_core.offers
+           WHERE is_active AND kind = 'course_access' AND course_ids && $1::uuid[]
+           ORDER BY sort_order`,
+          [allIds],
+        )
+        : [],
+      queryOne<{ first_name: string | null }>(`SELECT first_name FROM academy_core.users WHERE id = $1`, [attempt.user_id]),
+    ]);
+
+    const advice = buildAdvice({
+      track: {
+        code: attempt.code,
+        kind: attempt.kind,
+        name: attempt.name,
+        shortName: attempt.short_name || attempt.name,
+        domains: attempt.domains || {},
+        meta,
+      },
+      baseTrack: base ? { code: base.code, name: base.name, meta: baseMeta } : null,
+      attempt: {
+        pct: Number(attempt.score) || 0,
+        skillLevel: attempt.skill_level,
+        readiness: attempt.readiness == null ? null : Number(attempt.readiness),
+        readinessLevel: attempt.readiness == null ? null : readinessFor(Number(attempt.readiness)),
+        domainScores: attempt.domain_scores || {},
+      },
+      pathCourses,
+      extraCourses,
+      path: path ? { slug: path.slug, title: path.title, estimatedHours: path.estimated_hours == null ? null : Number(path.estimated_hours) } : null,
+      ownedCourseIds: owned.map((o) => o.course_id),
+      offers: offers.map((o) => ({
+        code: o.code,
+        name: o.name,
+        tagline: o.tagline || {},
+        price: Number(o.price),
+        currency: o.currency,
+        courseIds: o.course_ids || [],
+        isHighlighted: o.is_highlighted,
+      })),
+      firstName: user?.first_name ?? null,
+    });
+
+    return reply.send({ success: true, data: advice });
   });
 
   // GET /skills/result/:attemptId/recommendations — course suggestions for weak domains
