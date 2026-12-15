@@ -233,7 +233,9 @@ export function buildAdvice(input: AdvisorInput): Advice {
   const coveringPacks = choices
     .filter((o) => o !== complete && needed > 0 && o.coversPriority >= needed)
     .sort((a, b) => a.price - b.price);
-  const targetedOffer = coveringPacks.find((o) => o.price < unitTotal) ?? null;
+  // ... and when the complete path costs no more than the gaps alone, it is the better buy
+  const targetedOffer = coveringPacks.find((o) => o.price < unitTotal)
+    ?? (complete && unitTotal > 0 && complete.price <= unitTotal ? complete : null);
 
   const free = plan.find((c) => !c.isPaid && !c.owned) ?? null;
   const currency = plan.find((c) => c.currency)?.currency ?? 'XAF';

@@ -101,6 +101,15 @@ describe('buildAdvice', () => {
     expect(advanced.offers.targeted).toBeNull();
   });
 
+  it('recommends the complete path for the gaps when it costs less than buying them one by one', () => {
+    // Beginner: every course is targeted (25 000 one by one), the complete offer costs 20 000
+    const advice = buildAdvice(input({ WORD: 20, EXCEL: 30, PPT: 40 }, 25, {
+      offers: [{ code: 'FULL', name: { fr: 'Parcours' }, tagline: {}, price: 20000, currency: 'XAF', courseIds: [word.id, excel.id, ppt.id, capstone.id], isHighlighted: true }],
+    }));
+    expect(advice.targetedUnit).toMatchObject({ total: 25000 });
+    expect(advice.offers.targeted?.code).toBe('FULL');
+  });
+
   it('leaves out of the cost the courses the learner already has', () => {
     const advice = buildAdvice(input({ WORD: 40, EXCEL: 50, PPT: 90 }, 55, { ownedCourseIds: [word.id] }));
     expect(advice.courses.find((c) => c.slug === 'word')?.owned).toBe(true);

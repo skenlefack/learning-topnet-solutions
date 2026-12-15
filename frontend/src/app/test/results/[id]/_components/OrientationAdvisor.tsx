@@ -214,6 +214,12 @@ function PlanCard({ advice, mode, perWeek, token }: PlanProps) {
       <div className="px-4 py-4 border-t border-gray-100 dark:border-gray-800 space-y-3">
         {offer && (
           <div className="rounded-xl border-2 border-[#00B341]/40 bg-[#00B341]/5 p-3">
+            {mode === 'targeted' && offer.code === advice.offers.complete?.code && advice.targetedUnit && (
+              <p className="mb-2 text-xs font-semibold text-[#009930]">
+                Bon plan : le parcours complet coûte moins cher que ces cours achetés séparément
+                ({money(advice.targetedUnit.total, advice.targetedUnit.currency)}).
+              </p>
+            )}
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold text-gray-900 dark:text-white">{fr(offer.name)}</p>
