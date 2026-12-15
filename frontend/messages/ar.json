@@ -480,7 +480,16 @@
     "title": "التميز في خدمة تنمية أفريقيا",
     "description": "Topnet Solutions Academy هي المنصة الرسمية للتدريب عبر الإنترنت لشركة Topnet Solutions. مهمتنا: تطوير المهارات المهنية من خلال تدريب معتمد عالي الجودة.",
     "startNow": "ابدأ الآن",
-    "visitWebsite": "زيارة Topnet Solutions"
+    "visitWebsite": "زيارة Topnet Solutions",
+    "badge": "أكاديمية Topnet Solutions",
+    "feature1": "تدريبات معتمدة",
+    "feature1Desc": "دورات ومسارات تُختتم بامتحان نهائي",
+    "feature2": "شهادات قابلة للتحقق",
+    "feature2Desc": "يمكن التحقق من كل شهادة عبر الإنترنت",
+    "feature3": "بالسرعة التي تناسبك",
+    "feature3Desc": "متاح على مدار الساعة على الحاسوب والهاتف",
+    "feature4": "بأربع لغات",
+    "feature4Desc": "الفرنسية والإنجليزية والعربية والبرتغالية"
   },
   "footer": {
     "programs": "البرامج",
@@ -497,7 +506,24 @@
     "brandDescription": "Topnet Solutions — منصة التدريب المعتمد عبر الإنترنت.",
     "copyright": "Topnet Solutions — جميع الحقوق محفوظة",
     "privacyPolicy": "سياسة الخصوصية",
-    "termsOfUse": "شروط الاستخدام"
+    "termsOfUse": "شروط الاستخدام",
+    "brandTagline": "منصة التدريب الإلكتروني المعتمد من Topnet Solutions: دورات ومسارات واختبارات كفاءات.",
+    "training": "التدريب",
+    "catalog": "كتالوج الدورات",
+    "paths": "المسارات المعتمدة",
+    "skillsTests": "اختبارات الكفاءات",
+    "shop": "العروض والأسعار",
+    "categoriesTitle": "الفئات",
+    "myAccount": "حسابي",
+    "dashboard": "لوحة التحكم",
+    "myCertificates": "شهاداتي",
+    "login": "تسجيل الدخول",
+    "signup": "إنشاء حساب",
+    "verifyTitle": "التحقق من شهادة",
+    "verifyHint": "أدخل الرقم المدون على الشهادة للتأكد من صحتها.",
+    "verifyPlaceholder": "رقم الشهادة",
+    "verifyButton": "تحقق",
+    "backToTop": "أعلى الصفحة"
   },
   "landingNav": {
     "home": "الرئيسية",

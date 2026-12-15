@@ -13,6 +13,7 @@ import {
   ChevronLeft, ChevronRight, X, Menu, Play, Users, BookOpen,
   Award, Globe, Heart, ShieldCheck, Microscope, Leaf, Fish,
   TrendingUp, Boxes, Bug, Beef, User, Layers, Target, Sparkles, Clock, GraduationCap, Route, ClipboardCheck, Trophy,
+  BadgeCheck, ExternalLink, ArrowUp,
   icons as lucideIcons, type LucideIcon,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -1462,39 +1463,96 @@ function PathsSection({ onSignup }: { onSignup: () => void }) {
 
 function AboutSection({ onLogin }: { onLogin: () => void }) {
   const t_about = useTranslations('about');
+
+  const features = [
+    { icon: GraduationCap, title: t_about('feature1'), desc: t_about('feature1Desc'), color: '#1B0CB3' },
+    { icon: BadgeCheck, title: t_about('feature2'), desc: t_about('feature2Desc'), color: '#00B341' },
+    { icon: Clock, title: t_about('feature3'), desc: t_about('feature3Desc'), color: '#A09060' },
+    { icon: Globe, title: t_about('feature4'), desc: t_about('feature4Desc'), color: '#0D0670' },
+  ];
+
   return (
-    <section id="about" className="py-16 bg-gradient-to-br from-[#1B0CB3] via-[#0D0670] to-[#1B0CB3] relative overflow-hidden">
-      {/* Decorative */}
+    <section id="about" className="relative py-20 lg:py-28 bg-white overflow-hidden">
+      {/* Background decoration */}
       <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute -right-20 top-10 w-80 h-80 rounded-full bg-[#00B341]/[0.08]" />
-        <div className="absolute -left-10 -bottom-10 w-60 h-60 rounded-full bg-white/[0.03]" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[60rem] h-px bg-gradient-to-r from-transparent via-[#dee2e6] to-transparent" />
+        <div className="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#00B341]/[0.07] blur-3xl" />
+        <div className="absolute -bottom-24 right-0 w-96 h-96 rounded-full bg-[#1B0CB3]/[0.06] blur-3xl" />
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto text-center">
-          <Image src="/logo-topnet.jpg" alt="Topnet Solutions" width={240} height={240} className="w-[240px] h-auto mx-auto mb-6 object-contain rounded-lg" />
-          <h2 className="text-2xl lg:text-3xl font-bold text-white mb-4">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+        {/* Text */}
+        <motion.div
+          initial={{ opacity: 0, x: -30 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+        >
+          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest text-[#1B0CB3] bg-[#1B0CB3]/[0.06] border border-[#1B0CB3]/15 mb-6">
+            <Sparkles className="w-3.5 h-3.5 text-[#00B341]" />
+            {t_about('badge')}
+          </span>
+          <h2 className="text-3xl lg:text-[2.75rem] font-extrabold text-[#212529] tracking-tight leading-tight mb-5">
             {t_about('title')}
           </h2>
-          <p className="text-white/70 leading-relaxed mb-8">
+          <div className="h-1.5 w-24 rounded-full bg-gradient-to-r from-[#1B0CB3] via-[#00B341] to-[#A09060] mb-6" />
+          <p className="text-[#6c757d] text-base lg:text-lg leading-relaxed mb-8 max-w-xl">
             {t_about('description')}
           </p>
-          <div className="flex flex-wrap justify-center gap-4">
+          <div className="flex flex-wrap gap-3">
             <button
               onClick={onLogin}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold bg-[#00B341] text-white hover:bg-[#009930] transition-colors"
+              className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-xl text-sm font-semibold text-white bg-[#00B341] hover:bg-[#009930] shadow-[0_10px_30px_-10px_rgba(0,179,65,0.7)] hover:-translate-y-0.5 transition-all"
             >
               {t_about('startNow')}
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1 rtl:rotate-180" />
             </button>
             <a
               href="https://topnet-solutions.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-sm font-semibold border border-white/30 text-white hover:bg-white/10 transition-colors"
+              className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-xl text-sm font-semibold text-[#1B0CB3] border border-[#1B0CB3]/20 hover:bg-[#1B0CB3]/5 transition-colors"
             >
               {t_about('visitWebsite')}
+              <ExternalLink className="w-4 h-4 opacity-60 group-hover:opacity-100 transition-opacity" />
             </a>
+          </div>
+        </motion.div>
+
+        {/* Logo + features */}
+        <div className="relative">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="relative mb-4 rounded-3xl bg-white border border-[#dee2e6]/70 shadow-[0_20px_50px_-20px_rgba(13,6,112,0.25)] p-6 flex items-center justify-center"
+          >
+            <div className="absolute inset-x-6 top-0 h-1 rounded-b-full bg-gradient-to-r from-[#1B0CB3] via-[#00B341] to-[#A09060]" />
+            <Image src="/logo-topnet.jpg" alt="Topnet Solutions" width={240} height={240} className="w-[200px] h-auto object-contain" />
+          </motion.div>
+
+          <div className="grid grid-cols-2 gap-4">
+            {features.map((f, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: 0.15 + i * 0.1 }}
+                whileHover={{ y: -4 }}
+                className="group rounded-2xl bg-[#f8f9fa] hover:bg-white border border-transparent hover:border-[#dee2e6] p-5 hover:shadow-[0_16px_40px_-16px_rgba(13,6,112,0.25)] transition-all duration-300"
+              >
+                <div
+                  className="w-11 h-11 rounded-xl flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6"
+                  style={{ backgroundColor: `${f.color}14` }}
+                >
+                  <f.icon className="w-5 h-5" style={{ color: f.color }} />
+                </div>
+                <div className="text-sm font-bold text-[#212529] mb-1">{f.title}</div>
+                <div className="text-xs text-[#6c757d] leading-relaxed">{f.desc}</div>
+              </motion.div>
+            ))}
           </div>
         </div>
       </div>
@@ -1506,68 +1564,171 @@ function AboutSection({ onLogin }: { onLogin: () => void }) {
 // FOOTER
 // ═══════════════════════════════════════════════════════════════════════════
 
+function FooterColumn({ title, links }: { title: string; links: { label: string; href: string }[] }) {
+  return (
+    <div>
+      <h4 className="text-xs font-bold uppercase tracking-widest text-[#212529] mb-5">{title}</h4>
+      <ul className="space-y-3">
+        {links.map((link) => (
+          <li key={link.href + link.label}>
+            <Link
+              href={link.href}
+              className="group inline-flex items-center gap-2 text-sm text-[#6c757d] hover:text-[#1B0CB3] transition-colors"
+            >
+              <span className="h-px w-0 bg-[#00B341] transition-all duration-300 group-hover:w-3" />
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Footer() {
   const t_footer = useTranslations('footer');
-  const t_cat = useTranslations('categories');
+  const router = useRouter();
+  const { language, setLanguage } = useAuthStore();
+  const [categories, setCategories] = useState<any[]>([]);
+  const [certNumber, setCertNumber] = useState('');
+
+  useEffect(() => {
+    categoryApi.list()
+      .then((res: any) => setCategories(
+        [...(res.data || [])]
+          .sort((a, b) => (b.course_count || 0) - (a.course_count || 0))
+          .slice(0, 5),
+      ))
+      .catch(() => {});
+  }, []);
+
+  const verify = (e: React.FormEvent) => {
+    e.preventDefault();
+    const value = certNumber.trim();
+    if (value) router.push(`/verify/${encodeURIComponent(value)}`);
+  };
+
+  const columns = [
+    {
+      title: t_footer('training'),
+      links: [
+        { label: t_footer('catalog'), href: '/catalog' },
+        { label: t_footer('paths'), href: '/#paths' },
+        { label: t_footer('skillsTests'), href: '/skills' },
+        { label: t_footer('shop'), href: '/shop' },
+      ],
+    },
+    {
+      title: t_footer('categoriesTitle'),
+      links: categories.map((c) => ({ label: getLocalText(c.name, language), href: `/category/${c.slug || c.id}` })),
+    },
+    {
+      title: t_footer('myAccount'),
+      links: [
+        { label: t_footer('dashboard'), href: '/dashboard' },
+        { label: t_footer('myCertificates'), href: '/certificates' },
+        { label: t_footer('login'), href: '/login' },
+        { label: t_footer('signup'), href: '/register' },
+      ],
+    },
+  ].filter((col) => col.links.length > 0);
+
   return (
-    <footer>
-      {/* ── Upper zone: links ── */}
-      <div className="relative bg-[#f0f0f5] overflow-hidden">
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            {/* Brand */}
-            <div className="md:col-span-1">
-              <div className="flex items-center gap-3 mb-4">
-                <Image src="/logo-topnet.jpg" alt="Topnet Solutions" width={130} height={130} className="w-[130px] h-auto object-contain" />
-                <div>
-                  <span className="text-sm font-bold text-[#1B0CB3]">Topnet Solutions</span>
-                  <span className="text-sm font-bold text-[#00B341] ml-1">Academy</span>
-                </div>
+    <footer className="relative bg-[#f8f9fa] overflow-hidden">
+      <div className="h-1 bg-gradient-to-r from-[#1B0CB3] via-[#00B341] to-[#A09060]" />
+      <div className="absolute -bottom-40 -right-40 w-[30rem] h-[30rem] rounded-full bg-[#1B0CB3]/[0.04] blur-3xl pointer-events-none" />
+
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-12 gap-10">
+          {/* Brand + certificate check */}
+          <div className="col-span-2 md:col-span-3 lg:col-span-4">
+            <div className="flex items-center gap-3 mb-4">
+              <Image src="/logo-topnet.jpg" alt="Topnet Solutions" width={140} height={140} className="w-[140px] h-auto object-contain" />
+              <span className="text-base font-bold text-[#00B341]">Academy</span>
+            </div>
+            <p className="text-sm leading-relaxed text-[#6c757d] mb-6 max-w-sm">
+              {t_footer('brandTagline')}
+            </p>
+
+            <form onSubmit={verify} className="rounded-2xl bg-white border border-[#dee2e6]/70 p-4 shadow-sm max-w-sm">
+              <div className="flex items-center gap-2 mb-1">
+                <ShieldCheck className="w-4 h-4 text-[#00B341]" />
+                <span className="text-sm font-bold text-[#212529]">{t_footer('verifyTitle')}</span>
               </div>
-              <p className="text-xs leading-relaxed text-[#6c757d]">
-                {t_footer('brandDescription')}
-              </p>
-            </div>
+              <p className="text-xs text-[#6c757d] mb-3">{t_footer('verifyHint')}</p>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={certNumber}
+                  onChange={(e) => setCertNumber(e.target.value)}
+                  placeholder={t_footer('verifyPlaceholder')}
+                  aria-label={t_footer('verifyPlaceholder')}
+                  className="flex-1 min-w-0 px-3 py-2.5 rounded-xl text-sm bg-[#f8f9fa] border border-[#dee2e6] text-[#212529] placeholder:text-[#adb5bd] focus:outline-none focus:ring-2 focus:ring-[#1B0CB3]/20 focus:border-[#1B0CB3] transition-all"
+                />
+                <button
+                  type="submit"
+                  disabled={!certNumber.trim()}
+                  className="shrink-0 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#1B0CB3] hover:bg-[#0D0670] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  {t_footer('verifyButton')}
+                </button>
+              </div>
+            </form>
+          </div>
 
-            {/* Links */}
-            <div>
-              <h4 className="text-sm font-semibold text-[#212529] mb-4">{t_footer('programs')}</h4>
-              <ul className="space-y-2 text-xs text-[#6c757d]">
-                <li><a href="#" className="hover:text-[#1B0CB3] transition-colors">{t_cat('animalHealth')}</a></li>
-                <li><a href="#" className="hover:text-[#1B0CB3] transition-colors">{t_cat('animalProduction')}</a></li>
-                <li><a href="#" className="hover:text-[#1B0CB3] transition-colors">{t_cat('tradeMarketing')}</a></li>
-                <li><a href="#" className="hover:text-[#1B0CB3] transition-colors">{t_cat('fisheries')}</a></li>
-              </ul>
+          {/* Link columns */}
+          {columns.map((col) => (
+            <div key={col.title} className="lg:col-span-2 lg:col-start-auto">
+              <FooterColumn title={col.title} links={col.links} />
             </div>
+          ))}
 
-            <div>
-              <h4 className="text-sm font-semibold text-[#212529] mb-4">{t_footer('resources')}</h4>
-              <ul className="space-y-2 text-xs text-[#6c757d]">
-                <li><a href="#" className="hover:text-[#1B0CB3] transition-colors">{t_footer('helpCenter')}</a></li>
-                <li><a href="#" className="hover:text-[#1B0CB3] transition-colors">{t_footer('privacyPolicy')}</a></li>
-                <li><a href="#" className="hover:text-[#1B0CB3] transition-colors">{t_footer('termsOfUse')}</a></li>
-                <li><a href="#" className="hover:text-[#1B0CB3] transition-colors">{t_footer('accessibility')}</a></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-semibold text-[#212529] mb-4">{t_footer('usefulLinks')}</h4>
-              <ul className="space-y-2 text-xs text-[#6c757d]">
-                <li><a href="https://topnet-solutions.com" target="_blank" rel="noopener noreferrer" className="hover:text-[#1B0CB3] transition-colors">Topnet Solutions</a></li>
-                <li><a href="https://learning.topnet-solutions.com" className="hover:text-[#1B0CB3] transition-colors">Academy</a></li>
-                <li><a href="#" className="hover:text-[#1B0CB3] transition-colors">Blog</a></li>
-                <li><a href="#" className="hover:text-[#1B0CB3] transition-colors">Contact</a></li>
-              </ul>
+          {/* Topnet Solutions */}
+          <div className="lg:col-span-2">
+            <h4 className="text-xs font-bold uppercase tracking-widest text-[#212529] mb-5">Topnet Solutions</h4>
+            <a
+              href="https://topnet-solutions.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-2 text-sm text-[#6c757d] hover:text-[#1B0CB3] transition-colors"
+            >
+              topnet-solutions.com
+              <ExternalLink className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />
+            </a>
+            <div className="mt-6 flex flex-wrap gap-1.5">
+              {LANGUAGES.map((lang) => (
+                <button
+                  key={lang.code}
+                  onClick={() => setLanguage(lang.code)}
+                  title={lang.label}
+                  className={clsx(
+                    'px-2.5 py-1 rounded-lg text-xs font-bold transition-colors',
+                    language === lang.code
+                      ? 'bg-[#1B0CB3] text-white'
+                      : 'bg-white border border-[#dee2e6] text-[#6c757d] hover:border-[#1B0CB3]/40 hover:text-[#1B0CB3]',
+                  )}
+                >
+                  {lang.short}
+                </button>
+              ))}
             </div>
           </div>
         </div>
       </div>
 
-      {/* ── Lower zone: copyright ── */}
-      <div className="bg-[#1B0CB3]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/90">
-          <p>&copy; {new Date().getFullYear()} Topnet Solutions &mdash; {t_footer('copyright')}</p>
-          <div className="h-1 w-24 rounded bg-gradient-to-r from-[#1B0CB3] via-[#00B341] to-[#A09060]" />
+      {/* Bottom bar */}
+      <div className="relative border-t border-[#dee2e6]/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6c757d]">
+          <p>&copy; {new Date().getFullYear()} {t_footer('copyright')}</p>
+          <button
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="group inline-flex items-center gap-2 font-semibold text-[#495057] hover:text-[#1B0CB3] transition-colors"
+          >
+            {t_footer('backToTop')}
+            <span className="w-8 h-8 rounded-full bg-white border border-[#dee2e6] flex items-center justify-center group-hover:bg-[#1B0CB3] group-hover:border-[#1B0CB3] transition-colors">
+              <ArrowUp className="w-4 h-4 group-hover:text-white transition-transform group-hover:-translate-y-0.5" />
+            </span>
+          </button>
         </div>
       </div>
     </footer>

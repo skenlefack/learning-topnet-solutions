@@ -480,7 +480,16 @@
     "title": "L'excellence au service du développement de l'Afrique",
     "description": "Topnet Solutions Academy est la plateforme officielle de formation en ligne de Topnet Solutions. Notre mission : développer les compétences professionnelles grâce à des formations certifiantes de qualité.",
     "startNow": "Commencer maintenant",
-    "visitWebsite": "Visiter Topnet Solutions"
+    "visitWebsite": "Visiter Topnet Solutions",
+    "badge": "Topnet Solutions Academy",
+    "feature1": "Formations certifiantes",
+    "feature1Desc": "Cours et parcours validés par un examen final",
+    "feature2": "Certificats vérifiables",
+    "feature2Desc": "Chaque certificat se vérifie en ligne",
+    "feature3": "À votre rythme",
+    "feature3Desc": "Accès 24 h/24, sur ordinateur et mobile",
+    "feature4": "En 4 langues",
+    "feature4Desc": "Français, anglais, arabe et portugais"
   },
   "footer": {
     "programs": "Programmes",
@@ -497,7 +506,24 @@
     "brandDescription": "Topnet Solutions — Plateforme de formation en ligne certifiante.",
     "copyright": "Topnet Solutions — Tous droits réservés",
     "privacyPolicy": "Politique de confidentialité",
-    "termsOfUse": "Conditions d'utilisation"
+    "termsOfUse": "Conditions d'utilisation",
+    "brandTagline": "La plateforme de formation en ligne certifiante de Topnet Solutions : cours, parcours et tests de compétences.",
+    "training": "Formation",
+    "catalog": "Catalogue des cours",
+    "paths": "Parcours certifiants",
+    "skillsTests": "Tests de compétences",
+    "shop": "Offres et tarifs",
+    "categoriesTitle": "Catégories",
+    "myAccount": "Mon espace",
+    "dashboard": "Tableau de bord",
+    "myCertificates": "Mes certificats",
+    "login": "Se connecter",
+    "signup": "Créer un compte",
+    "verifyTitle": "Vérifier un certificat",
+    "verifyHint": "Saisissez le numéro inscrit sur le certificat pour confirmer son authenticité.",
+    "verifyPlaceholder": "N° de certificat",
+    "verifyButton": "Vérifier",
+    "backToTop": "Haut de page"
   },
   "landingNav": {
     "home": "Accueil",

@@ -480,7 +480,16 @@
     "title": "Excelência ao serviço do desenvolvimento de África",
     "description": "Topnet Solutions Academy é a plataforma oficial de formação online da Topnet Solutions. A nossa missão: desenvolver competências profissionais através de formações certificadas de qualidade.",
     "startNow": "Começar agora",
-    "visitWebsite": "Visitar Topnet Solutions"
+    "visitWebsite": "Visitar Topnet Solutions",
+    "badge": "Topnet Solutions Academy",
+    "feature1": "Formações certificadas",
+    "feature1Desc": "Cursos e percursos validados por um exame final",
+    "feature2": "Certificados verificáveis",
+    "feature2Desc": "Cada certificado pode ser verificado online",
+    "feature3": "No seu ritmo",
+    "feature3Desc": "Acesso 24 h por dia, no computador e no telemóvel",
+    "feature4": "Em 4 línguas",
+    "feature4Desc": "Francês, inglês, árabe e português"
   },
   "footer": {
     "programs": "Programas",
@@ -497,7 +506,24 @@
     "brandDescription": "Topnet Solutions — Plataforma oficial de formação online certificada.",
     "copyright": "Topnet Solutions — Todos os direitos reservados",
     "privacyPolicy": "Política de privacidade",
-    "termsOfUse": "Termos de utilização"
+    "termsOfUse": "Termos de utilização",
+    "brandTagline": "A plataforma de formação online certificada da Topnet Solutions: cursos, percursos e testes de competências.",
+    "training": "Formação",
+    "catalog": "Catálogo de cursos",
+    "paths": "Percursos certificados",
+    "skillsTests": "Testes de competências",
+    "shop": "Ofertas e preços",
+    "categoriesTitle": "Categorias",
+    "myAccount": "A minha conta",
+    "dashboard": "Painel",
+    "myCertificates": "Os meus certificados",
+    "login": "Entrar",
+    "signup": "Criar conta",
+    "verifyTitle": "Verificar um certificado",
+    "verifyHint": "Introduza o número impresso no certificado para confirmar a sua autenticidade.",
+    "verifyPlaceholder": "N.º do certificado",
+    "verifyButton": "Verificar",
+    "backToTop": "Voltar ao topo"
   },
   "landingNav": {
     "home": "Início",

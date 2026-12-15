@@ -480,7 +480,16 @@
     "title": "Excellence in service of Africa's development",
     "description": "Topnet Solutions Academy is the official online training platform of Topnet Solutions. Our mission: developing professional skills through quality certified training.",
     "startNow": "Start now",
-    "visitWebsite": "Visit Topnet Solutions"
+    "visitWebsite": "Visit Topnet Solutions",
+    "badge": "Topnet Solutions Academy",
+    "feature1": "Certified training",
+    "feature1Desc": "Courses and paths validated by a final exam",
+    "feature2": "Verifiable certificates",
+    "feature2Desc": "Every certificate can be checked online",
+    "feature3": "At your own pace",
+    "feature3Desc": "24/7 access, on desktop and mobile",
+    "feature4": "In 4 languages",
+    "feature4Desc": "French, English, Arabic and Portuguese"
   },
   "footer": {
     "programs": "Programs",
@@ -497,7 +506,24 @@
     "brandDescription": "Topnet Solutions — Official online certified training platform.",
     "copyright": "Topnet Solutions — All rights reserved",
     "privacyPolicy": "Privacy policy",
-    "termsOfUse": "Terms of use"
+    "termsOfUse": "Terms of use",
+    "brandTagline": "Topnet Solutions' certified online learning platform: courses, paths and skills tests.",
+    "training": "Learning",
+    "catalog": "Course catalog",
+    "paths": "Certification paths",
+    "skillsTests": "Skills tests",
+    "shop": "Offers and pricing",
+    "categoriesTitle": "Categories",
+    "myAccount": "My account",
+    "dashboard": "Dashboard",
+    "myCertificates": "My certificates",
+    "login": "Log in",
+    "signup": "Create an account",
+    "verifyTitle": "Verify a certificate",
+    "verifyHint": "Enter the number printed on the certificate to confirm it is genuine.",
+    "verifyPlaceholder": "Certificate no.",
+    "verifyButton": "Verify",
+    "backToTop": "Back to top"
   },
   "landingNav": {
     "home": "Home",
