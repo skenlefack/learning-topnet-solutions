@@ -18,6 +18,8 @@ import { publicApi } from '@/lib/api';
 import { formatPrice } from '@/lib/cart';
 import OfferOnlyNotice from '@/app/_components/OfferOnlyNotice';
 import CoursePurchaseActions from '@/app/_components/CoursePurchaseActions';
+import AuthMenu from '@/app/_components/AuthMenu';
+import { useAuthStore } from '@/lib/store';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -52,6 +54,7 @@ export default function CatalogDetailPage() {
   const id = params.id as string;
   const t = useTranslations('catalog');
   const t_cart = useTranslations('cart');
+  const token = useAuthStore((s) => s.token);
   const lang = 'fr';
 
   const [course, setCourse] = useState<any>(null);
@@ -132,20 +135,7 @@ export default function CatalogDetailPage() {
               <span className="text-sm font-bold text-[#1B0CB3] ml-1">Academy</span>
             </div>
           </Link>
-          <div className="flex items-center gap-2">
-            <Link
-              href={`/?redirect=/courses/${course.id}&mode=register`}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border border-[#1B0CB3] text-[#1B0CB3] hover:bg-[#1B0CB3]/5 transition-colors"
-            >
-              {t('signup')}
-            </Link>
-            <Link
-              href={`/?redirect=/courses/${course.id}`}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-[#1B0CB3] text-white hover:bg-[#1509a0] transition-colors"
-            >
-              {t('login')}
-            </Link>
-          </div>
+          <AuthMenu />
         </div>
       </nav>
 
@@ -403,19 +393,22 @@ export default function CatalogDetailPage() {
                 <p className="text-xs text-[#6c757d] mb-5 leading-relaxed">
                   {t('enrollDesc')}
                 </p>
+                {/* Signed in: straight to the course; visitor: sign up or log in first */}
                 <Link
-                  href={`/?redirect=/courses/${course.id}&mode=register`}
+                  href={token ? `/courses/${course.id}` : `/?redirect=/courses/${course.id}&mode=register`}
                   className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-semibold bg-[#1B0CB3] text-white hover:bg-[#1509a0] transition-colors"
                 >
-                  {t('enrollCTA')}
+                  {token ? 'Accéder au cours' : t('enrollCTA')}
                   <ArrowRight className="w-4 h-4" />
                 </Link>
-                <Link
-                  href={`/?redirect=/courses/${course.id}`}
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold text-[#6c757d] hover:text-[#1B0CB3] transition-colors"
-                >
-                  {t('login')}
-                </Link>
+                {!token && (
+                  <Link
+                    href={`/?redirect=/courses/${course.id}`}
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold text-[#6c757d] hover:text-[#1B0CB3] transition-colors"
+                  >
+                    {t('login')}
+                  </Link>
+                )}
               </div>
               )}
 

@@ -9,6 +9,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import AuthMenu from '@/app/_components/AuthMenu';
 import {
   ArrowLeft, BookOpen, Clock, Award, Users, ChevronRight,
   Loader2, CheckCircle2, Lock, Target, Shield, ShoppingCart,
@@ -130,7 +131,7 @@ export default function PathDetailPage() {
 
       {/* Header */}
       <header className="bg-white border-b border-[#dee2e6]/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center gap-2">
             <Image src="/logo-topnet.jpg" alt="Topnet Solutions" width={130} height={130} className="w-[130px] h-auto object-contain" />
             <div>
@@ -138,6 +139,7 @@ export default function PathDetailPage() {
               <span className="text-sm font-bold text-[#1B0CB3] ml-1">Academy</span>
             </div>
           </Link>
+          <AuthMenu />
         </div>
       </header>
 

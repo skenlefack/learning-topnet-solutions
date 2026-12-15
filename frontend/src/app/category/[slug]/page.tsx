@@ -8,6 +8,8 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import AuthMenu from '@/app/_components/AuthMenu';
+import { useAuthStore } from '@/lib/store';
 import {
   ArrowLeft, BookOpen, Clock, Users, Play, ArrowRight, Loader2,
   ChevronRight, TrendingUp,
@@ -39,6 +41,7 @@ const LEVEL_LABELS: Record<string, string> = {
 function CourseCard({ course }: { course: any }) {
   const color = LEVEL_COLORS[course.level] || '#1B0CB3';
   const title = getLocalText(course.title, 'fr');
+  const token = useAuthStore((s) => s.token);
 
   return (
     <Link href={`/catalog/${course.slug || course.id}`}>
@@ -68,12 +71,13 @@ function CourseCard({ course }: { course: any }) {
             <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" /> {(course.enrollment_count || 0).toLocaleString('fr-FR')}</span>
             <span className="flex items-center gap-1"><BookOpen className="w-3.5 h-3.5" /> {course.module_count || 0} mod.</span>
           </div>
+          {/* Signed in: straight to the course page of the app */}
           <Link
-            href={`/?redirect=/courses/${course.id}&mode=register`}
+            href={token ? `/courses/${course.id}` : `/?redirect=/courses/${course.id}&mode=register`}
             className="block w-full py-2 rounded-lg text-xs font-semibold text-center border border-[#1B0CB3] text-[#1B0CB3] hover:bg-[#1B0CB3] hover:text-white transition-colors"
             onClick={e => e.stopPropagation()}
           >
-            S'inscrire
+            {token ? 'Voir le cours' : 'S\'inscrire'}
           </Link>
         </div>
       </div>
@@ -170,7 +174,7 @@ export default function CategoryPage() {
       {/* Header */}
       <header className="bg-white border-b border-[#dee2e6]/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center justify-between gap-3">
             <Link href="/" className="flex items-center gap-2">
               <Image src="/logo-topnet.jpg" alt="Topnet Solutions" width={130} height={130} className="w-[130px] h-auto object-contain" />
               <div>
@@ -178,6 +182,7 @@ export default function CategoryPage() {
                 <span className="text-sm font-bold text-[#1B0CB3] ml-1">Academy</span>
               </div>
             </Link>
+            <AuthMenu />
           </div>
         </div>
       </header>

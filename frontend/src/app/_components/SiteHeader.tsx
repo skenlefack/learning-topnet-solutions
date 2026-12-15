@@ -3,14 +3,13 @@
 // Topnet Solutions — Reusable Site Header for all public pages
 // Same branding as landing page navbar
 // ============================================================================
-import { useState, useEffect, useRef } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Menu, X, LogIn, UserPlus, LayoutDashboard } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import clsx from 'clsx';
-import { useAuthStore } from '@/lib/store';
 import CartButton from './CartButton';
+import AuthMenu from './AuthMenu';
 
 const NAV_LINKS = [
   { label: 'Accueil', href: '/' },
@@ -20,9 +19,6 @@ const NAV_LINKS = [
 ];
 
 export default function SiteHeader() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const { token, user } = useAuthStore();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -69,31 +65,7 @@ export default function SiteHeader() {
             {/* Actions */}
             <div className="flex items-center gap-2">
               <CartButton className="text-gray-600 dark:text-gray-300" />
-              {token ? (
-                <button
-                  onClick={() => router.push('/dashboard')}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-[#1B0CB3] text-white hover:bg-[#0D0670] transition-colors"
-                >
-                  <LayoutDashboard className="w-4 h-4" />
-                  <span className="hidden sm:inline">Mon espace</span>
-                </button>
-              ) : (
-                <>
-                  <button
-                    onClick={() => router.push(`/login?redirect=${encodeURIComponent(pathname)}`)}
-                    className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold border border-[#1B0CB3] text-[#1B0CB3] hover:bg-[#1B0CB3]/5 transition-colors"
-                  >
-                    <LogIn className="w-4 h-4" /> Connexion
-                  </button>
-                  <button
-                    onClick={() => router.push(`/register?redirect=${encodeURIComponent(pathname)}`)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-[#1B0CB3] text-white hover:bg-[#0D0670] transition-colors"
-                  >
-                    <UserPlus className="w-4 h-4" />
-                    <span className="hidden sm:inline">S'inscrire</span>
-                  </button>
-                </>
-              )}
+              <AuthMenu />
 
               {/* Mobile menu toggle */}
               <button
