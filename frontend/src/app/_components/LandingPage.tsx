@@ -280,6 +280,8 @@ function HeroSlider({ onLogin, onSignup }: { onLogin: () => void; onSignup: () =
               src={SLIDES[current].image}
               alt=""
               fill
+              sizes="100vw"
+              quality={60}
               className="object-cover"
               priority={current === 0}
             />
