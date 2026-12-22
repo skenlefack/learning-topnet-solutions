@@ -5,6 +5,7 @@
 import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { query, queryOne, validateBody, BearerSecurity } from '@topnet-academy/shared';
+import { MIN_LEARNERS, rankPopularPaths } from '../services/popular-paths';
 
 const pathSchema = z.object({
   title: z.record(z.string()).refine((v) => v.fr || v.en, 'Title required'),
@@ -58,6 +59,45 @@ export async function pathRoutes(app: FastifyInstance) {
        ORDER BY lp.created_at DESC`,
     );
     return reply.send({ success: true, data: rows.map((r: any) => ({ ...r, course_count: parseInt(r.course_count || '0', 10) })) });
+  });
+
+  // GET /popular — Most followed paths for the home page (see services/popular-paths)
+  app.get('/popular', {
+    schema: { summary: 'Most popular published learning paths (public)', tags: ['Learning Paths'] },
+  }, async (req, reply) => {
+    const limit = Math.min(Math.max(parseInt((req.query as any)?.limit, 10) || 5, 1), 12);
+    const rows = await query(
+      `SELECT lp.id, lp.title, lp.description, lp.slug, lp.estimated_hours, lp.thumbnail_url, lp.tags, lp.created_at,
+        (SELECT COUNT(*) FROM academy_core.learning_path_courses lpc WHERE lpc.path_id = lp.id) AS course_count,
+        (SELECT COUNT(*) FROM (
+           SELECT e.user_id FROM academy_core.learning_path_enrollments e WHERE e.path_id = lp.id
+           UNION
+           SELECT en.user_id FROM academy_core.enrollments en
+           JOIN academy_core.learning_path_courses lpc ON lpc.course_id = en.course_id
+           WHERE lpc.path_id = lp.id AND en.status IN ('active', 'paused', 'completed')
+         ) learners) AS learner_count,
+        ARRAY(SELECT lpc.course_id FROM academy_core.learning_path_courses lpc
+              JOIN academy_core.courses c ON c.id = lpc.course_id
+              WHERE lpc.path_id = lp.id AND lpc.is_required AND c.is_paid IS NOT FALSE) AS paid_course_ids
+       FROM academy_core.learning_paths lp
+       WHERE lp.is_published = true`,
+    );
+    const ranked = rankPopularPaths(
+      rows.map((r: any) => ({
+        ...r,
+        course_count: parseInt(r.course_count || '0', 10),
+        learner_count: parseInt(r.learner_count || '0', 10),
+      })),
+      limit,
+    );
+    // Small counts are not shown: "2 learners" does not sell a path
+    return reply.send({
+      success: true,
+      data: ranked.map(({ learner_count, ...r }) => ({
+        ...r,
+        learner_count: learner_count >= MIN_LEARNERS ? learner_count : null,
+      })),
+    });
   });
 
   // GET /:id — Get path detail with courses
