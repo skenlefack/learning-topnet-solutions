@@ -455,7 +455,20 @@
     "pathsCertificate": "Certificado",
     "pathsJourney": "{count} cursos até ao certificado",
     "pathsView": "Ver percurso",
-    "pathsStart": "Começar"
+    "pathsStart": "Começar",
+    "popularBadge": "Top 5 do momento",
+    "popularTitlePrefix": "Os percursos mais",
+    "popularHighlight": "populares",
+    "popularDesc": "Os percursos certificados mais seguidos e mais procurados neste momento. Escolha o seu e avance curso a curso até ao certificado.",
+    "popularAll": "Todos os percursos",
+    "popularRank": "N.º {rank}",
+    "popularCertified": "Certificado",
+    "popularLearners": "{count} formandos",
+    "popularFrom": "A partir de",
+    "popularCertificate": "Certificado incluído",
+    "popularDiscover": "Descobrir",
+    "popularPrev": "Percurso anterior",
+    "popularNext": "Percurso seguinte"
   },
   "about": {
     "title": "Excelência ao serviço do desenvolvimento de África",

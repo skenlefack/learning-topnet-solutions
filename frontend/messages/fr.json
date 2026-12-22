@@ -455,7 +455,20 @@
     "pathsCertificate": "Certificat",
     "pathsJourney": "{count} cours jusqu'au certificat",
     "pathsView": "Voir le parcours",
-    "pathsStart": "Commencer"
+    "pathsStart": "Commencer",
+    "popularBadge": "Top 5 du moment",
+    "popularTitlePrefix": "Les parcours les plus",
+    "popularHighlight": "populaires",
+    "popularDesc": "Les parcours certifiants les plus suivis et les plus demandés en ce moment. Choisissez le vôtre et avancez cours après cours jusqu'au certificat.",
+    "popularAll": "Tous les parcours",
+    "popularRank": "N°{rank}",
+    "popularCertified": "Certifiant",
+    "popularLearners": "{count} apprenants",
+    "popularFrom": "À partir de",
+    "popularCertificate": "Certificat inclus",
+    "popularDiscover": "Découvrir",
+    "popularPrev": "Parcours précédent",
+    "popularNext": "Parcours suivant"
   },
   "about": {
     "title": "L'excellence au service du développement de l'Afrique",

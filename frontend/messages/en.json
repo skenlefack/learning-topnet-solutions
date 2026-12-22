@@ -455,7 +455,20 @@
     "pathsCertificate": "Certificate",
     "pathsJourney": "{count} courses to the certificate",
     "pathsView": "View path",
-    "pathsStart": "Get started"
+    "pathsStart": "Get started",
+    "popularBadge": "Top 5 right now",
+    "popularTitlePrefix": "Most",
+    "popularHighlight": "popular paths",
+    "popularDesc": "The most followed and most in-demand certification paths right now. Pick yours and progress course by course to the certificate.",
+    "popularAll": "All paths",
+    "popularRank": "No. {rank}",
+    "popularCertified": "Certified",
+    "popularLearners": "{count} learners",
+    "popularFrom": "From",
+    "popularCertificate": "Certificate included",
+    "popularDiscover": "Discover",
+    "popularPrev": "Previous path",
+    "popularNext": "Next path"
   },
   "about": {
     "title": "Excellence in service of Africa's development",

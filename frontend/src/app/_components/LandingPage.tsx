@@ -1,7 +1,7 @@
 'use client';
 // ============================================================================
 // Topnet Solutions Academy — Landing Page (Public Home)
-// Full e-learning homepage: navbar, hero slider, search, categories, courses,
+// Full e-learning homepage: navbar, hero slider, search, top 5 paths, categories, courses,
 // login/register modal, footer — design aligned with topnet-solutions.com
 // ============================================================================
 import { Suspense, useState, useEffect, useCallback, useRef } from 'react';
@@ -13,7 +13,8 @@ import {
   ChevronLeft, ChevronRight, X, Menu, Play, Users, BookOpen,
   Award, Globe, ShieldCheck,
   User, Layers, Target, Sparkles, Clock, GraduationCap, Route, ClipboardCheck, Trophy,
-  BadgeCheck, ExternalLink, ArrowUp,
+  BadgeCheck, ExternalLink, ArrowUp, Code2, Megaphone, BarChart3, Smartphone, FileSpreadsheet,
+  Palette, Cloud, TrendingUp, Flame, Crown,
   icons as lucideIcons, type LucideIcon,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -24,6 +25,7 @@ import { useAuthStore } from '@/lib/store';
 import { publicApi, categoryApi } from '@/lib/api';
 import { formatPrice } from '@/lib/cart';
 import { useLandingData } from './LandingData';
+import { toPopularPaths, type PopularPath } from '@/lib/popular-paths';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // DATA
@@ -479,6 +481,272 @@ function StatsBar({ onSignup }: { onSignup: () => void }) {
               </span>
             </div>
           </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// POPULAR PATHS (Top 5)
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** Cover colors and icon per path theme, matched on the slug */
+const POPULAR_THEMES: Array<{ match: RegExp; from: string; to: string; icon: LucideIcon }> = [
+  { match: /ia-generative|intelligence-artificielle/, from: '#7C3AED', to: '#1B0CB3', icon: Sparkles },
+  { match: /full-stack|developpement-web/, from: '#0EA5E9', to: '#1B0CB3', icon: Code2 },
+  { match: /marketing|digital/, from: '#EC4899', to: '#F97316', icon: Megaphone },
+  { match: /cyber/, from: '#00B341', to: '#0D0670', icon: ShieldCheck },
+  { match: /donnees|bi-/, from: '#06B6D4', to: '#2563EB', icon: BarChart3 },
+  { match: /mobile/, from: '#F97316', to: '#DB2777', icon: Smartphone },
+  { match: /bureautique/, from: '#22C55E', to: '#15803D', icon: FileSpreadsheet },
+  { match: /design/, from: '#F43F5E', to: '#A855F7', icon: Palette },
+  { match: /cloud/, from: '#38BDF8', to: '#6366F1', icon: Cloud },
+];
+const POPULAR_DEFAULT_THEME = { from: '#1B0CB3', to: '#0D0670', icon: GraduationCap };
+const POPULAR_AUTOPLAY_MS = 5000;
+
+function popularTheme(slug: string) {
+  return POPULAR_THEMES.find((th) => th.match.test(slug)) ?? POPULAR_DEFAULT_THEME;
+}
+
+function PopularPathCard({ path, lang }: { path: PopularPath; lang: string }) {
+  const t_sections = useTranslations('sections');
+  const theme = popularTheme(path.slug);
+  const title = getLocalText(path.title as any, lang).replace(/^Parcours\s+/i, '');
+  const description = getLocalText((path.description ?? undefined) as any, lang);
+  // Tags the title already says ("ia-generative" under "IA générative") are skipped
+  const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const foldedTitle = fold(title).replace(/[^a-z0-9]+/g, '-');
+  const tags = path.tags
+    .filter((tg) => !PATH_HIDDEN_TAGS.includes(tg) && !foldedTitle.includes(fold(tg)))
+    .slice(0, 3);
+  const Icon = theme.icon;
+
+  return (
+    <Link
+      href={`/paths/${path.slug}`}
+      data-popular-card
+      className="group relative snap-start shrink-0 w-[82vw] max-w-[340px] sm:w-[340px] flex flex-col rounded-3xl overflow-hidden bg-white border border-gray-100 shadow-[0_10px_40px_-16px_rgba(13,6,112,0.35)] hover:shadow-[0_28px_60px_-18px_rgba(13,6,112,0.5)] transition-all duration-300 hover:-translate-y-2 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#1B0CB3]/30"
+    >
+      {/* Cover: theme gradient, big rank numeral, icon */}
+      <div className="relative h-48 overflow-hidden" style={{ background: `linear-gradient(135deg, ${theme.from} 0%, ${theme.to} 100%)` }}>
+        <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(#fff 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
+        <div className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-white/10 blur-2xl transition-transform duration-700 group-hover:scale-125" />
+        <span
+          aria-hidden
+          className="absolute -left-2 -bottom-10 text-[190px] leading-none font-black select-none text-transparent transition-transform duration-500 group-hover:-translate-y-2"
+          style={{ WebkitTextStroke: '3px rgba(255,255,255,0.45)' }}
+        >
+          {path.rank}
+        </span>
+        <div className="absolute right-5 bottom-5 w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-lg transition-transform duration-500 group-hover:rotate-6 group-hover:scale-110">
+          <Icon className="w-8 h-8 text-white" />
+        </div>
+        <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wide bg-white text-[#0D0670] shadow-md">
+          {path.rank === 1 ? <Crown className="w-3.5 h-3.5 text-[#F59E0B]" /> : <TrendingUp className="w-3.5 h-3.5" style={{ color: theme.from }} />}
+          {t_sections('popularRank', { rank: path.rank })}
+        </div>
+        <div className="absolute top-4 right-4 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide bg-black/25 text-white backdrop-blur-sm">
+          <Award className="w-3 h-3" />
+          {t_sections('popularCertified')}
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="flex-1 flex flex-col p-6">
+        <h3 className="text-lg font-extrabold text-[#212529] leading-snug line-clamp-2 group-hover:text-[#1B0CB3] transition-colors">
+          {title}
+        </h3>
+        {description && <p className="mt-2 text-sm text-[#6c757d] leading-relaxed line-clamp-2">{description}</p>}
+
+        {tags.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {tags.map((tg) => (
+              <span key={tg} className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#f1f3f9] text-[#495057]">
+                {tg.replace(/-/g, ' ')}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-4 flex items-center gap-4 text-xs font-semibold text-[#6c757d]">
+          <span className="inline-flex items-center gap-1.5"><BookOpen className="w-4 h-4" style={{ color: theme.from }} />{path.course_count} {t_sections('pathsCourses')}</span>
+          {path.estimated_hours > 0 && (
+            <span className="inline-flex items-center gap-1.5"><Clock className="w-4 h-4" style={{ color: theme.from }} />{path.estimated_hours} h</span>
+          )}
+          {path.learner_count != null && (
+            <span className="inline-flex items-center gap-1.5"><Users className="w-4 h-4" style={{ color: theme.from }} />{t_sections('popularLearners', { count: path.learner_count })}</span>
+          )}
+        </div>
+
+        <div className="mt-auto pt-5 flex items-end justify-between gap-3 border-t border-gray-100 mt-5">
+          <div>
+            {path.price != null && path.currency ? (
+              <>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-[#adb5bd]">{t_sections('popularFrom')}</div>
+                <div className="text-xl font-black text-[#0D0670]">{formatPrice(path.price, path.currency, lang)}</div>
+              </>
+            ) : (
+              <div className="text-sm font-bold text-[#00B341]">{t_sections('popularCertificate')}</div>
+            )}
+          </div>
+          <span
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold text-white transition-all duration-300 group-hover:gap-2.5"
+            style={{ background: `linear-gradient(135deg, ${theme.from}, ${theme.to})` }}
+          >
+            {t_sections('popularDiscover')}
+            <ArrowRight className="w-4 h-4" />
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function PopularPathsSection() {
+  const t_sections = useTranslations('sections');
+  const language = useAuthStore((s) => s.language);
+  const initial = useLandingData().popularPaths;
+  const [paths, setPaths] = useState<PopularPath[]>(initial ?? []);
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const inView = useInView(sectionRef, { margin: '-120px' });
+
+  useEffect(() => {
+    if (initial) return; // already read on the server
+    Promise.all([
+      fetch('/api/courses/paths/popular?limit=5').then((r) => r.json()),
+      fetch('/api/commerce/offers/public').then((r) => r.json()).catch(() => ({ data: [] })),
+    ])
+      .then(([popular, offers]) => setPaths(toPopularPaths(popular.data, offers.data)))
+      .catch(() => {});
+  }, [initial]);
+
+  const scrollToCard = useCallback((index: number) => {
+    const track = trackRef.current;
+    const cards = track?.querySelectorAll<HTMLElement>('[data-popular-card]');
+    if (!track || !cards?.length) return;
+    const i = (index + cards.length) % cards.length;
+    track.scrollTo({ left: cards[i].offsetLeft - track.offsetLeft, behavior: 'smooth' });
+  }, []);
+
+  // The active card follows the scroll position (arrows, swipe or autoplay)
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const onScroll = () => {
+      const cards = track.querySelectorAll<HTMLElement>('[data-popular-card]');
+      let best = 0;
+      cards.forEach((c, i) => {
+        if (Math.abs(c.offsetLeft - track.offsetLeft - track.scrollLeft) < Math.abs(cards[best].offsetLeft - track.offsetLeft - track.scrollLeft)) best = i;
+      });
+      // At the right end the last card may not reach the left edge
+      if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 4) best = cards.length - 1;
+      setActive(best);
+    };
+    track.addEventListener('scroll', onScroll, { passive: true });
+    return () => track.removeEventListener('scroll', onScroll);
+  }, [paths.length]);
+
+  // Autoplay while visible, not hovered, and motion is welcome
+  useEffect(() => {
+    if (paused || !inView || paths.length < 2) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = setTimeout(() => scrollToCard(active + 1), POPULAR_AUTOPLAY_MS);
+    return () => clearTimeout(timer);
+  }, [active, paused, inView, paths.length, scrollToCard]);
+
+  if (paths.length === 0) return null;
+
+  return (
+    <section
+      ref={sectionRef}
+      id="popular-paths"
+      className="relative py-16 lg:py-20 bg-white overflow-hidden"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)}
+    >
+      {/* Soft color glows */}
+      <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#7C3AED]/10 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-32 right-0 w-[28rem] h-[28rem] rounded-full bg-[#00B341]/10 blur-3xl pointer-events-none" />
+
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider bg-gradient-to-r from-[#F97316] to-[#EC4899] text-white shadow-md">
+              <Flame className="w-3.5 h-3.5" />
+              {t_sections('popularBadge')}
+            </span>
+            <h2 className="mt-4 text-3xl lg:text-4xl font-black text-[#212529] leading-tight">
+              {t_sections('popularTitlePrefix')}{' '}
+              <span className="bg-gradient-to-r from-[#1B0CB3] via-[#7C3AED] to-[#EC4899] bg-clip-text text-transparent">
+                {t_sections('popularHighlight')}
+              </span>
+            </h2>
+            <p className="mt-3 text-[#6c757d] leading-relaxed">{t_sections('popularDesc')}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link href="/#paths" className="hidden sm:inline-flex items-center gap-1.5 text-sm font-bold text-[#1B0CB3] hover:gap-2.5 transition-all mr-2">
+              {t_sections('popularAll')}
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => scrollToCard(active - 1)}
+              aria-label={t_sections('popularPrev')}
+              className="w-11 h-11 rounded-full border border-gray-200 bg-white flex items-center justify-center text-[#0D0670] shadow-sm hover:bg-[#1B0CB3] hover:text-white hover:border-[#1B0CB3] transition-colors"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToCard(active + 1)}
+              aria-label={t_sections('popularNext')}
+              className="w-11 h-11 rounded-full border border-gray-200 bg-white flex items-center justify-center text-[#0D0670] shadow-sm hover:bg-[#1B0CB3] hover:text-white hover:border-[#1B0CB3] transition-colors"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Track: native scroll with snap, swipeable on touch screens */}
+        <div
+          ref={trackRef}
+          className="flex gap-5 lg:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-8 pt-2 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {paths.map((p) => (
+            <PopularPathCard key={p.id} path={p} lang={language} />
+          ))}
+        </div>
+
+        {/* Progress: one bar per path, the active one fills until the next slide */}
+        <div className="flex items-center justify-center gap-2">
+          {paths.map((p, i) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => scrollToCard(i)}
+              aria-label={t_sections('popularRank', { rank: p.rank })}
+              className={clsx('relative h-1.5 rounded-full overflow-hidden bg-gray-200 transition-all duration-300', i === active ? 'w-12' : 'w-6 hover:bg-gray-300')}
+            >
+              {i === active && (
+                <motion.span
+                  key={`${active}-${paused}-${inView}`}
+                  className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#1B0CB3] to-[#7C3AED]"
+                  initial={{ width: paused || !inView ? '100%' : '0%' }}
+                  animate={{ width: '100%' }}
+                  transition={{ duration: paused || !inView ? 0 : POPULAR_AUTOPLAY_MS / 1000, ease: 'linear' }}
+                />
+              )}
+            </button>
+          ))}
         </div>
       </div>
     </section>
@@ -2089,6 +2357,7 @@ function LandingPage() {
       <HeroSlider onLogin={openLogin} onSignup={openSignup} />
       <SearchSection />
       <StatsBar onSignup={openSignup} />
+      <PopularPathsSection />
       <CategoriesSection />
       <CoursesSection onLogin={openLogin} onSignup={openSignup} />
       <PathsSection onSignup={openSignup} />

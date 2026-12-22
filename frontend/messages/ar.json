@@ -455,7 +455,20 @@
     "pathsCertificate": "شهادة",
     "pathsJourney": "{count} دورات حتى الشهادة",
     "pathsView": "عرض المسار",
-    "pathsStart": "ابدأ"
+    "pathsStart": "ابدأ",
+    "popularBadge": "أفضل 5 حاليًا",
+    "popularTitlePrefix": "المسارات",
+    "popularHighlight": "الأكثر شعبية",
+    "popularDesc": "المسارات المعتمدة الأكثر متابعة وطلبًا حاليًا. اختر مسارك وتقدّم دورة بعد دورة حتى الحصول على الشهادة.",
+    "popularAll": "جميع المسارات",
+    "popularRank": "رقم {rank}",
+    "popularCertified": "معتمد",
+    "popularLearners": "{count} متعلّم",
+    "popularFrom": "ابتداءً من",
+    "popularCertificate": "الشهادة مشمولة",
+    "popularDiscover": "اكتشف",
+    "popularPrev": "المسار السابق",
+    "popularNext": "المسار التالي"
   },
   "about": {
     "title": "التميز في خدمة تنمية أفريقيا",
