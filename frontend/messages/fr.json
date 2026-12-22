@@ -1121,6 +1121,14 @@
     "searchSuggestion": "Essayez de rechercher ce dont vous avez besoin",
     "errorCode": "Code d'erreur"
   },
+  "pwa": {
+    "title": "Installez Topnet Academy",
+    "desc": "Ouvrez vos formations en un geste depuis l'écran d'accueil, en plein écran, avec les pages déjà consultées disponibles hors connexion.",
+    "install": "Installer",
+    "later": "Plus tard",
+    "iosHint": "Ajoutez l'application à votre écran d'accueil pour y accéder en un geste, en plein écran.",
+    "iosSteps": "Touchez Partager, puis « Sur l'écran d'accueil »"
+  },
   "common": {
     "loading": "Chargement...",
     "error": "Une erreur est survenue",

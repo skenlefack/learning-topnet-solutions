@@ -1,12 +1,18 @@
 {
+  "id": "/",
   "name": "Topnet Solutions Academy",
   "short_name": "Topnet Academy",
-  "description": "Plateforme de formation en ligne de Topnet Solutions",
-  "start_url": "/",
+  "description": "Formations certifiantes en informatique et numérique : cours, parcours métiers, tests de niveau et certificats vérifiables.",
+  "lang": "fr",
+  "dir": "auto",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "background_color": "#F5F6FA",
   "theme_color": "#1B0CB3",
   "orientation": "any",
+  "categories": ["education", "productivity"],
   "icons": [
     {
       "src": "/icon-192.png",
@@ -25,6 +31,55 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mes cours",
+      "short_name": "Mes cours",
+      "url": "/dashboard?source=pwa-shortcut",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Catalogue des cours",
+      "short_name": "Catalogue",
+      "url": "/catalog?source=pwa-shortcut",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Parcours certifiants",
+      "short_name": "Parcours",
+      "url": "/paths?source=pwa-shortcut",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Tests de niveau",
+      "short_name": "Tests",
+      "url": "/skills?source=pwa-shortcut",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/home-narrow.webp",
+      "sizes": "824x1830",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Accueil : formations certifiantes en informatique et numérique"
+    },
+    {
+      "src": "/screenshots/paths-narrow.webp",
+      "sizes": "824x1830",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Les parcours certifiants les plus populaires"
+    },
+    {
+      "src": "/screenshots/home-wide.webp",
+      "sizes": "1280x800",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Topnet Solutions Academy sur ordinateur"
     }
   ]
 }

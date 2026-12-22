@@ -5,6 +5,7 @@ import localFont from 'next/font/local';
 import { Toaster } from 'react-hot-toast';
 import ThemeProvider from './_components/ThemeProvider';
 import LocaleSync from './_components/LocaleSync';
+import InstallPrompt from './_components/InstallPrompt';
 import JsonLd from './_components/JsonLd';
 import { SITE_URL, SITE_NAME, DEFAULT_DESCRIPTION, DEFAULT_IMAGE, organizationLd } from '@/lib/seo';
 import './globals.css';
@@ -103,6 +104,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <ThemeProvider>
             <LocaleSync />
             {children}
+            <InstallPrompt />
             <Toaster
               position="top-right"
               toastOptions={{

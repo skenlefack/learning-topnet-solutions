@@ -1121,6 +1121,14 @@
     "searchSuggestion": "Tente pesquisar o que precisa",
     "errorCode": "Código do erro"
   },
+  "pwa": {
+    "title": "Instale a Topnet Academy",
+    "desc": "Abra as suas formações com um toque a partir do ecrã principal, em ecrã inteiro, com as páginas já consultadas disponíveis offline.",
+    "install": "Instalar",
+    "later": "Mais tarde",
+    "iosHint": "Adicione a aplicação ao ecrã principal para a abrir com um toque, em ecrã inteiro.",
+    "iosSteps": "Toque em Partilhar e depois em « Adicionar ao ecrã principal »"
+  },
   "common": {
     "loading": "A carregar...",
     "error": "Ocorreu um erro",

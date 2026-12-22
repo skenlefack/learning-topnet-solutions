@@ -1121,6 +1121,14 @@
     "searchSuggestion": "Try searching for what you need",
     "errorCode": "Error code"
   },
+  "pwa": {
+    "title": "Install Topnet Academy",
+    "desc": "Open your courses in one tap from your home screen, full screen, with pages you have viewed available offline.",
+    "install": "Install",
+    "later": "Later",
+    "iosHint": "Add the app to your home screen to open it in one tap, full screen.",
+    "iosSteps": "Tap Share, then \"Add to Home Screen\""
+  },
   "common": {
     "loading": "Loading...",
     "error": "An error occurred",
