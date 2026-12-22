@@ -37,6 +37,7 @@ const nextConfig = {
       { source: '/api/assessment/:path*', destination: `${host('academy-assessment', 4003)}/:path*` },
       { source: '/api/live/:path*', destination: `${host('academy-live', 4004)}/:path*` },
       { source: '/api/commerce/:path*', destination: `${host('academy-commerce', 4005)}/:path*` },
+      { source: '/api/tutor/:path*', destination: `${host('academy-tutor', 4006)}/:path*` },
     ];
   },
 };

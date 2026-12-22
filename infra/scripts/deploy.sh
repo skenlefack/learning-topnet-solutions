@@ -7,7 +7,7 @@
 # given, then waits for them to be healthy.
 #
 #   infra/scripts/deploy.sh frontend academy-commerce
-#   infra/scripts/deploy.sh backend            # the five Fastify services
+#   infra/scripts/deploy.sh backend            # the six Fastify services
 #   infra/scripts/deploy.sh --pull-only        # repo sync only (traefik, scripts)
 #
 # Env: DEPLOY_HOST (default 179.237.122.141), DEPLOY_USER (ubuntu),
@@ -21,7 +21,7 @@ DEPLOY_HOST="${DEPLOY_HOST:-179.237.122.141}"
 DEPLOY_USER="${DEPLOY_USER:-ubuntu}"
 DEPLOY_KEY="${DEPLOY_KEY:-$REPO_DIR/../key/TopnetSolutionsKey}"
 REMOTE_DIR=/opt/topnet-academy
-BACKEND_SERVICES=(academy-course academy-learning academy-assessment academy-live academy-commerce)
+BACKEND_SERVICES=(academy-course academy-learning academy-assessment academy-live academy-commerce academy-tutor)
 
 log()  { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 fail() { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
@@ -36,7 +36,7 @@ for arg in "$@"; do
   case "$arg" in
     --pull-only) PULL_ONLY=true ;;
     backend) SERVICES+=("${BACKEND_SERVICES[@]}") ;;
-    frontend|academy-course|academy-learning|academy-assessment|academy-live|academy-commerce) SERVICES+=("$arg") ;;
+    frontend|academy-course|academy-learning|academy-assessment|academy-live|academy-commerce|academy-tutor) SERVICES+=("$arg") ;;
     -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) fail "unknown service '$arg' (frontend, backend, academy-<name>, --pull-only)" ;;
   esac
@@ -90,7 +90,7 @@ log "Updating $REMOTE_DIR: $PREVIOUS -> $TARGET"
 remote "cd $REMOTE_DIR && git pull -q --ff-only origin main"
 
 NEW_MIGRATIONS=$(git diff --name-only --diff-filter=A "$PREVIOUS" HEAD -- backend/migrations || true)
-CHANGED_INFRA=$(git diff --name-only "$PREVIOUS" HEAD -- docker-compose.yml infra/scripts/backup-cron.conf || true)
+CHANGED_INFRA=$(git diff --name-only "$PREVIOUS" HEAD -- docker-compose.yml infra/ai infra/scripts/backup-cron.conf || true)
 
 if [ ${#SERVICES[@]} -gt 0 ]; then
   log "Restarting: ${SERVICES[*]}"

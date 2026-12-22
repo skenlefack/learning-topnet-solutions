@@ -1,0 +1,50 @@
+###############################################################################
+# Topnet Solutions — self-hosted AI server
+#
+# Serves our open models behind an OpenAI-compatible API
+# (http://<host>:11434/v1). The same file runs on a developer PC, on the
+# current server (embeddings only) and on the Infomaniak GPU server:
+#   CPU:  docker compose -f infra/ai/docker-compose.yml up -d
+#   GPU:  docker compose -f infra/ai/docker-compose.yml -f infra/ai/docker-compose.gpu.yml up -d
+# Then download the models listed in models.txt: infra/ai/pull-models.sh
+#
+# Ollama has no authentication: the port is published on 127.0.0.1 only.
+# Other servers reach it through a private network or a WireGuard tunnel.
+###############################################################################
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  ollama:
+    image: ollama/ollama:${OLLAMA_VERSION:-0.40.21}
+    container_name: ai-ollama
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${AI_BIND:-127.0.0.1}:11434:11434"
+    environment:
+      # Keep the models in memory between requests (the first answer after a load is slow)
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-24h}
+      # Requests served at the same time by one loaded model
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-4}
+      # The embedding model and one chat model loaded together
+      OLLAMA_MAX_LOADED_MODELS: ${OLLAMA_MAX_LOADED_MODELS:-2}
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-8192}
+    volumes:
+      - ai_models:/root/.ollama
+    mem_limit: ${AI_MEMORY_LIMIT:-24g}
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging: *logging
+
+volumes:
+  ai_models:
+    name: ai_models

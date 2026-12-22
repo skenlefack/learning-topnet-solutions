@@ -334,6 +334,39 @@ services:
       kafka:
         condition: service_healthy
 
+  # Tutor copilot: course passages search and learner profile. The models run
+  # on the self-hosted AI server (infra/ai), reached at AI_BASE_URL
+  academy-tutor:
+    build:
+      context: ./backend
+      dockerfile: ../infra/docker/Dockerfile.service
+      args:
+        SERVICE_NAME: academy-tutor
+    container_name: academy-tutor
+    logging: *default-logging
+    healthcheck: *node-healthcheck
+    restart: unless-stopped
+    environment:
+      SERVICE_NAME: academy-tutor
+      SERVICE_PORT: 4006
+      DATABASE_URL: postgres://${POSTGRES_USER:-academy}:${POSTGRES_PASSWORD:-academy_secret_2026}@postgres:5432/academy
+      REDIS_URL: redis://redis:6379
+      NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET:-topnet-academy-jwt-secret-2026}
+      AI_BASE_URL: ${AI_BASE_URL:-http://ai-ollama:11434/v1}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_EMBED_MODEL: ${AI_EMBED_MODEL:-embeddinggemma}
+      TUTOR_CATEGORIES: ${TUTOR_CATEGORIES:-Développement web Full Stack}
+    ports:
+      - "127.0.0.1:4006:4006"
+    networks:
+      - academy-net
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
   # =========================================================================
   # FRONTEND
   # =========================================================================

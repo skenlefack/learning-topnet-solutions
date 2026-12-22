@@ -1,0 +1,19 @@
+###############################################################################
+# GPU override for the AI server (Infomaniak NVIDIA instance)
+# Needs the NVIDIA driver and the NVIDIA Container Toolkit on the host.
+#   docker compose -f infra/ai/docker-compose.yml -f infra/ai/docker-compose.gpu.yml up -d
+###############################################################################
+
+services:
+  ollama:
+    environment:
+      # More requests at once: the GPU serves them in parallel
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-8}
+      OLLAMA_FLASH_ATTENTION: "1"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

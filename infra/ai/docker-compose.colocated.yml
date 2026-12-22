@@ -1,0 +1,25 @@
+###############################################################################
+# AI server on the platform's own server (current VM, no GPU)
+#
+# Only the embedding model runs here (tutor course search). The platform
+# reaches it as http://ai-ollama:11434/v1 on its network, and the limits keep
+# a core and the memory for Postgres and the services (~770 MB measured).
+#   docker compose -f infra/ai/docker-compose.yml -f infra/ai/docker-compose.colocated.yml up -d
+###############################################################################
+
+services:
+  ollama:
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_CONTEXT_LENGTH: "2048"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    mem_limit: 1g
+    cpus: 1.0
+    networks:
+      - default
+      - platform
+
+networks:
+  platform:
+    external: true
+    name: topnet-academy_academy-net

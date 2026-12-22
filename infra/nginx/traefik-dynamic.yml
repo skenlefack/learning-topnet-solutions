@@ -132,6 +132,23 @@ http:
       middlewares: ["api-strip-commerce", "cors", "security-headers"]
       priority: 10
 
+    # --- API: Tutor ---
+    academy-api-tutor:
+      rule: "Host(`learning.topnet-solutions.com`) && PathPrefix(`/api/tutor`)"
+      entryPoints: ["websecure"]
+      service: academy-tutor-svc
+      middlewares: ["api-strip-tutor", "cors", "security-headers"]
+      tls:
+        certResolver: letsencrypt
+      priority: 10
+
+    academy-api-tutor-http:
+      rule: "(Host(`learning.topnet-solutions.com`) || Host(`179.237.122.141`)) && PathPrefix(`/api/tutor`)"
+      entryPoints: ["web"]
+      service: academy-tutor-svc
+      middlewares: ["api-strip-tutor", "cors", "security-headers"]
+      priority: 10
+
     # --- Object storage: public course media + avatars (read-only) ---
     # Private buckets (certificates, recordings) are never routed here
     academy-storage:
@@ -204,6 +221,11 @@ http:
       loadBalancer:
         servers:
           - url: "http://academy-commerce:4005"
+
+    academy-tutor-svc:
+      loadBalancer:
+        servers:
+          - url: "http://academy-tutor:4006"
 
     academy-minio-svc:
       loadBalancer:
@@ -285,6 +307,12 @@ http:
       stripPrefix:
         prefixes:
           - "/api/commerce"
+        forceSlash: false
+
+    api-strip-tutor:
+      stripPrefix:
+        prefixes:
+          - "/api/tutor"
         forceSlash: false
 
     storage-strip:
