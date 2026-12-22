@@ -9,7 +9,8 @@
     "packages/academy-learning",
     "packages/academy-assessment",
     "packages/academy-live",
-    "packages/academy-commerce"
+    "packages/academy-commerce",
+    "packages/academy-tutor"
   ],
   "scripts": {
     "dev:course": "npm run dev --workspace=packages/academy-course",
@@ -17,6 +18,7 @@
     "dev:assessment": "npm run dev --workspace=packages/academy-assessment",
     "dev:live": "npm run dev --workspace=packages/academy-live",
     "dev:commerce": "npm run dev --workspace=packages/academy-commerce",
+    "dev:tutor": "npm run dev --workspace=packages/academy-tutor",
     "build": "npm run build --workspaces",
     "lint": "eslint packages/*/src --ext .ts",
     "test": "vitest run",
