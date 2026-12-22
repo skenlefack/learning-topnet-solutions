@@ -20,6 +20,9 @@ const nextConfig = {
     ];
   },
   images: {
+    // Optimized images (hero slides, thumbnails) are kept 7 days: with the 60 s
+    // default the server re-encoded each one with sharp a minute after serving it
+    minimumCacheTTL: 604800,
     remotePatterns: [
       { protocol: 'https', hostname: 'www.topnet-solutions.com' },
       { protocol: 'https', hostname: 'learning.topnet-solutions.com' },
