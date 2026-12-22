@@ -263,7 +263,9 @@ services:
       kafka:
         condition: service_healthy
 
+  # Live classes are hidden (no BBB server): only started with --profile live
   academy-live:
+    profiles: ["live"]
     build:
       context: ./backend
       dockerfile: ../infra/docker/Dockerfile.service
@@ -398,7 +400,6 @@ services:
       - academy-course
       - academy-learning
       - academy-assessment
-      - academy-live
       - academy-commerce
 
   # =========================================================================

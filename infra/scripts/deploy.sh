@@ -21,7 +21,9 @@ DEPLOY_HOST="${DEPLOY_HOST:-179.237.122.141}"
 DEPLOY_USER="${DEPLOY_USER:-ubuntu}"
 DEPLOY_KEY="${DEPLOY_KEY:-$REPO_DIR/../key/TopnetSolutionsKey}"
 REMOTE_DIR=/opt/topnet-academy
-BACKEND_SERVICES=(academy-course academy-learning academy-assessment academy-live academy-commerce academy-tutor)
+# academy-live is left out: live classes are hidden (no BBB server), so it stays
+# stopped; deploy it by name once they come back
+BACKEND_SERVICES=(academy-course academy-learning academy-assessment academy-commerce academy-tutor)
 
 log()  { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
 fail() { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }

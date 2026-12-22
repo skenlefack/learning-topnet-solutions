@@ -5,6 +5,9 @@
 import { Kafka, Producer, Consumer, EachMessagePayload } from 'kafkajs';
 import { randomUUID } from 'crypto';
 import { AcademyEvent } from '../types';
+import { applyRequestQueueFix } from './request-queue-fix';
+
+applyRequestQueueFix();
 
 let kafka: Kafka | null = null;
 let producerReady: Promise<Producer> | null = null;
