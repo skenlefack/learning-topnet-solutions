@@ -22,6 +22,7 @@ import {
   sendWelcomeEmail,
 } from '@topnet-academy/shared';
 import crypto from 'crypto';
+import { revokeAllRefreshTokens } from '../services/refresh-tokens';
 
 // ---------------------------------------------------------------------------
 // Schemas
@@ -403,6 +404,8 @@ export default async function adminRoutes(app: FastifyInstance) {
       if (!user) {
         return reply.code(404).send({ success: false, error: 'User not found' });
       }
+      // A disabled account loses its long sign-ins on every device
+      if (data.isActive === false) await revokeAllRefreshTokens(userId);
 
       return reply.send({ success: true, data: user });
     },

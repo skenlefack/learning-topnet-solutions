@@ -1,6 +1,8 @@
 // ============================================================================
 // Topnet Solutions Academy — Auth Route
 // POST /auth/login — DEV: seed credentials, PRODUCTION: DB + bcrypt
+// POST /auth/refresh — mobile app: refresh token → new access + refresh token
+// POST /auth/logout — mobile app: revokes its refresh token
 // ============================================================================
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import crypto from 'crypto';
@@ -11,16 +13,29 @@ import {
   sendPasswordResetEmail,
   sendPasswordChangedEmail,
 } from '@topnet-academy/shared';
+import {
+  issueRefreshToken,
+  revokeAllRefreshTokens,
+  revokeRefreshToken,
+  rotateRefreshToken,
+  type TokenUser,
+} from '../services/refresh-tokens';
+
+/** "mobile": the app also receives a refresh token (long sign-in) */
+const clientSchema = z.enum(['web', 'mobile']).optional();
 
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+  client: clientSchema,
 });
+const refreshSchema = z.object({ refreshToken: z.string().min(20).max(200) });
 const registerSchema = z.object({
   firstName: z.string().min(1).max(100),
   lastName: z.string().min(1).max(100),
   email: z.string().email(),
   password: z.string().min(8),
+  client: clientSchema,
 });
 const forgotSchema = z.object({ email: z.string().email() });
 const resetSchema = z.object({
@@ -69,6 +84,99 @@ const DEMO_USERS: Record<string, {
 
 export default async function authRoutes(app: FastifyInstance) {
 
+  type AccountRow = Omit<TokenUser, 'is_active'>;
+
+  /** Access token (JWT, 24 h) with the user's identity and role */
+  const signAccess = (u: AccountRow) =>
+    app.jwt.sign({
+      sub: u.id,
+      email: u.email,
+      firstName: u.first_name,
+      lastName: u.last_name,
+      role: u.role,
+      tenantId: u.tenant_id,
+      tenantLevel: u.tenant_level,
+      preferredLanguage: u.preferred_language,
+    });
+
+  const publicUser = (u: AccountRow) => ({
+    id: u.id,
+    email: u.email,
+    firstName: u.first_name,
+    lastName: u.last_name,
+    role: u.role,
+    tenantId: u.tenant_id,
+    tenantLevel: u.tenant_level,
+    preferredLanguage: u.preferred_language,
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // POST /auth/refresh — trades a refresh token for a new pair (public)
+  // ─────────────────────────────────────────────────────────────────────────
+  app.post(
+    '/auth/refresh',
+    {
+      schema: {
+        summary: 'Refresh the sign-in (mobile app)',
+        tags: ['Auth'],
+        body: {
+          type: 'object' as const,
+          required: ['refreshToken'],
+          properties: { refreshToken: { type: 'string' } },
+        },
+      },
+    },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const parsed = refreshSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return reply.code(401).send({ success: false, error: 'Session expired', code: 'REFRESH_INVALID' });
+      }
+      try {
+        const result = await rotateRefreshToken(parsed.data.refreshToken);
+        if (result.status !== 'ok') {
+          if (result.status === 'reused') app.log.warn('[auth] Refresh token reused: every session of the user revoked');
+          return reply.code(401).send({ success: false, error: 'Session expired', code: 'REFRESH_INVALID' });
+        }
+        return reply.send({
+          success: true,
+          token: signAccess(result.user),
+          refreshToken: result.refreshToken,
+          user: publicUser(result.user),
+        });
+      } catch (err: any) {
+        app.log.error(`[auth] Refresh error: ${err.message}`);
+        return reply.code(503).send({ success: false, error: 'Service unavailable' });
+      }
+    },
+  );
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // POST /auth/logout — revokes the device's refresh token (public)
+  // ─────────────────────────────────────────────────────────────────────────
+  app.post(
+    '/auth/logout',
+    {
+      schema: {
+        summary: 'Sign out (mobile app)',
+        tags: ['Auth'],
+        body: {
+          type: 'object' as const,
+          required: ['refreshToken'],
+          properties: { refreshToken: { type: 'string' } },
+        },
+      },
+    },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const parsed = refreshSchema.safeParse(req.body);
+      if (parsed.success) {
+        await revokeRefreshToken(parsed.data.refreshToken).catch((err: any) =>
+          app.log.error(`[auth] Logout error: ${err.message}`),
+        );
+      }
+      return reply.send({ success: true });
+    },
+  );
+
   app.post(
     '/auth/login',
     {
@@ -81,6 +189,7 @@ export default async function authRoutes(app: FastifyInstance) {
           properties: {
             email: { type: 'string', format: 'email' },
             password: { type: 'string', minLength: 1 },
+            client: { type: 'string', enum: ['web', 'mobile'] },
           },
         },
       },
@@ -139,33 +248,14 @@ export default async function authRoutes(app: FastifyInstance) {
             return reply.code(401).send({ success: false, error: 'Invalid credentials' });
           }
 
-          const token = app.jwt.sign({
-            sub: dbUser.id,
-            email: dbUser.email,
-            firstName: dbUser.first_name,
-            lastName: dbUser.last_name,
-            role: dbUser.role,
-            tenantId: dbUser.tenant_id,
-            tenantLevel: dbUser.tenant_level,
-            preferredLanguage: dbUser.preferred_language,
-          });
-
           // Update last_login_at
           query('UPDATE academy_core.users SET last_login_at = NOW() WHERE id = $1', [dbUser.id]).catch(() => {});
 
           return reply.send({
             success: true,
-            token,
-            user: {
-              id: dbUser.id,
-              email: dbUser.email,
-              firstName: dbUser.first_name,
-              lastName: dbUser.last_name,
-              role: dbUser.role,
-              tenantId: dbUser.tenant_id,
-              tenantLevel: dbUser.tenant_level,
-              preferredLanguage: dbUser.preferred_language,
-            },
+            token: signAccess(dbUser),
+            ...(parsed.data.client === 'mobile' ? { refreshToken: await issueRefreshToken(dbUser.id) } : {}),
+            user: publicUser(dbUser),
           });
         } catch (err: any) {
           app.log.error(`[auth] Production login error: ${err.message}`);
@@ -339,6 +429,8 @@ export default async function authRoutes(app: FastifyInstance) {
           'UPDATE academy_core.password_reset_tokens SET used_at = NOW() WHERE id = $1',
           [resetRow.id],
         );
+        // Every device signs in again with the new password
+        await revokeAllRefreshTokens(resetRow.user_id);
 
         // Send confirmation email (non-blocking)
         const user = await queryOne<{
@@ -378,6 +470,7 @@ export default async function authRoutes(app: FastifyInstance) {
             lastName: { type: 'string', minLength: 1, maxLength: 100 },
             email: { type: 'string', format: 'email' },
             password: { type: 'string', minLength: 8 },
+            client: { type: 'string', enum: ['web', 'mobile'] },
           },
         },
       },
@@ -450,30 +543,12 @@ export default async function authRoutes(app: FastifyInstance) {
           return reply.code(500).send({ success: false, error: 'Registration failed' });
         }
 
-        const token = app.jwt.sign({
-          sub: newUser.id,
-          email: newUser.email,
-          firstName: newUser.first_name,
-          lastName: newUser.last_name,
-          role: newUser.role,
-          tenantId: newUser.tenant_id,
-          tenantLevel: 'continental',
-          preferredLanguage: newUser.preferred_language,
-        });
-
+        const created = { ...newUser, tenant_level: 'continental' };
         return reply.send({
           success: true,
-          token,
-          user: {
-            id: newUser.id,
-            email: newUser.email,
-            firstName: newUser.first_name,
-            lastName: newUser.last_name,
-            role: newUser.role,
-            tenantId: newUser.tenant_id,
-            tenantLevel: 'continental',
-            preferredLanguage: newUser.preferred_language,
-          },
+          token: signAccess(created),
+          ...(parsed.data.client === 'mobile' ? { refreshToken: await issueRefreshToken(newUser.id) } : {}),
+          user: publicUser(created),
         });
       } catch (err: any) {
         app.log.error(`[auth] Register error: ${err.message}`);

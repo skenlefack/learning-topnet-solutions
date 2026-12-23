@@ -43,7 +43,9 @@ async function bootstrap() {
   await app.register(cors, getCorsConfig());
   await app.register(rateLimitPlugin);
   await app.register(requestLoggerPlugin);
-  await app.register(jwt, { secret: getJwtSecret() });
+  // Access tokens last 24 h (as in the other services); the mobile app renews
+  // them with its refresh token (POST /auth/refresh)
+  await app.register(jwt, { secret: getJwtSecret(), sign: { expiresIn: '24h' } });
   await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
   await app.register(authPlugin);
   await app.register(tenantScopePlugin);

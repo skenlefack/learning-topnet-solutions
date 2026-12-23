@@ -11,7 +11,6 @@ import { Button, Title } from '@/components/ui';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { SITE_URL } from '@/lib/api';
-import { queryClient } from '@/lib/queries';
 import { useSession } from '@/lib/session';
 
 function Row({
@@ -88,17 +87,7 @@ export default function ProfileScreen() {
           label="Vérifier un certificat"
           onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}/verify`)}
         />
-        {user ? (
-          <Row
-            icon={LogOut}
-            label="Se déconnecter"
-            danger
-            onPress={() => {
-              signOut();
-              queryClient.removeQueries({ queryKey: ['enrollments'] });
-            }}
-          />
-        ) : null}
+        {user ? <Row icon={LogOut} label="Se déconnecter" danger onPress={signOut} /> : null}
       </View>
 
       <Text style={[styles.version, { color: theme.textMuted }]}>Topnet Solutions Academy · version 1.0.0</Text>

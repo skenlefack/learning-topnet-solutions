@@ -32,7 +32,7 @@ function CertificateCard({ cert }: { cert: Certification }) {
     try {
       await openDocument(
         `${SITE_URL}/api/assessment/certifications/download/${encodeURIComponent(cert.certificate_number)}`,
-        { name: `${cert.certificate_number}.pdf`, headers: authHeaders() },
+        { name: `${cert.certificate_number}.pdf`, headers: await authHeaders() },
       );
     } catch {
       setError('Téléchargement impossible pour le moment.');
