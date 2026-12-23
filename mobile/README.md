@@ -60,6 +60,26 @@ Sans service externe, tout est local au téléphone (`src/lib/notifications.ts`)
 
 Contrepartie : pas de notification instantanée (délai d'une heure environ, selon Android et la batterie).
 
+## Build Android (version signée)
+
+Construite sur ce PC, sans le cloud d'Expo : ni le code ni la clé d'envoi ne quittent la machine.
+
+```bash
+scripts/build-android.sh          # releases/topnet-academy-<version>-<versionCode>.aab pour Google Play
+scripts/build-android.sh --apk    # + un .apk à installer directement sur un téléphone de test
+```
+
+- Il faut Android Studio (son JDK) et le SDK Android. Le script régénère `android/` depuis `app.json`.
+- **Clé d'envoi (upload key)** : `../key/topnet-academy-upload.jks` (à côté de la clé SSH, hors dépôt). Son mot
+  de passe est dans `~/.gradle/gradle.properties` (`TOPNET_UPLOAD_STORE_FILE`, `TOPNET_UPLOAD_KEY_ALIAS`,
+  `TOPNET_UPLOAD_STORE_PASSWORD`, `TOPNET_UPLOAD_KEY_PASSWORD`), lu par `plugins/with-release-signing.js`.
+  Garder une copie des deux dans un coffre de mots de passe. Avec la signature d'application par Google Play,
+  Google garde la clé finale : une clé d'envoi perdue se remplace via le support de la Play Console.
+- Le script vérifie que le `.aab` est bien signé par cette clé.
+- Chaque nouvel envoi sur Google Play exige d'augmenter `expo.android.versionCode` dans `app.json`
+  (et `expo.version` pour le numéro affiché).
+- Fiche du Store, réponses « Sécurité des données » et points restants : `store/google-play.md`.
+
 ## Prochaines étapes
 
 1. ~~Lecteur de leçons (texte, vidéo, documents), quiz, progression, examen final, certificats.~~ Fait.
