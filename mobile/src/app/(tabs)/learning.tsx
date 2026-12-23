@@ -3,7 +3,8 @@
 // ============================================================================
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { CheckCircle2, LogIn } from 'lucide-react-native';
+import { useQuery } from '@tanstack/react-query';
+import { CheckCircle2, CloudDownload, LogIn } from 'lucide-react-native';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +12,7 @@ import { Button, EmptyState, Loading, Title } from '@/components/ui';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { text } from '@/lib/content';
+import { OFFLINE_SUPPORTED, offlineCourses } from '@/lib/offline';
 import { useEnrollments, type Enrollment } from '@/lib/queries';
 import { useSession } from '@/lib/session';
 
@@ -20,7 +22,7 @@ function progressOf(e: Enrollment): number {
   return Math.round(parseFloat(String(e.progress_percent ?? 0)) || 0);
 }
 
-function EnrollmentRow({ item }: { item: Enrollment }) {
+function EnrollmentRow({ item, saved }: { item: Enrollment; saved: boolean }) {
   const theme = useTheme();
   const pct = progressOf(item);
   const done = item.status === 'completed';
@@ -48,6 +50,12 @@ function EnrollmentRow({ item }: { item: Enrollment }) {
           <Text style={[styles.meta, { color: done ? Brand.green : theme.textSecondary }]}>
             {done ? 'Terminé' : `${pct} % · ${item.completed_lessons}/${item.total_lessons} leçons`}
           </Text>
+          {saved ? (
+            <View style={styles.saved}>
+              <CloudDownload size={13} color={Brand.green} />
+              <Text style={[styles.meta, { color: Brand.green }]}>Hors connexion</Text>
+            </View>
+          ) : null}
         </View>
       </View>
     </Pressable>
@@ -59,6 +67,11 @@ export default function LearningScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useSession();
   const enrollments = useEnrollments(!!user);
+  const saved = useQuery({
+    queryKey: ['offline', 'all'],
+    queryFn: offlineCourses,
+    enabled: OFFLINE_SUPPORTED && !!user,
+  });
 
   const header = (
     <View
@@ -93,7 +106,7 @@ export default function LearningScreen() {
       keyExtractor={(e) => e.id}
       renderItem={({ item }) => (
         <View style={{ paddingHorizontal: Spacing.three }}>
-          <EnrollmentRow item={item} />
+          <EnrollmentRow item={item} saved={!!saved.data?.[item.course_id]} />
         </View>
       )}
       ItemSeparatorComponent={() => <View style={{ height: Spacing.two + 4 }} />}
@@ -129,4 +142,5 @@ const styles = StyleSheet.create({
   fill: { height: 6, borderRadius: 3 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   meta: { fontSize: 12, fontWeight: '700' },
+  saved: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto' },
 });

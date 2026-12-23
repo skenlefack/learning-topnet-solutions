@@ -21,6 +21,7 @@ import {
 } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { OfflineCard } from '@/components/offline-card';
 import { Button, Chip, EmptyState, Loading } from '@/components/ui';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -144,6 +145,7 @@ export default function CourseScreen() {
           </View>
 
           <View style={{ gap: Spacing.two }}>{access}</View>
+          {enrollment ? <OfflineCard course={c} enrollmentId={enrollment.id} /> : null}
 
           {description ? <Text style={[styles.body, { color: theme.text }]}>{description}</Text> : null}
 

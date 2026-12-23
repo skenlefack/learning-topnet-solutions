@@ -46,6 +46,7 @@ npx expo export --platform android   # compile le bundle Android
 1. ~~Lecteur de leçons (texte, vidéo, documents), quiz, progression, examen final, certificats.~~ Fait.
 2. ~~Connexion longue durée~~ Fait : jeton d'accès de 24 h renouvelé avec un jeton de rafraîchissement
    (60 jours glissants, remplacé à chaque usage, révoqué à la déconnexion et au changement de mot de passe).
-3. Leçons téléchargeables hors connexion.
+3. ~~Leçons téléchargeables hors connexion~~ Fait (`src/lib/offline.ts`) : cours, leçons et PDF gardés sur le
+   téléphone ; leçons terminées hors connexion envoyées au retour du réseau. Les quiz et vidéos demandent le réseau.
 4. Notifications et tests de niveau avec le conseiller d'orientation.
 5. Build signé (EAS) et publication sur Google Play.

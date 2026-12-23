@@ -6,6 +6,16 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { api, apiData } from '@/lib/api';
 import type { LocalText } from '@/lib/content';
+import {
+  isNetworkError,
+  OFFLINE_SUPPORTED,
+  offlineCompleted,
+  offlineLesson,
+  offlineOutline,
+  pendingCount,
+  queueCompletion,
+  refreshOfflineLesson,
+} from '@/lib/offline';
 import { queryClient } from '@/lib/queries';
 
 export type LessonType = 'video' | 'text' | 'quiz' | 'practical' | 'replay';
@@ -30,7 +40,15 @@ export function useCourseOutline(courseId: string | undefined, enabled: boolean)
   return useQuery({
     queryKey: ['outline', courseId],
     queryFn: async () => {
-      const modules = await apiData<OutlineModule[]>(`/courses/modules/course/${courseId}`);
+      let modules: OutlineModule[];
+      try {
+        modules = await apiData<OutlineModule[]>(`/courses/modules/course/${courseId}`);
+      } catch (err) {
+        // Offline: the outline of a downloaded course
+        const saved = isNetworkError(err) ? await offlineOutline<OutlineModule[]>(courseId!) : null;
+        if (!saved) throw err;
+        modules = saved;
+      }
       return [...modules]
         .sort((a, b) => a.sort_order - b.sort_order)
         .map((m) => ({ ...m, lessons: [...(m.lessons ?? [])].sort((a, b) => a.sortOrder - b.sortOrder) }));
@@ -51,8 +69,19 @@ export function useCompletedLessons(enrollmentId: string | undefined) {
   return useQuery({
     queryKey: ['course-progress', enrollmentId],
     queryFn: async () => {
-      const rows = await apiData<LessonProgress[]>(`/learning/progress/${enrollmentId}`);
-      return new Set(rows.filter((r) => r.is_completed).map((r) => r.lesson_id));
+      try {
+        const rows = await apiData<LessonProgress[]>(`/learning/progress/${enrollmentId}`);
+        const done = new Set(rows.filter((r) => r.is_completed).map((r) => r.lesson_id));
+        // Completions made offline and not sent yet still count
+        if (OFFLINE_SUPPORTED && (await pendingCount()) > 0) {
+          for (const id of (await offlineCompleted(enrollmentId!)) ?? []) done.add(id);
+        }
+        return done;
+      } catch (err) {
+        const saved = isNetworkError(err) ? await offlineCompleted(enrollmentId!) : null;
+        if (!saved) throw err;
+        return saved;
+      }
     },
     enabled: !!enrollmentId,
     staleTime: 0,
@@ -76,6 +105,8 @@ export interface LessonContent {
   documentUrl?: string;
   documentName?: string;
   documentType?: string;
+  /** The document saved with a downloaded course */
+  localDocumentUri?: string;
   questions?: QuizQuestion[];
   totalTime?: number | null;
   passingScore?: number;
@@ -98,12 +129,25 @@ export interface LessonContext {
   progress: LessonProgress | null;
   prev: string | null;
   next: string | null;
+  /** Read from the copy kept on the phone (no network) */
+  offline?: boolean;
 }
 
 export function useLessonContext(lessonId: string | undefined) {
   return useQuery({
     queryKey: ['lesson', lessonId],
-    queryFn: () => apiData<LessonContext>(`/learning/lessons/${lessonId}/context`),
+    queryFn: async (): Promise<LessonContext> => {
+      try {
+        const ctx = await apiData<LessonContext>(`/learning/lessons/${lessonId}/context`);
+        void refreshOfflineLesson(lessonId!, ctx).catch(() => undefined);
+        return ctx;
+      } catch (err) {
+        // Offline: the copy kept with the downloaded course
+        const saved = isNetworkError(err) ? await offlineLesson<LessonContext>(lessonId!) : null;
+        if (!saved) throw err;
+        return { ...saved, offline: true };
+      }
+    },
     enabled: !!lessonId,
     staleTime: 0,
   });
@@ -118,8 +162,15 @@ function refreshProgress(lessonId: string, enrollmentId: string) {
 
 export function useCompleteLesson(lessonId: string, enrollmentId: string | undefined) {
   return useMutation({
-    mutationFn: () =>
-      api('/learning/progress', { method: 'POST', body: { lessonId, enrollmentId, isCompleted: true } }),
+    mutationFn: async () => {
+      try {
+        await api('/learning/progress', { method: 'POST', body: { lessonId, enrollmentId, isCompleted: true } });
+      } catch (err) {
+        // No network: kept on the phone and sent when the network is back
+        if (!(OFFLINE_SUPPORTED && enrollmentId && isNetworkError(err))) throw err;
+        await queueCompletion(lessonId, enrollmentId);
+      }
+    },
     onSuccess: () => enrollmentId && refreshProgress(lessonId, enrollmentId),
   });
 }

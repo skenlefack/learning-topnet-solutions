@@ -5,7 +5,16 @@
 // ============================================================================
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { CheckCircle2, ChevronLeft, ChevronRight, FileText, HelpCircle, Lock, Wrench } from 'lucide-react-native';
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  CloudOff,
+  FileText,
+  HelpCircle,
+  Lock,
+  Wrench,
+} from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,7 +28,8 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api';
 import { lessonHtml, text } from '@/lib/content';
-import { openDocument } from '@/lib/files';
+import { openDocument, openLocalDocument } from '@/lib/files';
+import { isNetworkError } from '@/lib/offline';
 import { answerPayload, useCompleteLesson, useLessonContext, useSubmitQuiz, type LessonContext } from '@/lib/learning';
 
 const READ_AT = 0.9;
@@ -76,6 +86,15 @@ export default function LessonScreen() {
           {text(course.title)}
         </Text>
         <Text style={[styles.title, { color: theme.text }]}>{text(lesson.title)}</Text>
+
+        {ctx.data.offline ? (
+          <View style={[styles.notice, { backgroundColor: theme.backgroundElement }]}>
+            <CloudOff size={18} color={theme.textSecondary} />
+            <Text style={[styles.noticeText, { color: theme.textSecondary, flex: 1 }]}>
+              Hors connexion : votre progression sera envoyée au retour du réseau.
+            </Text>
+          </View>
+        ) : null}
 
         {done ? (
           <View style={[styles.notice, { backgroundColor: `${Brand.green}14` }]}>
@@ -237,7 +256,11 @@ function LessonDocument({ ctx, onOpened }: { ctx: LessonContext; onOpened: () =>
     setOpening(true);
     setError('');
     try {
-      await openDocument(content.documentUrl!, { name, mimeType: content.documentType });
+      if (content.localDocumentUri) {
+        await openLocalDocument(content.localDocumentUri, { name, mimeType: content.documentType });
+      } else {
+        await openDocument(content.documentUrl!, { name, mimeType: content.documentType });
+      }
       onOpened();
     } catch {
       setError('Ouverture impossible. Vérifiez votre connexion puis réessayez.');
@@ -301,7 +324,9 @@ function LessonQuiz({ ctx }: { ctx: LessonContext }) {
   const error = submit.error
     ? submit.error instanceof ApiError && submit.error.code === 'NOT_ENROLLED'
       ? 'Inscrivez-vous au cours pour passer ce quiz.'
-      : submit.error.message || 'Envoi impossible, réessayez.'
+      : isNetworkError(submit.error)
+        ? 'Le quiz est corrigé en ligne : vos réponses sont gardées, validez dès le retour du réseau.'
+        : submit.error.message || 'Envoi impossible, réessayez.'
     : undefined;
 
   return (

@@ -36,3 +36,16 @@ export async function openDocument(
     await WebBrowser.openBrowserAsync(url);
   }
 }
+
+/** A document already on the phone (saved with a downloaded course) */
+export async function openLocalDocument(uri: string, options: { name: string; mimeType?: string }) {
+  const mimeType = options.mimeType || 'application/pdf';
+  const file = new File(uri);
+  if (await File.canPreview(file, { mimeType })) {
+    await File.preview(file, { mimeType, title: options.name });
+  } else if (await Sharing.isAvailableAsync()) {
+    await Sharing.shareAsync(file.uri, { mimeType });
+  } else {
+    throw new Error('No viewer');
+  }
+}

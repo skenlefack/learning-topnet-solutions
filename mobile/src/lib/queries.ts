@@ -6,6 +6,7 @@ import { QueryClient, useQuery } from '@tanstack/react-query';
 
 import { apiData } from '@/lib/api';
 import type { Category, CourseDetail, CourseSummary, LocalText, PopularPath } from '@/lib/content';
+import { isNetworkError, offlineCourseDetail, offlineEnrollments, saveEnrollments } from '@/lib/offline';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -104,7 +105,18 @@ export interface Enrollment {
 export function useEnrollments(enabled: boolean) {
   return useQuery({
     queryKey: ['enrollments'],
-    queryFn: () => apiData<Enrollment[]>('/learning/enrollments'),
+    queryFn: async () => {
+      try {
+        const list = await apiData<Enrollment[]>('/learning/enrollments');
+        void saveEnrollments(list);
+        return list;
+      } catch (err) {
+        // Offline launch: the list as last seen
+        const saved = isNetworkError(err) ? await offlineEnrollments<Enrollment[]>() : null;
+        if (!saved) throw err;
+        return saved;
+      }
+    },
     enabled,
     staleTime: 30_000,
   });
@@ -132,11 +144,18 @@ export interface PathDetail {
 export function useCourse(idOrSlug: string | undefined) {
   return useQuery({
     queryKey: ['course', idOrSlug],
-    queryFn: () =>
-      apiData<CourseDetail>(`/public/courses/${encodeURIComponent(idOrSlug!)}`, {
-        params: { lang: 'fr' },
-        auth: false,
-      }),
+    queryFn: async () => {
+      try {
+        return await apiData<CourseDetail>(`/public/courses/${encodeURIComponent(idOrSlug!)}`, {
+          params: { lang: 'fr' },
+          auth: false,
+        });
+      } catch (err) {
+        const saved = isNetworkError(err) ? await offlineCourseDetail(idOrSlug!) : null;
+        if (!saved) throw err;
+        return saved;
+      }
+    },
     enabled: !!idOrSlug,
   });
 }
