@@ -505,7 +505,8 @@
     "verifyHint": "Enter the number printed on the certificate to confirm it is genuine.",
     "verifyPlaceholder": "Certificate no.",
     "verifyButton": "Verify",
-    "backToTop": "Back to top"
+    "backToTop": "Back to top",
+    "privacy": "Privacy policy"
   },
   "landingNav": {
     "home": "Home",

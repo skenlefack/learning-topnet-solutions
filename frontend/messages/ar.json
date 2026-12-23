@@ -505,7 +505,8 @@
     "verifyHint": "أدخل الرقم المدون على الشهادة للتأكد من صحتها.",
     "verifyPlaceholder": "رقم الشهادة",
     "verifyButton": "تحقق",
-    "backToTop": "أعلى الصفحة"
+    "backToTop": "أعلى الصفحة",
+    "privacy": "سياسة الخصوصية"
   },
   "landingNav": {
     "home": "الرئيسية",

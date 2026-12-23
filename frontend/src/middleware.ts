@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const AUTH_COOKIE_NAME = 'topnet-token';
 
-const PUBLIC_PATHS = ['/login', '/register', '/auth/callback', '/api/', '/verify', '/catalog', '/category', '/paths', '/skills', '/shop', '/cart', '/orders', '/wallet', '/sponsor', '/test', '/search', '/sitemap.xml', '/robots.txt'];
+const PUBLIC_PATHS = ['/login', '/register', '/auth/callback', '/api/', '/verify', '/catalog', '/category', '/paths', '/skills', '/shop', '/cart', '/orders', '/wallet', '/sponsor', '/test', '/search', '/confidentialite', '/sitemap.xml', '/robots.txt'];
 
 // Category addresses renamed on 2026-12-15 (they came from an earlier project):
 // the old ones keep working through a permanent redirect

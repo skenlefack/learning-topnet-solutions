@@ -249,7 +249,14 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <p className="text-center text-[10px] text-[#adb5bd] mt-6">
+          <p className="text-center text-xs text-[#6c757d] mt-6">
+            En créant un compte, vous acceptez notre{' '}
+            <Link href="/confidentialite" className="underline hover:text-[#1B0CB3]">
+              politique de confidentialité
+            </Link>
+            .
+          </p>
+          <p className="text-center text-[10px] text-[#adb5bd] mt-2">
             Topnet Solutions &copy; {new Date().getFullYear()} — Tous droits reserves
           </p>
         </motion.div>

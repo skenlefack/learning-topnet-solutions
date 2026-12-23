@@ -1991,7 +1991,13 @@ function Footer() {
       {/* Bottom bar */}
       <div className="relative border-t border-[#dee2e6]/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6c757d]">
-          <p>&copy; {new Date().getFullYear()} {t_footer('copyright')}</p>
+          <p>
+            &copy; {new Date().getFullYear()} {t_footer('copyright')}
+            <span className="mx-2">·</span>
+            <Link href="/confidentialite" className="hover:text-[#1B0CB3] transition-colors">
+              {t_footer('privacy')}
+            </Link>
+          </p>
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             className="group inline-flex items-center gap-2 font-semibold text-[#495057] hover:text-[#1B0CB3] transition-colors"

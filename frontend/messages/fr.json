@@ -505,7 +505,8 @@
     "verifyHint": "Saisissez le numéro inscrit sur le certificat pour confirmer son authenticité.",
     "verifyPlaceholder": "N° de certificat",
     "verifyButton": "Vérifier",
-    "backToTop": "Haut de page"
+    "backToTop": "Haut de page",
+    "privacy": "Politique de confidentialité"
   },
   "landingNav": {
     "home": "Accueil",
