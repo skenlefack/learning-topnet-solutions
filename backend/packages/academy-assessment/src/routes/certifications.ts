@@ -66,10 +66,12 @@ export async function certificationRoutes(app: FastifyInstance) {
     },
   }, async (req: any, reply) => {
     const cert = await queryOne(`
-      SELECT c.*, u.first_name, u.last_name, co.title AS course_title
+      SELECT c.*, u.first_name, u.last_name, COALESCE(co.title, lp.title) AS course_title
       FROM academy_core.certifications c
       JOIN academy_core.users u ON u.id = c.user_id
-      JOIN academy_core.courses co ON co.id = c.course_id
+      -- A path certificate has no course: it carries the path's title
+      LEFT JOIN academy_core.courses co ON co.id = c.course_id
+      LEFT JOIN academy_core.learning_paths lp ON lp.id = c.path_id
       WHERE c.certificate_number = $1
     `, [req.params.certNumber]);
 
@@ -92,9 +94,12 @@ export async function certificationRoutes(app: FastifyInstance) {
   }, async (req: any, reply) => {
     try {
       const certs = await query(`
-        SELECT c.*, co.title AS course_title, co.slug AS course_slug
+        SELECT c.*, COALESCE(co.title, lp.title) AS course_title, co.slug AS course_slug,
+               lp.slug AS path_slug
         FROM academy_core.certifications c
-        JOIN academy_core.courses co ON co.id = c.course_id
+        -- A path certificate has no course: it carries the path's title
+        LEFT JOIN academy_core.courses co ON co.id = c.course_id
+        LEFT JOIN academy_core.learning_paths lp ON lp.id = c.path_id
         WHERE c.user_id = $1
         ORDER BY c.issued_at DESC
       `, [req.user.sub]);

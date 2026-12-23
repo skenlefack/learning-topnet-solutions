@@ -7,14 +7,26 @@ import { useMutation } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { BookOpen, CheckCircle2, Clock, Layers, Lock, PlayCircle } from 'lucide-react-native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  BookOpen,
+  CheckCircle2,
+  Circle,
+  Clock,
+  FileText,
+  HelpCircle,
+  Layers,
+  Lock,
+  PlayCircle,
+  Wrench,
+} from 'lucide-react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Chip, EmptyState, Loading } from '@/components/ui';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api, ApiError } from '@/lib/api';
 import { hours, LEVEL_LABELS, plain, text } from '@/lib/content';
+import { useCompletedLessons, useCourseOutline, type LessonType, type OutlineModule } from '@/lib/learning';
 import { queryClient, useCourse, useEnrollments } from '@/lib/queries';
 import { useSession } from '@/lib/session';
 
@@ -24,6 +36,9 @@ export default function CourseScreen() {
   const { user } = useSession();
   const course = useCourse(id);
   const enrollments = useEnrollments(!!user);
+  const enrollment = enrollments.data?.find((e) => e.course_id === course.data?.id);
+  const outline = useCourseOutline(course.data?.id, !!enrollment);
+  const completed = useCompletedLessons(enrollment?.id);
 
   const enroll = useMutation({
     mutationFn: (courseId: string) => api('/learning/enrollments', { method: 'POST', body: { courseId } }),
@@ -34,7 +49,6 @@ export default function CourseScreen() {
   if (!course.data) return <EmptyState title="Cours introuvable" message="Ce cours n'est plus disponible." />;
 
   const c = course.data;
-  const enrollment = enrollments.data?.find((e) => e.course_id === c.id);
   const h = hours(c.estimated_hours);
   const lessons = c.modules.reduce((n, m) => n + (m.lesson_count || 0), 0);
   const description = plain(text(c.description));
@@ -43,14 +57,34 @@ export default function CourseScreen() {
   if (!user) {
     access = <Button label="Se connecter pour commencer" onPress={() => router.push('/login')} />;
   } else if (enrollment) {
+    const all = (outline.data ?? []).flatMap((m) => m.lessons ?? []);
+    const doneCount = all.filter((l) => completed.data?.has(l.id)).length;
+    const nextLesson = all.find((l) => !completed.data?.has(l.id)) ?? all[0];
+    const pct = all.length ? Math.round((doneCount / all.length) * 100) : 0;
     access = (
-      <View style={[styles.notice, { backgroundColor: `${Brand.green}14` }]}>
-        <CheckCircle2 size={20} color={Brand.green} />
-        <Text style={[styles.noticeText, { color: theme.text }]}>
-          {enrollment.status === 'completed'
-            ? 'Cours terminé : bravo !'
-            : 'Ce cours est dans votre espace. Retrouvez-le dans « Mes cours ».'}
+      <View style={[styles.progressCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+        <View style={styles.progressHead}>
+          <Text style={[styles.progressLabel, { color: theme.text }]}>
+            {enrollment.status === 'completed' ? 'Cours terminé : bravo !' : 'Votre progression'}
+          </Text>
+          <Text style={[styles.progressValue, { color: pct === 100 ? Brand.green : theme.tint }]}>{pct} %</Text>
+        </View>
+        <View style={[styles.track, { backgroundColor: theme.backgroundElement }]}>
+          <View style={[styles.fill, { width: `${pct}%`, backgroundColor: pct === 100 ? Brand.green : Brand.blue }]} />
+        </View>
+        <Text style={[styles.moduleMeta, { color: theme.textSecondary }]}>
+          {doneCount} / {all.length} leçons terminées
         </Text>
+        {nextLesson ? (
+          <Button
+            label={doneCount === 0 ? 'Commencer le cours' : pct === 100 ? 'Revoir le cours' : 'Continuer'}
+            variant={doneCount === 0 ? 'success' : 'primary'}
+            icon={<PlayCircle size={18} color="#fff" />}
+            onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: nextLesson.id } })}
+          />
+        ) : outline.isPending ? (
+          <Loading />
+        ) : null}
       </View>
     );
   } else if (!c.is_paid) {
@@ -115,24 +149,85 @@ export default function CourseScreen() {
 
           <View style={{ gap: Spacing.two }}>
             <Text style={[styles.section, { color: theme.text }]}>Programme</Text>
-            {c.modules.map((m, i) => (
-              <View key={m.id} style={[styles.module, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                <View style={styles.moduleIndex}>
-                  <Text style={styles.moduleIndexText}>{i + 1}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.moduleTitle, { color: theme.text }]}>{text(m.title)}</Text>
-                  <Text style={[styles.moduleMeta, { color: theme.textSecondary }]}>
-                    {m.lesson_count} leçon{m.lesson_count > 1 ? 's' : ''}
-                    {m.estimated_minutes ? ` · ${Math.round(m.estimated_minutes)} min` : ''}
-                  </Text>
-                </View>
-              </View>
-            ))}
+            {enrollment && outline.data
+              ? outline.data.map((m, i) => <ModuleLessons key={m.id} module={m} index={i} completed={completed.data} />)
+              : c.modules.map((m, i) => (
+                  <View key={m.id} style={[styles.module, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                    <View style={styles.moduleIndex}>
+                      <Text style={styles.moduleIndexText}>{i + 1}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.moduleTitle, { color: theme.text }]}>{text(m.title)}</Text>
+                      <Text style={[styles.moduleMeta, { color: theme.textSecondary }]}>
+                        {m.lesson_count} leçon{m.lesson_count > 1 ? 's' : ''}
+                        {m.estimated_minutes ? ` · ${Math.round(m.estimated_minutes)} min` : ''}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
           </View>
         </View>
       </ScrollView>
     </>
+  );
+}
+
+const LESSON_ICONS: Record<LessonType, typeof FileText> = {
+  video: PlayCircle,
+  replay: PlayCircle,
+  text: FileText,
+  quiz: HelpCircle,
+  practical: Wrench,
+};
+
+/** A module of an enrolled course: its lessons, ticked once completed */
+function ModuleLessons({
+  module: m,
+  index,
+  completed,
+}: {
+  module: OutlineModule;
+  index: number;
+  completed?: Set<string>;
+}) {
+  const theme = useTheme();
+  const lessons = m.lessons ?? [];
+  const done = lessons.filter((l) => completed?.has(l.id)).length;
+  return (
+    <View style={[styles.moduleCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+      <View style={styles.moduleHead}>
+        <View
+          style={[
+            styles.moduleIndex,
+            done === lessons.length && lessons.length > 0 && { backgroundColor: Brand.green },
+          ]}>
+          <Text style={styles.moduleIndexText}>{index + 1}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.moduleTitle, { color: theme.text }]}>{text(m.title)}</Text>
+          <Text style={[styles.moduleMeta, { color: theme.textSecondary }]}>
+            {done} / {lessons.length} leçon{lessons.length > 1 ? 's' : ''}
+          </Text>
+        </View>
+      </View>
+      {lessons.map((l) => {
+        const isDone = !!completed?.has(l.id);
+        const TypeIcon = LESSON_ICONS[l.type] ?? FileText;
+        return (
+          <Pressable
+            key={l.id}
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/lesson/[id]', params: { id: l.id } })}
+            style={({ pressed }) => [styles.lesson, { borderColor: theme.border, opacity: pressed ? 0.7 : 1 }]}>
+            {isDone ? <CheckCircle2 size={20} color={Brand.green} /> : <Circle size={20} color={theme.textMuted} />}
+            <Text style={[styles.lessonTitle, { color: theme.text }]} numberOfLines={2}>
+              {text(l.title)}
+            </Text>
+            <TypeIcon size={16} color={theme.textSecondary} />
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
@@ -183,4 +278,22 @@ const styles = StyleSheet.create({
   moduleIndexText: { color: '#fff', fontWeight: '900' },
   moduleTitle: { fontSize: 15, fontWeight: '700', lineHeight: 20 },
   moduleMeta: { fontSize: 12, fontWeight: '600', marginTop: 2 },
+  moduleCard: { borderWidth: 1, borderRadius: Radius.md, overflow: 'hidden' },
+  moduleHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three },
+  lesson: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two + 4,
+    borderTopWidth: 1,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two + 4,
+    minHeight: 48,
+  },
+  lessonTitle: { flex: 1, fontSize: 14, fontWeight: '600', lineHeight: 19 },
+  progressCard: { borderWidth: 1, borderRadius: Radius.md, padding: Spacing.three, gap: Spacing.two + 4 },
+  progressHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  progressLabel: { fontSize: 15, fontWeight: '800' },
+  progressValue: { fontSize: 18, fontWeight: '900' },
+  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: 4 },
 });

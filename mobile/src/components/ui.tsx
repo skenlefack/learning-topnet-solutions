@@ -61,6 +61,8 @@ export function Button({
   disabled,
   icon,
   style,
+  accessibilityLabel,
+  iconAfter,
 }: {
   label: string;
   onPress: () => void;
@@ -69,6 +71,10 @@ export function Button({
   disabled?: boolean;
   icon?: ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** For a button showing only an icon */
+  accessibilityLabel?: string;
+  /** Icon after the label (an arrow to go forward) */
+  iconAfter?: boolean;
 }) {
   const theme = useTheme();
   const bg = variant === 'primary' ? Brand.blue : variant === 'success' ? Brand.green : 'transparent';
@@ -76,6 +82,8 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: disabled || loading }}
       onPress={onPress}
       disabled={disabled || loading}
       style={({ pressed }) => [
@@ -88,8 +96,9 @@ export function Button({
         <ActivityIndicator color={fg} />
       ) : (
         <>
-          {icon}
-          <Text style={[styles.buttonText, { color: fg }]}>{label}</Text>
+          {iconAfter ? null : icon}
+          {label ? <Text style={[styles.buttonText, { color: fg }]}>{label}</Text> : null}
+          {iconAfter ? icon : null}
         </>
       )}
     </Pressable>

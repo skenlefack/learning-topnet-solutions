@@ -40,6 +40,9 @@ export default function RootLayout() {
             <Stack.Screen name="course/[id]" options={{ title: '' }} />
             <Stack.Screen name="path/[slug]" options={{ title: '' }} />
             <Stack.Screen name="category/[slug]" options={{ title: '' }} />
+            <Stack.Screen name="lesson/[id]" options={{ title: '' }} />
+            <Stack.Screen name="exam/[pathId]" options={{ title: 'Examen final', gestureEnabled: false }} />
+            <Stack.Screen name="certificates" options={{ title: 'Mes certificats' }} />
             <Stack.Screen name="login" options={{ presentation: 'modal', title: 'Connexion' }} />
           </Stack>
         </ThemeProvider>

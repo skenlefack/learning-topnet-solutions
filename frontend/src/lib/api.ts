@@ -232,7 +232,7 @@ export const learningApi = {
     apiFetch('/api/learning/dashboard', { token }),
   leaderboard: (token: string, params?: { period?: string; tenantId?: string; page?: number; limit?: number }) =>
     apiFetch('/api/learning/dashboard/leaderboard', { token, params }),
-  videoHeartbeat: (token: string, data: { lessonId: string; enrollmentId: string; position: number; duration: number }) =>
+  videoHeartbeat: (token: string, data: { lessonId: string; enrollmentId: string; position: number; seconds: number }) =>
     apiFetch('/api/learning/progress/video-heartbeat', { token, method: 'POST', body: JSON.stringify(data) }),
   videoResume: (token: string, lessonId: string) =>
     apiFetch(`/api/learning/progress/resume/${lessonId}`, { token }),

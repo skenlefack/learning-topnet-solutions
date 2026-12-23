@@ -514,7 +514,8 @@ function VideoPlayer({
         lessonId: lesson.id,
         enrollmentId: enrollment.id,
         position: Math.floor(video.currentTime),
-        duration: Math.floor(video.duration || 0),
+        // Seconds watched since the last beat
+        seconds: HEARTBEAT_INTERVAL / 1000,
       }).catch(() => {});
     }, HEARTBEAT_INTERVAL);
 

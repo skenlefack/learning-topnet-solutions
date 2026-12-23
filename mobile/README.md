@@ -32,7 +32,10 @@ npx expo export --platform android   # compile le bundle Android
 
 ## Organisation
 
-- `src/app/` : les écrans (un fichier = une route). `(tabs)/` : Accueil, Explorer, Mes cours, Profil.
+- `src/app/` : les écrans (un fichier = une route). `(tabs)/` : Accueil, Explorer, Mes cours, Profil ;
+  `lesson/[id]` : lecteur de leçons ; `exam/[pathId]` : examen final d'un parcours ; `certificates` : certificats.
+- `src/components/lesson-html.tsx` : composant DOM (`'use dom'`) qui affiche le texte HTML des leçons
+  (tableaux, listes, code) comme sur le site.
 - `src/lib/` : client API, session (jeton dans le stockage sécurisé du téléphone), requêtes, helpers.
 - `src/components/` : cartes de cours et de parcours, éléments d'interface.
 - Les dossiers `android/` et `ios/` sont générés (`npx expo prebuild`) : ne pas les modifier à la main,
@@ -40,7 +43,7 @@ npx expo export --platform android   # compile le bundle Android
 
 ## Prochaines étapes
 
-1. Lecteur de leçons (texte, vidéo, documents), quiz, progression, examen final, certificats.
+1. ~~Lecteur de leçons (texte, vidéo, documents), quiz, progression, examen final, certificats.~~ Fait.
 2. Jeton de longue durée (rafraîchissement) côté backend : aujourd'hui il expire après 24 h.
 3. Leçons téléchargeables hors connexion.
 4. Notifications et tests de niveau avec le conseiller d'orientation.

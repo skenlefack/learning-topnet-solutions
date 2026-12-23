@@ -27,6 +27,11 @@ export function setAuthToken(token: string | null) {
   authToken = token;
 }
 
+/** Authorization header for requests made outside api() (file downloads) */
+export function authHeaders(): Record<string, string> {
+  return authToken ? { Authorization: `Bearer ${authToken}` } : {};
+}
+
 /** Called once when the API refuses the token (expired or revoked) */
 export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;

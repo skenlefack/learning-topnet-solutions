@@ -78,8 +78,9 @@ export default async function progressRoutes(app: FastifyInstance) {
         JOIN academy_core.lessons l ON l.id = pt.lesson_id
         JOIN academy_core.modules m ON m.id = l.module_id
         WHERE pt.enrollment_id = $1
+          AND (pt.user_id = $2 OR $3)
         ORDER BY m.sort_order, l.sort_order
-      `, [req.params.enrollmentId]);
+      `, [req.params.enrollmentId, req.user.sub, isStaffRole(req.user.role)]);
 
       return reply.send({ success: true, data: progress });
     },

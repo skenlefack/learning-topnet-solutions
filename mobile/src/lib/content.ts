@@ -101,3 +101,33 @@ const PATH_THEMES: { match: RegExp; from: string; to: string; icon: string }[] =
 export function pathTheme(slug: string) {
   return PATH_THEMES.find((t) => t.match.test(slug)) ?? { from: Brand.blue, to: Brand.night, icon: 'GraduationCap' };
 }
+
+/**
+ * HTML for a lesson body: kept as is when it is already HTML; plain text
+ * (practical work: blank-line paragraphs, "1." / "-" lists, **bold**) is
+ * turned into paragraphs and lists
+ */
+export function lessonHtml(value: string): string {
+  // Bodies may keep literal "\n" between their HTML blocks
+  if (/<(p|div|ul|ol|h[1-6]|table|br|pre)\b/i.test(value)) return value.replace(/>\s*(\n)+\s*</g, '>\n<');
+  const inline = (s: string) =>
+    s
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  return value
+    .replace(/\r/g, '')
+    .split(/\n\s*\n/)
+    .map((block) => {
+      const lines = block.split('\n').filter((l) => l.trim());
+      if (lines.length && lines.every((l) => /^\s*\d+[.)]\s/.test(l))) {
+        return `<ol>${lines.map((l) => `<li>${inline(l.replace(/^\s*\d+[.)]\s/, ''))}</li>`).join('')}</ol>`;
+      }
+      if (lines.length && lines.every((l) => /^\s*[-•*]\s/.test(l))) {
+        return `<ul>${lines.map((l) => `<li>${inline(l.replace(/^\s*[-•*]\s/, ''))}</li>`).join('')}</ul>`;
+      }
+      return `<p>${lines.map(inline).join('<br>')}</p>`;
+    })
+    .join('');
+}
