@@ -20,6 +20,10 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Explorer</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="tests">
+        <NativeTabs.Trigger.Label>Tests</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'checkmark.seal', selected: 'checkmark.seal.fill' }} md="quiz" />
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="learning">
         <NativeTabs.Trigger.Label>Mes cours</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'book', selected: 'book.fill' }} md="menu_book" />

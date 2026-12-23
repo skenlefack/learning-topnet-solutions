@@ -215,9 +215,9 @@ async function handleEnrollmentCreated(event: AcademyEvent): Promise<void> {
     userId,
     event.tenantId,
     'enrollment',
-    { fr: 'Inscription confirmee', en: 'Enrollment confirmed' },
+    { fr: 'Inscription confirmée', en: 'Enrollment confirmed' },
     {
-      fr: `Vous etes inscrit au cours "${courseTitle.fr || courseTitle.en || ''}"`,
+      fr: `Vous êtes inscrit au cours « ${courseTitle.fr || courseTitle.en || ''} ».`,
       en: `You have been enrolled in "${courseTitle.en || courseTitle.fr || ''}"`,
     },
     { courseId },
@@ -281,9 +281,9 @@ async function handleOrderRefunded(event: AcademyEvent): Promise<void> {
     userId,
     event.tenantId,
     'order',
-    { fr: 'Remboursement effectue', en: 'Refund processed' },
+    { fr: 'Remboursement effectué', en: 'Refund processed' },
     {
-      fr: `Votre commande ${orderRef} a ete remboursee.`,
+      fr: `Votre commande ${orderRef} a été remboursée.`,
       en: `Your order ${orderRef} has been refunded.`,
     },
     { orderRef },
@@ -304,7 +304,7 @@ async function handleCertificationNotification(event: AcademyEvent): Promise<voi
     'certification',
     { fr: 'Certification obtenue !', en: 'Certification earned!' },
     {
-      fr: `Felicitations ! Votre certificat ${certNumber || ''} est disponible.`,
+      fr: `Félicitations ! Votre certificat ${certNumber || ''} est disponible.`,
       en: `Congratulations! Your certificate ${certNumber || ''} is now available.`,
     },
     { courseId, certNumber },
@@ -342,7 +342,7 @@ async function handleLiveStarted(event: AcademyEvent): Promise<void> {
       'live_started',
       { fr: 'Session live en cours !', en: 'Live session started!' },
       {
-        fr: `La session "${localTitle.fr || localTitle.en || ''}" a commence.`,
+        fr: `La session « ${localTitle.fr || localTitle.en || ''} » a commencé.`,
         en: `The session "${localTitle.en || localTitle.fr || ''}" has started.`,
       },
       { sessionId, courseId },
@@ -432,9 +432,9 @@ async function handleProgressUpdated(event: AcademyEvent): Promise<void> {
         userId,
         event.tenantId,
         'course_completed',
-        { fr: 'Cours termine !', en: 'Course completed!' },
+        { fr: 'Cours terminé !', en: 'Course completed!' },
         {
-          fr: `Felicitations ! Vous avez termine toutes les lecons du cours "${courseTitle.fr || courseTitle.en || ''}"`,
+          fr: `Félicitations ! Vous avez terminé toutes les leçons du cours « ${courseTitle.fr || courseTitle.en || ''} ».`,
           en: `Congratulations! You have completed all lessons in "${courseTitle.en || courseTitle.fr || ''}"`,
         },
         { courseId: resolvedCourseId },

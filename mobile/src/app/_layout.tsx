@@ -7,6 +7,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 
+import { NotificationsBridge } from '@/components/notifications-bridge';
 import { OfflineSync } from '@/components/offline-sync';
 import { Brand } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -32,6 +33,7 @@ export default function RootLayout() {
         <ThemeProvider value={theme}>
           <SplashController />
           <OfflineSync />
+          <NotificationsBridge />
           <StatusBar style="auto" />
           <Stack
             screenOptions={{
@@ -45,6 +47,11 @@ export default function RootLayout() {
             <Stack.Screen name="lesson/[id]" options={{ title: '' }} />
             <Stack.Screen name="exam/[pathId]" options={{ title: 'Examen final', gestureEnabled: false }} />
             <Stack.Screen name="certificates" options={{ title: 'Mes certificats' }} />
+            <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
+            <Stack.Screen name="skills/[code]" options={{ title: '' }} />
+            <Stack.Screen name="skills/history" options={{ title: 'Mes résultats' }} />
+            <Stack.Screen name="skills/result/[id]" options={{ title: 'Résultat' }} />
+            <Stack.Screen name="skill-test" options={{ title: 'Test', gestureEnabled: false }} />
             <Stack.Screen name="login" options={{ presentation: 'modal', title: 'Connexion' }} />
           </Stack>
         </ThemeProvider>

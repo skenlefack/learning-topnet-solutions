@@ -31,6 +31,7 @@ import { lessonHtml, text } from '@/lib/content';
 import { openDocument, openLocalDocument } from '@/lib/files';
 import { isNetworkError } from '@/lib/offline';
 import { answerPayload, useCompleteLesson, useLessonContext, useSubmitQuiz, type LessonContext } from '@/lib/learning';
+import { scheduleStudyReminder } from '@/lib/notifications';
 
 const READ_AT = 0.9;
 
@@ -45,6 +46,12 @@ export default function LessonScreen() {
   useEffect(() => {
     readRef.current = false;
   }, [id]);
+
+  // Studying now: the reminder moves two days later
+  const studied = ctx.data?.enrollment ? ctx.data.course : null;
+  useEffect(() => {
+    if (studied) void scheduleStudyReminder(studied);
+  }, [studied]);
 
   if (ctx.isPending) return <Loading />;
   if (!ctx.data) {

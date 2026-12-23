@@ -12,6 +12,9 @@ export const SITE_URL = (process.env.EXPO_PUBLIC_SITE_URL || 'https://learning.t
   '',
 );
 
+/** Secure storage entry of the session (JWT, refresh token, account) */
+export const SESSION_STORAGE_KEY = 'topnet-session';
+
 export class ApiError extends Error {
   constructor(
     message: string,

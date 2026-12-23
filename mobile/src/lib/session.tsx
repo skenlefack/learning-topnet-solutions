@@ -9,7 +9,15 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Pro
 import { Platform } from 'react-native';
 
 import { queryClient } from '@/lib/queries';
-import { api, getRefreshToken, isExpired, setSessionHandlers, setTokens, type AuthResponse } from '@/lib/api';
+import {
+  api,
+  getRefreshToken,
+  isExpired,
+  SESSION_STORAGE_KEY as KEY,
+  setSessionHandlers,
+  setTokens,
+  type AuthResponse,
+} from '@/lib/api';
 
 export interface SessionUser {
   id: string;
@@ -28,7 +36,6 @@ interface Session {
   signOut: () => void;
 }
 
-const KEY = 'topnet-session';
 const SessionContext = createContext<Session | null>(null);
 
 async function readStored(): Promise<string | null> {

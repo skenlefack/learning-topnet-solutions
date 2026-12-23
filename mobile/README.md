@@ -10,6 +10,10 @@ TypeScript, navigation Expo Router. Elle utilise la même API que le site
   L'application ne montre ni prix ni lien d'achat (règles Google Play / App Store pour les
   contenus numériques) : un cours premium non acquis indique seulement qu'il n'est pas encore
   dans l'espace de l'apprenant.
+- Les tests de niveau gratuits se passent dans l'application ; un format complet utilise un crédit ou un
+  pass déjà acquis sur le site (avec confirmation), sinon il est simplement indiqué comme indisponible.
+- **Aucun service de notification externe** (ni Firebase ni service push d'Expo) : les données des
+  apprenants restent entre le téléphone et nos serveurs (voir Notifications).
 - Android d'abord (Google Play), iOS ensuite avec le même code.
 
 ## Lancer
@@ -32,14 +36,29 @@ npx expo export --platform android   # compile le bundle Android
 
 ## Organisation
 
-- `src/app/` : les écrans (un fichier = une route). `(tabs)/` : Accueil, Explorer, Mes cours, Profil ;
-  `lesson/[id]` : lecteur de leçons ; `exam/[pathId]` : examen final d'un parcours ; `certificates` : certificats.
+- `src/app/` : les écrans (un fichier = une route). `(tabs)/` : Accueil, Explorer, Tests, Mes cours, Profil ;
+  `lesson/[id]` : lecteur de leçons ; `exam/[pathId]` : examen final d'un parcours ; `certificates` : certificats ;
+  `skills/[code]`, `skill-test`, `skills/result/[id]`, `skills/history` : tests de niveau et conseiller d'orientation ;
+  `notifications` : centre de notifications et réglages.
 - `src/components/lesson-html.tsx` : composant DOM (`'use dom'`) qui affiche le texte HTML des leçons
   (tableaux, listes, code) comme sur le site.
 - `src/lib/` : client API, session (jeton dans le stockage sécurisé du téléphone), requêtes, helpers.
 - `src/components/` : cartes de cours et de parcours, éléments d'interface.
 - Les dossiers `android/` et `ios/` sont générés (`npx expo prebuild`) : ne pas les modifier à la main,
   tout se configure dans `app.json`.
+
+## Notifications
+
+Sans service externe, tout est local au téléphone (`src/lib/notifications.ts`) :
+
+- le centre de notifications lit `/learning/notifications`, comme la cloche du site ;
+- une tâche de fond (WorkManager sur Android, environ toutes les heures) affiche les nouvelles notifications
+  avec le jeton de 24 h gardé par la session. Elle ne renouvelle jamais la connexion elle-même (pas de course
+  avec l'application sur le jeton de rafraîchissement) : si l'application n'a pas été ouverte depuis 24 h, elle
+  attend la prochaine ouverture ;
+- un rappel d'étude est programmé sur le téléphone deux jours après la dernière leçon ouverte, à 18 h.
+
+Contrepartie : pas de notification instantanée (délai d'une heure environ, selon Android et la batterie).
 
 ## Prochaines étapes
 
@@ -48,5 +67,7 @@ npx expo export --platform android   # compile le bundle Android
    (60 jours glissants, remplacé à chaque usage, révoqué à la déconnexion et au changement de mot de passe).
 3. ~~Leçons téléchargeables hors connexion~~ Fait (`src/lib/offline.ts`) : cours, leçons et PDF gardés sur le
    téléphone ; leçons terminées hors connexion envoyées au retour du réseau. Les quiz et vidéos demandent le réseau.
-4. Notifications et tests de niveau avec le conseiller d'orientation.
+4. ~~Notifications et tests de niveau avec le conseiller d'orientation~~ Fait : onglet Tests (métiers et
+   examens blancs), test repris après une coupure (réponses gardées sur le téléphone, chronomètre du serveur),
+   résultat par domaine et plan de formation guidé, sans prix.
 5. Build signé (EAS) et publication sur Google Play.

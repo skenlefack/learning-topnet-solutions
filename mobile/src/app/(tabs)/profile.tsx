@@ -3,7 +3,7 @@
 // ============================================================================
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Award, ChevronRight, Globe, LogIn, LogOut, ShieldCheck, type LucideIcon } from 'lucide-react-native';
+import { Award, Bell, ChevronRight, Globe, LogIn, LogOut, ShieldCheck, type LucideIcon } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -82,6 +82,7 @@ export default function ProfileScreen() {
           onPress={() => void WebBrowser.openBrowserAsync(SITE_URL)}
         />
         {user ? <Row icon={Award} label="Mes certificats" onPress={() => router.push('/certificates')} /> : null}
+        {user ? <Row icon={Bell} label="Notifications" onPress={() => router.push('/notifications')} /> : null}
         <Row
           icon={ShieldCheck}
           label="Vérifier un certificat"

@@ -3,7 +3,7 @@
 // ============================================================================
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Flame, Search } from 'lucide-react-native';
+import { Bell, Flame, Search } from 'lucide-react-native';
 import {
   FlatList,
   Pressable,
@@ -22,6 +22,7 @@ import { SectionHeader } from '@/components/ui';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { text } from '@/lib/content';
+import { useUnreadCount } from '@/lib/notifications';
 import { useCategories, useCourses, usePopularPaths } from '@/lib/queries';
 import { useSession } from '@/lib/session';
 
@@ -33,6 +34,7 @@ export default function HomeScreen() {
   const popular = usePopularPaths();
   const categories = useCategories();
   const latest = useCourses({ limit: 8 });
+  const unread = useUnreadCount(!!user);
   const cardWidth = Math.min(width * 0.8, 340);
   const tileWidth = (Math.min(width, 800) - Spacing.three * 2 - Spacing.three) / 2;
 
@@ -52,7 +54,24 @@ export default function HomeScreen() {
       <LinearGradient
         colors={[Brand.blue, Brand.night]}
         style={[styles.hero, { paddingTop: insets.top + Spacing.four }]}>
-        <Text style={styles.heroHello}>{user ? `Bonjour ${user.firstName} 👋` : 'Bienvenue 👋'}</Text>
+        <View style={styles.heroTop}>
+          <Text style={[styles.heroHello, { flex: 1 }]}>{user ? `Bonjour ${user.firstName} 👋` : 'Bienvenue 👋'}</Text>
+          {user ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={unread.data ? `Notifications, ${unread.data} non lues` : 'Notifications'}
+              hitSlop={10}
+              onPress={() => router.push('/notifications')}
+              style={styles.bell}>
+              <Bell size={22} color="#fff" />
+              {unread.data ? (
+                <View style={styles.bellBadge}>
+                  <Text style={styles.bellBadgeText}>{unread.data > 9 ? '9+' : unread.data}</Text>
+                </View>
+              ) : null}
+            </Pressable>
+          ) : null}
+        </View>
         <Text style={styles.heroTitle}>Que voulez-vous apprendre aujourd’hui ?</Text>
         <Pressable accessibilityRole="search" onPress={() => router.push('/explore')} style={styles.search}>
           <Search size={18} color="#6c757d" />
@@ -145,6 +164,28 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
   },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  bell: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.14)',
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: 2,
+    right: 2,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    backgroundColor: Brand.orange,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bellBadgeText: { color: '#fff', fontSize: 11, fontWeight: '900' },
   heroHello: { color: 'rgba(255,255,255,0.8)', fontSize: 15, fontWeight: '600' },
   heroTitle: { color: '#fff', fontSize: 24, fontWeight: '900', lineHeight: 30, marginTop: Spacing.one },
   search: {
