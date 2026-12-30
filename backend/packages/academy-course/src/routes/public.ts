@@ -148,7 +148,7 @@ export async function publicRoutes(app: FastifyInstance) {
         properties: {
           limit: { type: 'number', default: 12 },
           offset: { type: 'number', default: 0 },
-          lang: { type: 'string', default: 'fr' },
+          lang: { type: 'string', enum: ['fr', 'en', 'ar', 'pt'], default: 'fr' },
           level: { type: 'string' },
           search: { type: 'string' },
           categoryId: { type: 'string', format: 'uuid' },
@@ -156,7 +156,9 @@ export async function publicRoutes(app: FastifyInstance) {
       },
     },
   }, async (request, reply) => {
-    const { limit = 12, offset = 0, lang = 'fr', level, search, categoryId } = request.query as any;
+    const { limit = 12, offset = 0, level, search, categoryId } = request.query as any;
+    // lang is interpolated into the SQL below: only known language codes get through
+    const lang = (request.query as any).lang === 'en' ? 'en' : 'fr';
 
     try {
       const conditions = [`c.status = 'published'`];

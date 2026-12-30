@@ -18,7 +18,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useAuth } from '@/hooks/useAuth';
 import { assessmentApi } from '@/lib/api';
 import toast from 'react-hot-toast';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 // ---------------------------------------------------------------------------
 // Animation
@@ -74,10 +74,10 @@ const CERT_LEVELS = [
 
 const VERIFY_URL_BASE = 'https://learning.topnet-solutions.com/verify/';
 
-function getLocalizedText(text: Record<string, string> | string | undefined): string {
+function getLocalizedText(text: Record<string, string> | string | undefined, lang = 'fr'): string {
   if (!text) return '';
   if (typeof text === 'string') return text;
-  return text.fr || text.en || Object.values(text)[0] || '';
+  return text[lang] || text.fr || text.en || Object.values(text)[0] || '';
 }
 
 // ---------------------------------------------------------------------------
@@ -85,6 +85,7 @@ function getLocalizedText(text: Record<string, string> | string | undefined): st
 // ---------------------------------------------------------------------------
 
 export default function CertificatesPage() {
+  const lang = useLocale();
   const { token } = useAuth();
   const t_cert = useTranslations('certificates');
   const t_levels = useTranslations('levels');
@@ -316,7 +317,7 @@ export default function CertificatesPage() {
                     {/* Course title */}
                     {cert.course_title && (
                       <h3 className="font-semibold text-[var(--text-primary)] line-clamp-2">
-                        {getLocalizedText(cert.course_title)}
+                        {getLocalizedText(cert.course_title, lang)}
                       </h3>
                     )}
 
@@ -525,7 +526,7 @@ export default function CertificatesPage() {
                     )}
                     {verifyResult.course_title && (
                       <p className="text-sm text-[var(--text-secondary)]">
-                        {t_verify('course')} {getLocalizedText(verifyResult.course_title)}
+                        {t_verify('course')} {getLocalizedText(verifyResult.course_title, lang)}
                       </p>
                     )}
                     {verifyResult.level && (

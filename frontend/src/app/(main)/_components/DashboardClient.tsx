@@ -11,7 +11,7 @@ import { learningApi, courseApi, liveApi, assessmentApi, pathApi } from '@/lib/a
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { Calendar, Clock, Video, Route, BookOpen, ArrowRight } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import SectionErrorBoundary from '@/app/_components/SectionErrorBoundary';
 import HeroBanner from './HeroBanner';
 import StatsGrid from './StatsGrid';
@@ -34,6 +34,7 @@ function getLocalText(text: any, lang = 'fr'): string {
 // ---------------------------------------------------------------------------
 
 function PlanningPanel({ liveSessions, enrollments }: { liveSessions: any[]; enrollments: any[] }) {
+  const lang = useLocale();
   const upcoming = liveSessions
     .filter((s: any) => s.status === 'scheduled' && new Date(s.scheduled_at) > new Date())
     .sort((a: any, b: any) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())
@@ -63,7 +64,7 @@ function PlanningPanel({ liveSessions, enrollments }: { liveSessions: any[]; enr
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium text-[var(--text-primary)] truncate">
-                  {getLocalText(s.title)}
+                  {getLocalText(s.title, lang)}
                 </p>
                 <p className="text-[10px] text-[var(--text-secondary)] flex items-center gap-1 mt-0.5">
                   <Clock className="w-3 h-3" />
@@ -85,6 +86,7 @@ function PlanningPanel({ liveSessions, enrollments }: { liveSessions: any[]; enr
 // ---------------------------------------------------------------------------
 
 function PathsSection({ paths }: { paths: any[] }) {
+  const lang = useLocale();
   const { token } = useAuthStore();
   const t = useTranslations('dashboard');
 
@@ -115,11 +117,11 @@ function PathsSection({ paths }: { paths: any[] }) {
               </div>
               <div className="flex-1 min-w-0">
                 <h3 className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                  {getLocalText(path.title)}
+                  {getLocalText(path.title, lang)}
                 </h3>
                 {path.description && (
                   <p className="text-xs text-[var(--text-secondary)] line-clamp-2 mt-1">
-                    {getLocalText(path.description)}
+                    {getLocalText(path.description, lang)}
                   </p>
                 )}
                 <div className="flex items-center gap-3 mt-2 text-[10px] text-[var(--text-secondary)]">

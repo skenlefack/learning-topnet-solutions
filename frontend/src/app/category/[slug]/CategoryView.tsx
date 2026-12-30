@@ -1,4 +1,5 @@
 'use client';
+import { useLocale } from 'next-intl';
 // ============================================================================
 // Topnet Solutions Academy — Category Page (Public)
 // Lists courses for a category + right sidebar with other categories,
@@ -39,8 +40,9 @@ const LEVEL_LABELS: Record<string, string> = {
 // ---------------------------------------------------------------------------
 
 function CourseCard({ course }: { course: any }) {
+  const lang = useLocale();
   const color = LEVEL_COLORS[course.level] || '#1B0CB3';
-  const title = getLocalText(course.title, 'fr');
+  const title = getLocalText(course.title, lang);
   const token = useAuthStore((s) => s.token);
 
   return (
@@ -65,7 +67,7 @@ function CourseCard({ course }: { course: any }) {
         {/* Body */}
         <div className="p-4">
           <h3 className="text-sm font-semibold text-[#212529] mb-2 line-clamp-2 group-hover:text-[#1B0CB3] transition-colors">{title}</h3>
-          <p className="text-xs text-[#6c757d] line-clamp-2 mb-3">{getLocalText(course.description, 'fr')}</p>
+          <p className="text-xs text-[#6c757d] line-clamp-2 mb-3">{getLocalText(course.description, lang)}</p>
           <div className="flex items-center gap-3 text-xs text-[#6c757d] mb-3">
             <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {course.estimated_hours || '—'}h</span>
             <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" /> {(course.enrollment_count || 0).toLocaleString('fr-FR')}</span>
@@ -90,8 +92,9 @@ function CourseCard({ course }: { course: any }) {
 // ---------------------------------------------------------------------------
 
 function SmallCourseCard({ course }: { course: any }) {
+  const lang = useLocale();
   const color = LEVEL_COLORS[course.level] || '#1B0CB3';
-  const title = getLocalText(course.title, 'fr');
+  const title = getLocalText(course.title, lang);
 
   return (
     <Link href={`/catalog/${course.slug || course.id}`} className="flex items-start gap-3 group">
@@ -123,6 +126,7 @@ export interface CategoryInitialData {
 
 /** Data read on the server (initial) is shown at once; without it, the page loads it here */
 export default function CategoryView({ initial }: { initial?: CategoryInitialData }) {
+  const lang = useLocale();
   const { slug } = useParams<{ slug: string }>();
   const [category, setCategory] = useState<any>(initial?.category ?? null);
   const [allCategories, setAllCategories] = useState<any[]>(initial?.categories ?? []);
@@ -208,9 +212,9 @@ export default function CategoryView({ initial }: { initial?: CategoryInitialDat
                 <BookOpen className="w-7 h-7" style={{ color: category.color || '#1B0CB3' }} />
               </div>
               <div>
-                <h1 className="text-2xl lg:text-3xl font-bold text-[#212529]">{getLocalText(category.name, 'fr')}</h1>
+                <h1 className="text-2xl lg:text-3xl font-bold text-[#212529]">{getLocalText(category.name, lang)}</h1>
                 {category.description && (
-                  <p className="text-sm text-[#6c757d] mt-1">{getLocalText(category.description, 'fr')}</p>
+                  <p className="text-sm text-[#6c757d] mt-1">{getLocalText(category.description, lang)}</p>
                 )}
                 <p className="text-xs text-[#adb5bd] mt-1">{courses.length} cours disponible{courses.length > 1 ? 's' : ''}</p>
               </div>
@@ -257,7 +261,7 @@ export default function CategoryView({ initial }: { initial?: CategoryInitialDat
                           <BookOpen className="w-4 h-4" style={{ color: cat.color || '#1B0CB3' }} />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-[#212529] group-hover:text-[#1B0CB3] transition-colors truncate">{getLocalText(cat.name, 'fr')}</p>
+                          <p className="text-sm font-medium text-[#212529] group-hover:text-[#1B0CB3] transition-colors truncate">{getLocalText(cat.name, lang)}</p>
                           <p className="text-[10px] text-[#adb5bd]">{cat.course_count || 0} cours</p>
                         </div>
                         <ChevronRight className="w-3.5 h-3.5 text-[#adb5bd] group-hover:text-[#1B0CB3]" />

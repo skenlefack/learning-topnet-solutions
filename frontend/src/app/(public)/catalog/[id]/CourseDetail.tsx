@@ -13,7 +13,7 @@ import {
   ChevronDown, ChevronUp, Layers, GraduationCap, Lock,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { publicApi } from '@/lib/api';
 import { formatPrice } from '@/lib/cart';
 import OfferOnlyNotice from '@/app/_components/OfferOnlyNotice';
@@ -56,7 +56,7 @@ export default function CourseDetail({ initialCourse }: { initialCourse?: any })
   const t = useTranslations('catalog');
   const t_cart = useTranslations('cart');
   const token = useAuthStore((s) => s.token);
-  const lang = 'fr';
+  const lang = useLocale();
 
   const [course, setCourse] = useState<any>(initialCourse ?? null);
   const [loading, setLoading] = useState(!initialCourse);

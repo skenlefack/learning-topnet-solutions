@@ -1,4 +1,5 @@
 'use client';
+import { useLocale } from 'next-intl';
 // ============================================================================
 // Topnet Solutions Academy — Public Path Detail Page
 // Shows path info, courses, certification requirements, enroll CTA; for a
@@ -48,6 +49,7 @@ const LEVEL_COLORS: Record<string, string> = {
 
 /** Path and offers read on the server (initial) are shown at once; without them, they are loaded here */
 export default function PathView({ initial }: { initial?: { path: any; offers: any[] } }) {
+  const lang = useLocale();
   const { id: slug } = useParams<{ id: string }>();
   const token = useAuthStore((s) => s.token);
   const [path, setPath] = useState<any>(initial?.path ?? null);
@@ -109,8 +111,8 @@ export default function PathView({ initial }: { initial?: { path: any; offers: a
     );
   }
 
-  const title = t(path.title);
-  const desc = t(path.description);
+  const title = t(path.title, lang);
+  const desc = t(path.description, lang);
   const tags = path.tags || [];
   const lvlKey = tags.find((tg: string) => LEVEL_META[tg]);
   const meta = lvlKey ? LEVEL_META[lvlKey] : PATH_META;
@@ -187,8 +189,8 @@ export default function PathView({ initial }: { initial?: { path: any; offers: a
 
             {courses.map((pc: any, i: number) => {
               const course = pc.course || pc;
-              const cTitle = t(course.title);
-              const cDesc = t(course.description);
+              const cTitle = t(course.title, lang);
+              const cDesc = t(course.description, lang);
               const cColor = LEVEL_COLORS[course.level] || '#1B0CB3';
 
               return (
@@ -313,8 +315,8 @@ export default function PathView({ initial }: { initial?: { path: any; offers: a
             {pathOffer && !ownsAll && (
               <div className="rounded-xl bg-white border-2 border-[#00B341]/40 p-5 space-y-3">
                 <p className="text-xs font-semibold text-[#00B341] uppercase tracking-wider">Parcours complet</p>
-                <p className="text-sm font-semibold text-[#212529]">{t(pathOffer.name)}</p>
-                {pathOffer.tagline && <p className="text-xs text-[#6c757d]">{t(pathOffer.tagline)}</p>}
+                <p className="text-sm font-semibold text-[#212529]">{t(pathOffer.name, lang)}</p>
+                {pathOffer.tagline && <p className="text-xs text-[#6c757d]">{t(pathOffer.tagline, lang)}</p>}
                 <p className="text-2xl font-bold text-[#212529]">{formatXaf(pathOffer.price)}</p>
                 <Link
                   href={`/shop/${pathOffer.code}`}
