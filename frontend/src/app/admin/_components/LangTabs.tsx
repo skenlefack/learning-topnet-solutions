@@ -6,7 +6,7 @@
 // ============================================================================
 import clsx from 'clsx';
 
-export const CONTENT_LANGS = ['fr', 'en', 'pt', 'ar'] as const;
+export const CONTENT_LANGS = ['fr', 'en'] as const;
 export type ContentLang = (typeof CONTENT_LANGS)[number];
 
 export default function LangTabs({

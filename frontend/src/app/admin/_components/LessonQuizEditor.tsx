@@ -160,7 +160,7 @@ export default function LessonQuizEditor({ value, onChange }: { value: LessonQui
   const field = (text: Record<string, string> | undefined, placeholder: string) => ({
     value: text?.[lang] || '',
     placeholder: translating ? (text?.fr || placeholder) : placeholder,
-    dir: lang === 'ar' ? 'rtl' as const : 'ltr' as const,
+    dir: 'ltr' as const,
   });
   const filled = (l: ContentLang) => questions.some((q) => q.text[l]?.trim());
 

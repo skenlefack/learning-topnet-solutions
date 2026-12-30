@@ -31,7 +31,7 @@ const fadeUp = {
 // Languages dropdown options
 // ---------------------------------------------------------------------------
 
-const LANGUAGE_CODES = ['fr', 'en', 'ar', 'pt'] as const;
+const LANGUAGE_CODES = ['fr', 'en'] as const;
 
 // ---------------------------------------------------------------------------
 // Component
@@ -51,7 +51,7 @@ export default function ProfilePage() {
   // Editable fields
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
-  const [preferredLanguage, setPreferredLanguage] = useState<'fr' | 'en' | 'ar' | 'pt'>('fr');
+  const [preferredLanguage, setPreferredLanguage] = useState<'fr' | 'en'>('fr');
 
   // Avatar
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -68,7 +68,7 @@ export default function ProfilePage() {
       setProfile(data);
       setFirstName(data.first_name || '');
       setLastName(data.last_name || '');
-      setPreferredLanguage(data.preferred_language || 'fr');
+      setPreferredLanguage(data.preferred_language === 'en' ? 'en' : 'fr');
       setAvatarPreview(data.avatar_url || null);
     } catch {
       toast.error(t_profile('loadError'));

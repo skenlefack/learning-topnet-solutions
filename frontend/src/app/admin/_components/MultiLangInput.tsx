@@ -1,7 +1,7 @@
 'use client';
 // ============================================================================
 // Topnet Solutions Academy — MultiLangInput
-// Reusable input/textarea with 4 language tabs (FR/EN/AR/PT)
+// Reusable input/textarea with 2 language tabs (FR/EN)
 // Includes SYSTRAN auto-translate button
 // ============================================================================
 import { useState, useCallback } from 'react';
@@ -12,11 +12,9 @@ import toast from 'react-hot-toast';
 const LANGS = [
   { code: 'fr' as const, label: 'FR' },
   { code: 'en' as const, label: 'EN' },
-  { code: 'ar' as const, label: 'AR' },
-  { code: 'pt' as const, label: 'PT' },
 ];
 
-type LangCode = 'fr' | 'en' | 'ar' | 'pt';
+type LangCode = 'fr' | 'en';
 
 interface MultiLangInputProps {
   value: Record<string, string>;
@@ -49,7 +47,7 @@ export default function MultiLangInput({
   // Auto-translate: takes the source language text and fills missing languages via SYSTRAN
   const handleAutoTranslate = useCallback(async () => {
     // Find source: first non-empty language (prefer fr)
-    const sourceLang = (['fr', 'en', 'ar', 'pt'] as LangCode[]).find(l => value[l]?.trim());
+    const sourceLang = (['fr', 'en'] as LangCode[]).find(l => value[l]?.trim());
     if (!sourceLang) {
       toast.error('Saisissez du texte dans au moins une langue avant de traduire');
       return;
@@ -57,7 +55,7 @@ export default function MultiLangInput({
     const sourceText = value[sourceLang]!.trim();
 
     // Find target languages that are empty
-    const targets = (['fr', 'en', 'ar', 'pt'] as LangCode[]).filter(
+    const targets = (['fr', 'en'] as LangCode[]).filter(
       l => l !== sourceLang && !value[l]?.trim()
     );
     if (targets.length === 0) {
@@ -109,12 +107,11 @@ export default function MultiLangInput({
     'bg-white dark:bg-surface-dark-card border border-[var(--border)]',
     'text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]',
     'focus:outline-none focus:ring-2 focus:ring-brand-navy/20 dark:focus:ring-brand-gold/20',
-    activeLang === 'ar' && 'text-right',
   );
 
   // Show translate button only if at least one lang has text and at least one is empty
-  const hasSource = (['fr', 'en', 'ar', 'pt'] as LangCode[]).some(l => value[l]?.trim());
-  const hasEmpty = (['fr', 'en', 'ar', 'pt'] as LangCode[]).some(l => !value[l]?.trim());
+  const hasSource = (['fr', 'en'] as LangCode[]).some(l => value[l]?.trim());
+  const hasEmpty = (['fr', 'en'] as LangCode[]).some(l => !value[l]?.trim());
   const showTranslate = hasSource && hasEmpty;
 
   return (
@@ -170,7 +167,7 @@ export default function MultiLangInput({
           onChange={e => handleChange(e.target.value)}
           placeholder={placeholder || `${label || 'Texte'} (${activeLang.toUpperCase()})`}
           rows={rows}
-          dir={activeLang === 'ar' ? 'rtl' : 'ltr'}
+          dir="ltr"
           className={clsx(inputClasses, 'resize-none')}
           required={required && activeLang === 'fr'}
         />
@@ -180,7 +177,7 @@ export default function MultiLangInput({
           value={value[activeLang] || ''}
           onChange={e => handleChange(e.target.value)}
           placeholder={placeholder || `${label || 'Texte'} (${activeLang.toUpperCase()})`}
-          dir={activeLang === 'ar' ? 'rtl' : 'ltr'}
+          dir="ltr"
           className={inputClasses}
           required={required && activeLang === 'fr'}
         />

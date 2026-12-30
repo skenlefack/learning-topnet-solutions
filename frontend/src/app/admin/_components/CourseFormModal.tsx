@@ -660,7 +660,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                   <label className="block text-xs font-medium text-[var(--text-secondary)]">{t('description')}</label>
                   <LangTabs value={descLang} onChange={setDescLang} filled={lang => !isBlankHtml(form.descriptionHtml[lang])} />
                 </div>
-                <div dir={descLang === 'ar' ? 'rtl' : 'ltr'}>
+                <div dir="ltr">
                   {/* key: one editor per language (the editor only loads its initial value) */}
                   <RichTextEditor
                     key={descLang}
@@ -1089,7 +1089,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                                     <label className="block text-xs font-medium text-[var(--text-secondary)]">{t('content')}</label>
                                     <LangTabs value={contentLang} onChange={setContentLang} filled={lang => !isBlankHtml(lesson.content?.[lang])} />
                                   </div>
-                                  <div dir={contentLang === 'ar' ? 'rtl' : 'ltr'}>
+                                  <div dir="ltr">
                                     {/* key: the editor only loads its initial value */}
                                     <RichTextEditor
                                       key={contentLang}
@@ -1130,7 +1130,7 @@ export default function CourseForm({ onBack, onSuccess, editCourse }: CourseForm
                                     value={lesson.content?.[contentLang] ?? ''}
                                     onChange={e => updateLesson(activeModuleIdx, li, { content: { ...lesson.content, [contentLang]: e.target.value } })}
                                     rows={5}
-                                    dir={contentLang === 'ar' ? 'rtl' : 'ltr'}
+                                    dir="ltr"
                                     className={inputClass + ' resize-y'}
                                     placeholder={contentLang === 'fr' ? t('contentPlaceholder') : (lesson.content?.fr || t('contentPlaceholder'))}
                                   />

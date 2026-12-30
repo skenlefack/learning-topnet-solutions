@@ -455,7 +455,8 @@ function VideoPlayer({
   const language = useAuthStore((s) => s.language);
   const t_lesson = useTranslations('lesson');
 
-  const videoUrl = lesson.video_url || lesson.content?.videoUrl || '';
+  // content.videoUrls = { fr, en } holds one recording per language; video_url is the French one
+  const videoUrl = t(lesson.content?.videoUrls, language) || lesson.video_url || lesson.content?.videoUrl || '';
   const resumeAt = progress?.last_position_seconds ?? 0;
 
   // Initialize HLS if needed

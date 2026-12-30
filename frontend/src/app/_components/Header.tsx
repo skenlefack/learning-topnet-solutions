@@ -42,8 +42,6 @@ interface HeaderProps {
 const LANGUAGES = [
   { code: 'fr' as const, label: 'Fran\u00e7ais', short: 'FR' },
   { code: 'en' as const, label: 'English', short: 'EN' },
-  { code: 'ar' as const, label: '\u0627\u0644\u0639\u0631\u0628\u064a\u0629', short: 'AR' },
-  { code: 'pt' as const, label: 'Portugu\u00eas', short: 'PT' },
 ];
 
 // ---------------------------------------------------------------------------

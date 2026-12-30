@@ -27,8 +27,8 @@ interface AuthState {
   logout: () => void;
   theme: 'light' | 'dark';
   toggleTheme: () => void;
-  language: 'fr' | 'en' | 'ar' | 'pt';
-  setLanguage: (lang: 'fr' | 'en' | 'ar' | 'pt') => void;
+  language: 'fr' | 'en';
+  setLanguage: (lang: 'fr' | 'en') => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -55,6 +55,12 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'topnet-academy-auth',
+      // v1: only French and English remain; Arabic/Portuguese fall back to French
+      version: 1,
+      migrate: (persisted: any) => ({
+        ...persisted,
+        language: persisted?.language === 'en' ? 'en' : 'fr',
+      }),
       // localStorage is synchronous: rehydration runs while create() is still
       // executing, before useAuthStore is assigned, so the callback must use the
       // store's own setter (useAuthStore.setState threw and the error was

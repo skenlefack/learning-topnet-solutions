@@ -1,7 +1,7 @@
 import { getRequestConfig } from 'next-intl/server';
 import { cookies } from 'next/headers';
 
-const SUPPORTED_LOCALES = ['en', 'fr', 'ar', 'pt'] as const;
+const SUPPORTED_LOCALES = ['en', 'fr'] as const;
 const DEFAULT_LOCALE = 'fr';
 
 export default getRequestConfig(async () => {

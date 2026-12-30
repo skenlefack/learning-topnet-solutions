@@ -60,8 +60,6 @@ const NAV_LINKS = [
 const LANGUAGES = [
   { code: 'fr' as const, label: 'Français', short: 'FR' },
   { code: 'en' as const, label: 'English', short: 'EN' },
-  { code: 'ar' as const, label: 'العربية', short: 'AR' },
-  { code: 'pt' as const, label: 'Português', short: 'PT' },
 ];
 
 function Navbar({ onLogin, onSignup }: { onLogin: () => void; onSignup: () => void }) {
