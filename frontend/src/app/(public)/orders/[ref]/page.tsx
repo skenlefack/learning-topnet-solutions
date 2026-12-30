@@ -21,7 +21,10 @@ import PaymentTrust from '@/app/_components/checkout/PaymentTrust';
 import { ORDER_STATUS, localText, orderTitle } from '../status';
 
 /** Providers ask not to poll a transaction more often (NOKASH: 30 s) */
-const VERIFY_EVERY_MS = 30_000;
+// The provider's callback settles the order on our server: the page only re-reads
+// the order from us. NOKASH blocks IPs that poll its status API on a timer, so it
+// is asked only when the learner presses "check now".
+const RELOAD_EVERY_MS = 5_000;
 
 /** NOKASH mobile money providers (nokash_mtn, nokash_orange…): the payer confirms on the phone */
 function isPhonePayment(p: any): boolean {
@@ -165,12 +168,12 @@ export default function OrderDetailPage() {
     }
   }, [token, ref, loadOrder]);
 
-  // Payment in progress (phone confirmation, card page): poll until final
+  // Payment in progress (phone confirmation, card page): re-read the order until the callback settles it
   useEffect(() => {
     if (!processing) return;
-    const timer = setInterval(checkPayment, VERIFY_EVERY_MS);
+    const timer = setInterval(loadOrder, RELOAD_EVERY_MS);
     return () => clearInterval(timer);
-  }, [processing, checkPayment]);
+  }, [processing, loadOrder]);
 
   const elapsed = useElapsed(waitingSince);
 

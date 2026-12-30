@@ -71,35 +71,54 @@ export async function checkOrderPayment(order: any): Promise<CheckResult> {
 }
 
 /**
- * Orders still "processing" whose current attempt started 1 minute to 2 days
- * ago: the provider has had time to settle them.
+ * Safety net for callbacks that never arrived. NOKASH blocks IPs that poll its
+ * status API on a timer, so each attempt is checked only a few times, once it
+ * reaches each of these ages (no callback by then).
+ */
+const RECONCILE_AGES_MS = [10 * 60_000, 60 * 60_000, 24 * 60 * 60_000];
+const reconciled = new Map<string, number>();
+
+/** Checks the reconciler owes this attempt at this age (0, or the next stage number) */
+export function reconcileStageDue(providerRef: string, attemptAt: Date | string, now = Date.now()): number {
+  const age = now - new Date(attemptAt).getTime();
+  const reached = RECONCILE_AGES_MS.filter((ms) => age >= ms).length;
+  return reached > (reconciled.get(providerRef) ?? 0) ? reached : 0;
+}
+
+/**
+ * Orders still "processing" whose current attempt started 10 minutes to 2 days
+ * ago and is due a check at its age.
  */
 export async function reconcileProcessingPayments(limit = 50): Promise<{ checked: number; paid: number; failed: number }> {
   const orders = await query<any>(
-    `SELECT o.* FROM academy_core.orders o
+    `SELECT o.*, p.created_at AS attempt_at FROM academy_core.orders o
+     JOIN academy_core.payments p ON p.order_id = o.id AND p.provider_ref = o.provider_ref
      WHERE o.status = 'processing' AND o.provider_ref IS NOT NULL
-       AND EXISTS (
-         SELECT 1 FROM academy_core.payments p
-         WHERE p.order_id = o.id AND p.provider_ref = o.provider_ref
-           AND p.created_at < NOW() - INTERVAL '1 minute'
-           AND p.created_at > NOW() - INTERVAL '2 days'
-       )
+       AND p.created_at < NOW() - INTERVAL '10 minutes'
+       AND p.created_at > NOW() - INTERVAL '2 days'
      ORDER BY o.created_at
      LIMIT $1`,
     [limit],
   );
   const totals = { checked: 0, paid: 0, failed: 0 };
+  const now = Date.now();
   for (const order of orders) {
+    const stage = reconcileStageDue(order.provider_ref, order.attempt_at, now);
+    if (!stage) continue;
+    reconciled.set(order.provider_ref, stage);
     const { status } = await checkOrderPayment(order);
     totals.checked++;
     if (status === 'paid') totals.paid++;
     if (status === 'failed') totals.failed++;
   }
+  if (reconciled.size > 5000) {
+    for (const ref of [...reconciled.keys()].slice(0, reconciled.size - 5000)) reconciled.delete(ref);
+  }
   return totals;
 }
 
 /** Runs the reconciler every intervalMs (one run at a time); returns a stop function */
-export function startPaymentReconciler(intervalMs = 120_000): () => void {
+export function startPaymentReconciler(intervalMs = 5 * 60_000): () => void {
   let running = false;
   const timer = setInterval(async () => {
     if (running) return;

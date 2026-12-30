@@ -102,6 +102,8 @@ export interface LessonContent {
   html?: LocalText;
   description?: LocalText;
   videoUrl?: string;
+  /** One recording per language; video_url is the French one */
+  videoUrls?: { fr?: string; en?: string };
   documentUrl?: string;
   documentName?: string;
   documentType?: string;

@@ -16,7 +16,7 @@ import {
   Wrench,
 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import LessonHtml from '@/components/lesson-html';
@@ -34,6 +34,17 @@ import { answerPayload, useCompleteLesson, useLessonContext, useSubmitQuiz, type
 import { scheduleStudyReminder } from '@/lib/notifications';
 
 const READ_AT = 0.9;
+
+type VideoLang = 'fr' | 'en';
+const VIDEO_LANGS: { code: VideoLang; label: string }[] = [
+  { code: 'fr', label: 'Français' },
+  { code: 'en', label: 'English' },
+];
+// The learner's last choice, kept from one lesson to the next
+let lastVideoLang: VideoLang = 'fr';
+function rememberVideoLang(code: VideoLang) {
+  lastVideoLang = code;
+}
 
 export default function LessonScreen() {
   const theme = useTheme();
@@ -200,6 +211,11 @@ function LessonBody({
   const scheme = useColorScheme();
   const { lesson, enrollment, progress } = ctx;
   const content = lesson.content ?? {};
+  const [videoLang, setVideoLang] = useState<VideoLang>(lastVideoLang);
+  const chooseVideoLang = (code: VideoLang) => {
+    rememberVideoLang(code);
+    setVideoLang(code);
+  };
   const htmlColors = {
     text: theme.text,
     muted: theme.textSecondary,
@@ -223,8 +239,29 @@ function LessonBody({
     case 'replay':
       return (
         <View style={{ gap: Spacing.three }}>
+          {content.videoUrls?.fr && content.videoUrls?.en ? (
+            <View style={styles.langRow}>
+              {VIDEO_LANGS.map(({ code, label }) => {
+                const active = videoLang === code;
+                return (
+                  <Pressable
+                    key={code}
+                    onPress={() => chooseVideoLang(code)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    style={[
+                      styles.langChip,
+                      { borderColor: active ? Brand.blue : theme.border, backgroundColor: active ? Brand.blue : 'transparent' },
+                    ]}>
+                    <Text style={[styles.langText, { color: active ? '#fff' : theme.textSecondary }]}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
           <LessonVideo
-            url={lesson.video_url || content.videoUrl || ''}
+            key={videoLang}
+            url={content.videoUrls?.[videoLang] || lesson.video_url || content.videoUrl || ''}
             lessonId={lesson.id}
             enrollmentId={enrollment?.id}
             resumeAt={progress?.last_position_seconds ?? 0}
@@ -379,6 +416,9 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
   },
   navButton: { width: 52, paddingHorizontal: 0 },
+  langRow: { flexDirection: 'row', gap: Spacing.two },
+  langChip: { borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 14, paddingVertical: 6 },
+  langText: { fontSize: 13, fontWeight: '800' },
   kind: {
     flexDirection: 'row',
     alignItems: 'center',

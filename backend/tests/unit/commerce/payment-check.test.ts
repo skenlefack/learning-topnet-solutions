@@ -34,7 +34,7 @@ vi.mock('../../../packages/academy-commerce/src/services/order-service', () => (
 }));
 
 import {
-  checkOrderPayment, reconcileProcessingPayments,
+  checkOrderPayment, reconcileProcessingPayments, reconcileStageDue,
 } from '../../../packages/academy-commerce/src/services/payment-check';
 
 const PROVIDER = { id: 'prov-1', adapter_name: 'nokash_mtn', integration_type: 'api', config: {} };
@@ -92,10 +92,12 @@ describe('checkOrderPayment', () => {
 });
 
 describe('reconcileProcessingPayments', () => {
-  it('checks every stale processing order and counts the outcomes', async () => {
-    const paid = order({ id: 'o-paid', ref: 'TN-PAID' });
-    const failed = order({ id: 'o-failed', ref: 'TN-FAILED' });
-    const waiting = order({ id: 'o-wait', ref: 'TN-WAIT' });
+  const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000);
+
+  it('checks each stale attempt once per stage and counts the outcomes', async () => {
+    const paid = order({ id: 'o-paid', ref: 'TN-PAID', attempt_at: minutesAgo(15) });
+    const failed = order({ id: 'o-failed', ref: 'TN-FAILED', attempt_at: minutesAgo(15) });
+    const waiting = order({ id: 'o-wait', ref: 'TN-WAIT', attempt_at: minutesAgo(15) });
     mockQuery.mockResolvedValueOnce([paid, failed, waiting]);
     verifyPayment
       .mockResolvedValueOnce({ status: 'completed', providerRef: paid.provider_ref })
@@ -105,6 +107,22 @@ describe('reconcileProcessingPayments', () => {
     expect(await reconcileProcessingPayments()).toEqual({ checked: 3, paid: 1, failed: 1 });
     const [sql] = mockQuery.mock.calls[0];
     expect(sql).toContain("o.status = 'processing'");
-    expect(sql).toContain("INTERVAL '1 minute'");
+    expect(sql).toContain("INTERVAL '10 minutes'");
+
+    // Still pending on the next run: not asked again before the next stage
+    mockQuery.mockResolvedValueOnce([waiting]);
+    expect(await reconcileProcessingPayments()).toEqual({ checked: 0, paid: 0, failed: 0 });
+    expect(verifyPayment).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('reconcileStageDue', () => {
+  it('is due at 10 min, 1 h and 24 h only', () => {
+    const now = Date.now();
+    const at = (min: number) => new Date(now - min * 60_000);
+    expect(reconcileStageDue('nk-stage-a', at(5), now)).toBe(0);
+    expect(reconcileStageDue('nk-stage-a', at(11), now)).toBe(1);
+    expect(reconcileStageDue('nk-stage-b', at(61), now)).toBe(2);
+    expect(reconcileStageDue('nk-stage-c', at(25 * 60), now)).toBe(3);
   });
 });
